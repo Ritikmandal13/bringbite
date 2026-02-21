@@ -1,11 +1,10 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import {
     Utensils, TrendingUp, Users, ShieldCheck,
-    ChevronRight, CheckCircle2, Store, Clock,
+    CheckCircle2, Store,
     MapPin, Phone, Mail, FileText, Star,
-    ArrowRight, Play, Award, Zap
+    ArrowRight, Award, Zap
 } from 'lucide-react';
 import Navbar from './shared/Navbar';
 import Footer from './components/Footer';
@@ -22,10 +21,11 @@ const RestaurantRegistrationView = () => {
     });
 
     const [isSubmitted, setIsSubmitted] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
     const { scrollYProgress } = useScroll();
-    const heroOpacity = useTransform(scrollYProgress, [0, 0.2], [1, 0]);
+    useTransform(scrollYProgress, [0, 0.2], [1, 0]);
 
-    const handleSubmit = (e) => {
+    const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         setIsLoading(true);
         setTimeout(() => {
@@ -33,8 +33,6 @@ const RestaurantRegistrationView = () => {
             setIsLoading(false);
         }, 1500);
     };
-
-    const [isLoading, setIsLoading] = useState(false);
 
     const stats = [
         { label: "Active Partners", value: "12,000+", icon: Store },

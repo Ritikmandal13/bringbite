@@ -195,8 +195,8 @@ const AdminPlatform = () => {
         {
             title: "Admin Panel",
             items: [
-                { path: "/admin", icon: LayoutDashboard, label: "Dashboard" },
-                { path: "/admin/pos", icon: ShoppingBag, label: "Point of Sale (POS)" }
+                { path: "/", icon: LayoutDashboard, label: "Dashboard" },
+                { path: "/pos", icon: ShoppingBag, label: "Point of Sale (POS)" }
             ]
         },
         {
@@ -206,35 +206,35 @@ const AdminPlatform = () => {
                     label: "Categories",
                     icon: Layers,
                     subItems: [
-                        { label: "Category List", path: "/admin/categories" },
-                        { label: "Sub Categories", path: "/admin/sub-categories" },
-                        { label: "Bulk Import", path: "/admin/bulk-import" }
+                        { label: "Category List", path: "/categories" },
+                        { label: "Sub Categories", path: "/sub-categories" },
+                        { label: "Bulk Import", path: "/bulk-import" }
                     ]
                 },
                 {
                     label: "Foods",
                     icon: Utensils,
                     subItems: [
-                        { label: "Add New Food", path: "/admin/add-food" },
-                        { label: "Food List", path: "/admin/food-list" },
-                        { label: "Reviews", path: "/admin/food-reviews" }
+                        { label: "Add New Food", path: "/add-food" },
+                        { label: "Food List", path: "/food-list" },
+                        { label: "Reviews", path: "/food-reviews" }
                     ]
                 },
-                { path: "/admin/addons", icon: Zap, label: "Addons" }
+                { path: "/addons", icon: Zap, label: "Addons" }
             ]
         },
         {
             title: "Restaurant Management",
             items: [
-                { path: "/admin/zones", icon: MapPin, label: "Zone Setup" },
-                { path: "/admin/cuisines", icon: Utensils, label: "Cuisines" },
+                { path: "/zones", icon: MapPin, label: "Zone Setup" },
+                { path: "/cuisines", icon: Utensils, label: "Cuisines" },
                 {
                     label: "Restaurants",
                     icon: Store,
                     subItems: [
-                        { label: "Add Restaurant", path: "/admin/add-restaurant" },
-                        { label: "Restaurant List", path: "/admin/restaurants" },
-                        { label: "New Join Requests", path: "/admin/join-requests" }
+                        { label: "Add Restaurant", path: "/add-restaurant" },
+                        { label: "Restaurant List", path: "/restaurants" },
+                        { label: "New Join Requests", path: "/join-requests" }
                     ]
                 }
             ]
@@ -242,41 +242,41 @@ const AdminPlatform = () => {
         {
             title: "Order Management",
             items: [
-                { path: "/admin/orders", icon: Truck, label: "All Orders" },
-                { path: "/admin/refunds", icon: History, label: "Refund Requests" },
-                { path: "/admin/dispatch", icon: Briefcase, label: "Dispatch Management" }
+                { path: "/orders", icon: Truck, label: "All Orders" },
+                { path: "/refunds", icon: History, label: "Refund Requests" },
+                { path: "/dispatch", icon: Briefcase, label: "Dispatch Management" }
             ]
         },
         {
             title: "User Management",
             items: [
-                { path: "/admin/users", icon: Users, label: "Customer List" },
-                { path: "/admin/wallet", icon: CreditCard, label: "Wallet Management" },
-                { path: "/admin/deliverymen", icon: Bike, label: "Delivery Fleet" }
+                { path: "/users", icon: Users, label: "Customer List" },
+                { path: "/wallet", icon: CreditCard, label: "Wallet Management" },
+                { path: "/deliverymen", icon: Bike, label: "Delivery Fleet" }
             ]
         },
         {
             title: "Promotions Management",
             items: [
-                { path: "/admin/promotions", icon: Megaphone, label: "Campaigns" },
-                { path: "/admin/coupons", icon: ShoppingBag, label: "Coupons" },
-                { path: "/admin/banners", icon: FileText, label: "Banners" }
+                { path: "/promotions", icon: Megaphone, label: "Campaigns" },
+                { path: "/coupons", icon: ShoppingBag, label: "Coupons" },
+                { path: "/banners", icon: FileText, label: "Banners" }
             ]
         },
         {
             title: "Reports & Analytics",
             items: [
-                { path: "/admin/reports", icon: BarChart3, label: "Financial Reports" },
-                { path: "/admin/food-reports", icon: PieChart, label: "Food Reports" },
-                { path: "/admin/disbursement", icon: Download, label: "Disbursements" }
+                { path: "/reports", icon: BarChart3, label: "Financial Reports" },
+                { path: "/food-reports", icon: PieChart, label: "Food Reports" },
+                { path: "/disbursement", icon: Download, label: "Disbursements" }
             ]
         },
         {
             title: "System Management",
             items: [
-                { path: "/admin/settings", icon: Settings, label: "Business Settings" },
-                { path: "/admin/3rd-party", icon: Globe, label: "3rd Party Config" },
-                { path: "/admin/support", icon: Headphones, label: "Help & Support" }
+                { path: "/settings", icon: Settings, label: "Business Settings" },
+                { path: "/3rd-party", icon: Globe, label: "3rd Party Config" },
+                { path: "/support", icon: Headphones, label: "Help & Support" }
             ]
         }
     ];

@@ -17,16 +17,16 @@ const DeliveryPlatform = () => {
     const location = useLocation();
 
     const navItems = [
-        { name: 'Home', path: '/delivery', icon: Home },
-        { name: 'Tasks', path: '/delivery/tasks', icon: Package },
-        { name: 'Earnings', path: '/delivery/earnings', icon: IndianRupee },
-        { name: 'Stats', path: '/delivery/stats', icon: BarChart3 },
-        { name: 'Profile', path: '/delivery/profile', icon: User }
+        { name: 'Home', path: '/', icon: Home },
+        { name: 'Tasks', path: '/tasks', icon: Package },
+        { name: 'Earnings', path: '/earnings', icon: IndianRupee },
+        { name: 'Stats', path: '/stats', icon: BarChart3 },
+        { name: 'Profile', path: '/profile', icon: User }
     ];
 
     return (
         <div className="min-h-screen bg-slate-50 flex flex-col">
-            <Navbar platform="delivery" />
+            <Navbar platform="delivery" hideLoginButton={true} />
 
             <main className="flex-1 max-w-2xl mx-auto w-full p-6 pb-32">
                 <Routes>

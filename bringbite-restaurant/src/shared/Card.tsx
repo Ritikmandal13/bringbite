@@ -1,9 +1,16 @@
-import React from 'react';
 import { motion } from 'framer-motion';
-import { Star, Plus, Minus } from 'lucide-react';
+import { Plus, Minus } from 'lucide-react';
 
 // Restaurant Card (for homepage grid)
-export const RestaurantCard = ({
+interface RestaurantCardProps {
+    logo: string;
+    name: string;
+    bgColor?: string;
+    onClick?: () => void;
+    className?: string;
+}
+
+export const RestaurantCard: React.FC<RestaurantCardProps> = ({
     logo,
     name,
     bgColor = '#F5F5F5',
@@ -38,7 +45,15 @@ export const RestaurantCard = ({
 };
 
 // Deal Card (for carousel)
-export const DealCard = ({
+interface DealCardProps {
+    image: string;
+    title: string;
+    discount: string;
+    onClick?: () => void;
+    className?: string;
+}
+
+export const DealCard: React.FC<DealCardProps> = ({
     image,
     title,
     discount,
@@ -82,7 +97,16 @@ export const DealCard = ({
 };
 
 // Category Card (Square-ish with circular image)
-export const CategoryCard = ({
+interface CategoryCardProps {
+    image: string;
+    name: string;
+    count?: number;
+    bgColor?: string;
+    onClick?: () => void;
+    className?: string;
+}
+
+export const CategoryCard: React.FC<CategoryCardProps> = ({
     image,
     name,
     count = 21,
@@ -121,7 +145,24 @@ export const CategoryCard = ({
 };
 
 // Menu Product Card (Horizontal style for restaurant menu)
-export const MenuProductCard = ({
+interface MenuProductCardProps {
+    image: string;
+    name: string;
+    description: string;
+    price: number;
+    originalPrice?: number;
+    onAdd: () => void;
+    quantity?: number;
+    onIncrement: () => void;
+    onDecrement: () => void;
+    isVeg?: boolean;
+    isBestseller?: boolean;
+    isSpicy?: boolean;
+    customizable?: boolean;
+    className?: string;
+}
+
+export const MenuProductCard: React.FC<MenuProductCardProps> = ({
     image,
     name,
     description,
