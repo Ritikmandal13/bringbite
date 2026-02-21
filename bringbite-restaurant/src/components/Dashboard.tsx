@@ -7,19 +7,26 @@ import {
     Settings as SettingsIcon, LayoutDashboard, Power
 } from 'lucide-react';
 import Button from '../shared/Button';
-import { useUser } from '../context/UserContext';
+import { useAppSelector, useAppDispatch } from '../store/hooks';
+import { toggleRestaurantStatus } from '../store/slices/restaurantSlice';
 
 const Dashboard = () => {
-    const { user } = useUser();
+    const { user } = useAppSelector(state => state.auth);
+    const { info: restaurantInfo, stats: restaurantStats } = useAppSelector(state => state.restaurant);
+    const { activeOrders } = useAppSelector(state => state.orders);
+    const dispatch = useAppDispatch();
     const [timeRange, setTimeRange] = useState('today');
-    const [isOnline, setIsOnline] = useState(true);
 
-    // Mock data
+    const handleToggleStatus = () => {
+        dispatch(toggleRestaurantStatus());
+    };
+
+    // Stats from Redux
     const stats = [
         {
             label: 'Live Orders',
-            value: '12',
-            sub: '4 New / 8 Prep',
+            value: String(restaurantStats.activeOrders),
+            sub: `${activeOrders.filter(o => o.status === 'pending').length} New / ${activeOrders.filter(o => o.status === 'preparing').length} Prep`,
             change: '+3',
             trend: 'up',
             icon: ShoppingBag,
@@ -29,7 +36,7 @@ const Dashboard = () => {
         },
         {
             label: "Today's Revenue",
-            value: '₹14,250',
+            value: `₹${restaurantStats.todayRevenue.toLocaleString()}`,
             change: '+8.4%',
             trend: 'up',
             icon: IndianRupee,
@@ -97,15 +104,15 @@ const Dashboard = () => {
                 </div>
                 <div className="flex flex-wrap items-center gap-4 w-full lg:w-auto">
                     <button
-                        onClick={() => setIsOnline(!isOnline)}
-                        className={`flex-1 lg:flex-none flex items-center justify-center gap-3 px-8 py-5 rounded-3xl font-semibold text-[10px] uppercase tracking-widest border transition-all shadow-sm ${isOnline
+                        onClick={handleToggleStatus}
+                        className={`flex-1 lg:flex-none flex items-center justify-center gap-3 px-8 py-5 rounded-3xl font-semibold text-[10px] uppercase tracking-widest border transition-all shadow-sm ${restaurantInfo?.isOpen
                             ? 'bg-emerald-50 text-emerald-700 border-emerald-100'
                             : 'bg-rose-50 text-rose-700 border-rose-100 grayscale-[0.5]'
                             }`}
                     >
-                        <span className={`w-2.5 h-2.5 rounded-full transition-all ${isOnline ? 'bg-emerald-500 animate-pulse shadow-[0_0_10px_rgba(16,185,129,0.5)]' : 'bg-rose-500'
+                        <span className={`w-2.5 h-2.5 rounded-full transition-all ${restaurantInfo?.isOpen ? 'bg-emerald-500 animate-pulse shadow-[0_0_10px_rgba(16,185,129,0.5)]' : 'bg-rose-500'
                             }`}></span>
-                        {isOnline ? 'LIVE & ACCEPTING' : 'OFFLINE / BUSY'}
+                        {restaurantInfo?.isOpen ? 'LIVE & ACCEPTING' : 'OFFLINE / BUSY'}
                     </button>
                     <Link to="/restaurant/settings" className="flex-1 lg:flex-none">
                         <Button variant="secondary" className="w-full h-14 md:h-16 px-10 text-[10px] font-semibold uppercase tracking-widest rounded-2xl border-slate-100 shadow-sm group">
