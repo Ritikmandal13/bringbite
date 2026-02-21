@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
     TrendingUp, TrendingDown, IndianRupee, ShoppingBag,
-    Clock, Star, Users, Package, AlertCircle, CheckCircle2,
-    Settings as SettingsIcon, LayoutDashboard, Power
+    Clock, Star,
+    Settings as SettingsIcon
 } from 'lucide-react';
 import Button from '../shared/Button';
 import { useAppSelector, useAppDispatch } from '../store/hooks';
@@ -31,6 +31,7 @@ const Dashboard = () => {
             trend: 'up',
             icon: ShoppingBag,
             color: 'primary',
+            bg: 'bg-primary/5',
             bgColor: 'bg-primary/5',
             textColor: 'text-primary'
         },
@@ -41,6 +42,7 @@ const Dashboard = () => {
             trend: 'up',
             icon: IndianRupee,
             color: 'emerald',
+            bg: 'bg-emerald-50',
             bgColor: 'bg-emerald-50',
             textColor: 'text-emerald-600'
         },
@@ -51,6 +53,7 @@ const Dashboard = () => {
             trend: 'up',
             icon: Clock,
             color: 'blue',
+            bg: 'bg-blue-50',
             bgColor: 'bg-blue-50',
             textColor: 'text-blue-600'
         },
@@ -61,6 +64,7 @@ const Dashboard = () => {
             trend: 'stable',
             icon: Star,
             color: 'amber',
+            bg: 'bg-amber-50',
             bgColor: 'bg-amber-50',
             textColor: 'text-amber-600'
         }
@@ -80,8 +84,8 @@ const Dashboard = () => {
         { name: 'Garlic Bread', orders: 12, revenue: 1440, trend: 'up' }
     ];
 
-    const getStatusConfig = (status) => {
-        const configs = {
+    const getStatusConfig = (status: string) => {
+        const configs: Record<string, { label: string; color: string; dot: string }> = {
             preparing: { label: 'Preparing', color: 'bg-orange-100 text-orange-700', dot: 'bg-orange-500' },
             ready: { label: 'Ready', color: 'bg-emerald-100 text-emerald-700', dot: 'bg-emerald-500' },
             delivered: { label: 'Delivered', color: 'bg-slate-100 text-slate-600', dot: 'bg-slate-400' }

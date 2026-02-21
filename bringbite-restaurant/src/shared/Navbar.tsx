@@ -1,11 +1,14 @@
-import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { LogIn, User } from 'lucide-react';
+import { LogIn } from 'lucide-react';
 
-const Navbar = ({ platform = 'restaurant', hideLoginButton = false }) => {
+interface NavbarProps {
+    platform?: string;
+    hideLoginButton?: boolean;
+}
+
+const Navbar: React.FC<NavbarProps> = ({ platform = 'restaurant', hideLoginButton = false }) => {
     const location = useLocation();
     const isAuthPage = location.pathname === '/auth';
-    const isRegisterPage = location.pathname === '/register';
     
     // Handle both 'restaurant' and 'restaurant-landing' platforms
     const isRestaurantPlatform = platform === 'restaurant' || platform === 'restaurant-landing';

@@ -2,19 +2,32 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     Plus, Search, Edit2, Trash2, Eye, EyeOff, Upload,
-    X, Save, DollarSign, Package, Tag, Image as ImageIcon,
-    Layers, Settings as SettingsIcon, ChevronDown, ChevronUp, GripVertical, TrendingUp, RefreshCw
+    X, Save, Package, Tag, Image as ImageIcon,
+    Layers, GripVertical, TrendingUp, RefreshCw
 } from 'lucide-react';
 import Button from './shared/Button';
+
+interface MenuItem {
+    id: number;
+    name: string;
+    category: string;
+    price: number;
+    description: string;
+    image: string;
+    available: boolean;
+    veg: boolean;
+    popular: boolean;
+    customizations?: Array<{ name: string; price: number }>;
+}
 
 const MenuManagement = () => {
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('all');
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-    const [editingItem, setEditingItem] = useState(null);
+    const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
 
     // Mock menu data
-    const [menuItems, setMenuItems] = useState([
+    const [menuItems, setMenuItems] = useState<MenuItem[]>([
         {
             id: 1,
             name: 'Cheese Burger',
@@ -72,7 +85,7 @@ const MenuManagement = () => {
         }
     ]);
 
-    const [categories, setCategories] = useState(['Burgers', 'Pizza', 'Starters', 'Main Course', 'Sides', 'Beverages', 'Desserts']);
+    const [categories] = useState(['Burgers', 'Pizza', 'Starters', 'Main Course', 'Sides', 'Beverages', 'Desserts']);
     const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
 
     const filteredItems = menuItems.filter(item => {
@@ -81,7 +94,7 @@ const MenuManagement = () => {
         return matchesCategory && matchesSearch;
     });
 
-    const toggleAvailability = (id) => {
+    const toggleAvailability = (id: number) => {
         setMenuItems(items =>
             items.map(item =>
                 item.id === id ? { ...item, available: !item.available } : item
@@ -89,7 +102,7 @@ const MenuManagement = () => {
         );
     };
 
-    const deleteItem = (id) => {
+    const deleteItem = (id: number) => {
         if (confirm('Are you sure you want to delete this item?')) {
             setMenuItems(items => items.filter(item => item.id !== id));
         }
@@ -305,7 +318,7 @@ const MenuManagement = () => {
                             </button>
                         </div>
                         <div className="p-8 space-y-4">
-                            {categories.map((cat, i) => (
+                            {categories.map((cat) => (
                                 <div key={cat} className="flex items-center gap-3 p-4 bg-slate-50 rounded-2xl border border-slate-100">
                                     <GripVertical size={16} className="text-slate-300 cursor-move" />
                                     <span className="flex-1 text-xs font-semibold uppercase tracking-widest">{cat}</span>
@@ -326,11 +339,19 @@ const MenuManagement = () => {
 };
 
 // Add/Edit Modal Component
-const AddEditModal = ({ isOpen, onClose, item, onSave, categories }) => {
-    const [formData, setFormData] = useState(item || {
+interface AddEditModalProps {
+    isOpen: boolean;
+    onClose: () => void;
+    item: MenuItem | null;
+    onSave: (item: MenuItem) => void;
+    categories: string[];
+}
+
+const AddEditModal: React.FC<AddEditModalProps> = ({ isOpen, onClose, item, onSave, categories }) => {
+    const [formData, setFormData] = useState<Partial<MenuItem>>(item || {
         name: '',
         category: 'Burgers',
-        price: '',
+        price: 0,
         description: '',
         image: '',
         available: true,
@@ -344,7 +365,7 @@ const AddEditModal = ({ isOpen, onClose, item, onSave, categories }) => {
         else setFormData({
             name: '',
             category: 'Burgers',
-            price: '',
+            price: 0,
             description: '',
             image: '',
             available: true,
@@ -354,9 +375,9 @@ const AddEditModal = ({ isOpen, onClose, item, onSave, categories }) => {
         });
     }, [item, isOpen]);
 
-    const handleSubmit = (e) => {
+    const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        onSave(formData);
+        onSave(formData as MenuItem);
     };
 
     if (!isOpen) return null;
@@ -407,7 +428,7 @@ const AddEditModal = ({ isOpen, onClose, item, onSave, categories }) => {
                                 onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                                 className="w-full px-6 py-4 bg-slate-50 border border-slate-100 rounded-2xl focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary font-semibold text-sm appearance-none transition-all"
                             >
-                                {categories.map(cat => (
+                                {categories.map((cat: string) => (
                                     <option key={cat} value={cat}>{cat}</option>
                                 ))}
                             </select>
@@ -420,7 +441,7 @@ const AddEditModal = ({ isOpen, onClose, item, onSave, categories }) => {
                                     type="number"
                                     required
                                     value={formData.price}
-                                    onChange={(e) => setFormData({ ...formData, price: parseInt(e.target.value) || '' })}
+                                    onChange={(e) => setFormData({ ...formData, price: parseInt(e.target.value) || 0 })}
                                     className="w-full pl-12 pr-6 py-4 bg-slate-50 border border-slate-100 rounded-2xl focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary font-semibold text-sm transition-all"
                                     placeholder="180"
                                 />
@@ -490,21 +511,21 @@ const AddEditModal = ({ isOpen, onClose, item, onSave, categories }) => {
                                 className="text-[10px] font-semibold text-primary uppercase tracking-widest flex items-center gap-1.5 hover:underline"
                                 onClick={() => setFormData({
                                     ...formData,
-                                    customizations: [...formData.customizations, { name: '', price: 0 }]
+                                    customizations: [...(formData.customizations || []), { name: '', price: 0 }]
                                 })}
                             >
                                 <Plus size={14} /> Add Option
                             </button>
                         </div>
                         <div className="space-y-3">
-                            {formData.customizations.map((custom, idx) => (
+                            {(formData.customizations || []).map((custom: { name: string; price: number }, idx: number) => (
                                 <div key={idx} className="flex gap-3 p-4 bg-slate-50 rounded-2xl border border-slate-100 items-center animate-in slide-in-from-top-2">
                                     <input
                                         placeholder="Add-on Name (e.g. Extra Cheese)"
                                         className="flex-1 bg-transparent border-none focus:ring-0 text-sm font-bold uppercase tracking-tight placeholder:text-slate-300"
                                         value={custom.name}
                                         onChange={(e) => {
-                                            const newCust = [...formData.customizations];
+                                            const newCust = [...(formData.customizations || [])];
                                             newCust[idx].name = e.target.value;
                                             setFormData({ ...formData, customizations: newCust });
                                         }}
@@ -516,7 +537,7 @@ const AddEditModal = ({ isOpen, onClose, item, onSave, categories }) => {
                                             className="w-16 bg-transparent border-none focus:ring-0 text-sm font-semibold placeholder:text-slate-300"
                                             value={custom.price}
                                             onChange={(e) => {
-                                                const newCust = [...formData.customizations];
+                                                const newCust = [...(formData.customizations || [])];
                                                 newCust[idx].price = parseInt(e.target.value) || 0;
                                                 setFormData({ ...formData, customizations: newCust });
                                             }}
@@ -524,7 +545,7 @@ const AddEditModal = ({ isOpen, onClose, item, onSave, categories }) => {
                                         <button
                                             type="button"
                                             onClick={() => {
-                                                const newCust = formData.customizations.filter((_, i) => i !== idx);
+                                                const newCust = (formData.customizations || []).filter((_: any, i: number) => i !== idx);
                                                 setFormData({ ...formData, customizations: newCust });
                                             }}
                                             className="text-slate-300 hover:text-red-500 transition-colors p-1"
@@ -534,7 +555,7 @@ const AddEditModal = ({ isOpen, onClose, item, onSave, categories }) => {
                                     </div>
                                 </div>
                             ))}
-                            {formData.customizations.length === 0 && (
+                            {(!formData.customizations || formData.customizations.length === 0) && (
                                 <div className="text-center py-6 border-2 border-dashed border-slate-100 rounded-2xl">
                                     <p className="text-[10px] font-bold text-slate-300 uppercase tracking-widest">No add-ons configured</p>
                                 </div>
@@ -544,15 +565,15 @@ const AddEditModal = ({ isOpen, onClose, item, onSave, categories }) => {
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         {[
-                            { key: 'veg', label: 'Vegetarian', icon: Tag },
-                            { key: 'popular', label: 'Trending', icon: TrendingUp },
-                            { key: 'available', label: 'In Stock', icon: Eye }
+                            { key: 'veg' as keyof MenuItem, label: 'Vegetarian', icon: Tag },
+                            { key: 'popular' as keyof MenuItem, label: 'Trending', icon: TrendingUp },
+                            { key: 'available' as keyof MenuItem, label: 'In Stock', icon: Eye }
                         ].map((item) => (
                             <label key={item.key} className="flex items-center gap-4 p-5 bg-slate-50 rounded-[2rem] border border-slate-100 cursor-pointer hover:bg-slate-100 transition-all ring-4 ring-white">
                                 <div className="relative shrink-0">
                                     <input
                                         type="checkbox"
-                                        checked={formData[item.key]}
+                                        checked={!!formData[item.key]}
                                         onChange={(e) => setFormData({ ...formData, [item.key]: e.target.checked })}
                                         className="sr-only peer"
                                     />

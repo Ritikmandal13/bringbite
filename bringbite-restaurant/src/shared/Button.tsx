@@ -1,7 +1,20 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 
-const Button = ({
+interface ButtonProps {
+    children: React.ReactNode;
+    variant?: 'primary' | 'secondary' | 'success' | 'dark' | 'ghost';
+    size?: 'sm' | 'md' | 'lg';
+    fullWidth?: boolean;
+    icon?: React.ReactNode;
+    onClick?: (e?: React.MouseEvent<HTMLButtonElement>) => void;
+    disabled?: boolean;
+    className?: string;
+    type?: 'button' | 'submit' | 'reset';
+    [key: string]: any;
+}
+
+const Button: React.FC<ButtonProps> = ({
     children,
     variant = 'primary',
     size = 'md',
@@ -10,6 +23,7 @@ const Button = ({
     onClick,
     disabled = false,
     className = '',
+    type = 'button',
     ...props
 }) => {
     const baseStyles = 'font-bold rounded-xl transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed';
@@ -37,6 +51,7 @@ const Button = ({
             className={`${baseStyles} ${variants[variant]} ${sizes[size]} ${widthClass} ${className}`}
             onClick={onClick}
             disabled={disabled}
+            type={type}
             {...props}
         >
             {icon && <span>{icon}</span>}

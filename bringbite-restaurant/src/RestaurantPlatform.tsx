@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import Navbar from './shared/Navbar';
 import Button from './shared/Button';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Routes, Route, useNavigate, useLocation, Link } from 'react-router-dom';
 import {
     LayoutDashboard, ShoppingBag, Utensils, Settings as SettingsIcon,
-    BarChart3, Users, Gift, HelpCircle, Menu, X, Wallet, LogOut, ExternalLink
+    BarChart3, HelpCircle, Menu, X, Wallet, LogOut
 } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from './store/hooks';
 import { logout } from './store/slices/authSlice';
@@ -22,7 +22,6 @@ const RestaurantPlatform = () => {
     const location = useLocation();
     const navigate = useNavigate();
     const dispatch = useAppDispatch();
-    const { user } = useAppSelector(state => state.auth);
     const { info: restaurantInfo } = useAppSelector(state => state.restaurant);
     const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 

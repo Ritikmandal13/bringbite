@@ -1,9 +1,8 @@
-import React from 'react';
 import { motion } from 'framer-motion';
 import {
-    Wallet, TrendingUp, Download, PieChart,
-    Calendar, ArrowUpRight, ArrowDownRight,
-    CreditCard, History, FileText
+    Download,
+    Calendar, ArrowUpRight,
+    CreditCard, FileText
 } from 'lucide-react';
 import Button from '../shared/Button';
 

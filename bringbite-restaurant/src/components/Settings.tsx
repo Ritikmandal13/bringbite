@@ -1,14 +1,33 @@
-import React, { useState } from 'react';
-import { motion } from 'framer-motion';
+import { useState } from 'react';
 import {
-    Store, Clock, MapPin, Phone, Mail, Globe, Upload,
-    Bell, CreditCard, Users, Shield, Save, Camera, ShieldCheck, FileText, Zap
+    Store, Clock, Upload,
+    Bell, CreditCard, Shield, Save, Camera, ShieldCheck, Zap
 } from 'lucide-react';
 import Button from '../shared/Button';
 
+interface SettingsFormData {
+    restaurantName: string;
+    email: string;
+    phone: string;
+    address: string;
+    website: string;
+    openTime: string;
+    closeTime: string;
+    minOrder: number;
+    deliveryFee: number;
+    deliveryRadius: number;
+    acceptingOrders: boolean;
+    fssaiLicense: string;
+    avgPrepTime: number;
+    isBusyMode: boolean;
+    emailNotifications: boolean;
+    smsNotifications: boolean;
+    pushNotifications: boolean;
+}
+
 const Settings = () => {
     const [activeTab, setActiveTab] = useState('general');
-    const [formData, setFormData] = useState({
+    const [formData, setFormData] = useState<SettingsFormData>({
         restaurantName: 'The Burger Hub',
         email: 'contact@burgerhub.com',
         phone: '+91 98765 43210',
@@ -16,12 +35,12 @@ const Settings = () => {
         website: 'www.burgerhub.com',
         openTime: '10:00',
         closeTime: '23:00',
-        minOrder: '100',
-        deliveryFee: '35',
-        deliveryRadius: '5',
+        minOrder: 100,
+        deliveryFee: 35,
+        deliveryRadius: 5,
         acceptingOrders: true,
         fssaiLicense: '12345678901234',
-        avgPrepTime: '25',
+        avgPrepTime: 25,
         isBusyMode: false,
         emailNotifications: true,
         smsNotifications: false,
@@ -222,7 +241,7 @@ const Settings = () => {
                                                 <input
                                                     type="number"
                                                     value={formData.avgPrepTime}
-                                                    onChange={(e) => setFormData({ ...formData, avgPrepTime: e.target.value })}
+                                                    onChange={(e) => setFormData({ ...formData, avgPrepTime: Number(e.target.value) })}
                                                     className="w-24 px-6 py-4 bg-white border border-slate-200 rounded-2xl focus:outline-none font-semibold text-center text-lg"
                                                 />
                                                 <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest">Minutes per order</span>
@@ -264,7 +283,7 @@ const Settings = () => {
                                     <input
                                         type="number"
                                         value={formData.minOrder}
-                                        onChange={(e) => setFormData({ ...formData, minOrder: e.target.value })}
+                                        onChange={(e) => setFormData({ ...formData, minOrder: Number(e.target.value) })}
                                         className="w-full px-6 py-4 bg-slate-50 border border-slate-100 rounded-2xl focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary font-semibold text-sm transition-all"
                                     />
                                 </div>
@@ -273,7 +292,7 @@ const Settings = () => {
                                     <input
                                         type="number"
                                         value={formData.deliveryFee}
-                                        onChange={(e) => setFormData({ ...formData, deliveryFee: e.target.value })}
+                                        onChange={(e) => setFormData({ ...formData, deliveryFee: Number(e.target.value) })}
                                         className="w-full px-6 py-4 bg-slate-50 border border-slate-100 rounded-2xl focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary font-semibold text-sm transition-all"
                                     />
                                 </div>
@@ -282,7 +301,7 @@ const Settings = () => {
                                     <input
                                         type="number"
                                         value={formData.deliveryRadius}
-                                        onChange={(e) => setFormData({ ...formData, deliveryRadius: e.target.value })}
+                                        onChange={(e) => setFormData({ ...formData, deliveryRadius: Number(e.target.value) })}
                                         className="w-full px-6 py-4 bg-slate-50 border border-slate-100 rounded-2xl focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary font-semibold text-sm transition-all"
                                     />
                                 </div>
@@ -315,11 +334,11 @@ const Settings = () => {
                     <div className="p-6 md:p-10 space-y-8">
                         <h3 className="font-semibold text-slate-900 text-lg uppercase tracking-tight pb-4 border-b border-slate-50">Notification Preferences</h3>
                         <div className="space-y-4">
-                            {[
-                                { key: 'emailNotifications', label: 'Email Notifications', desc: 'Receive order updates via email' },
-                                { key: 'smsNotifications', label: 'SMS Notifications', desc: 'Get SMS alerts for new orders' },
-                                { key: 'pushNotifications', label: 'Push Notifications', desc: 'Browser push notifications' }
-                            ].map((item) => (
+                            {([
+                                { key: 'emailNotifications' as const, label: 'Email Notifications', desc: 'Receive order updates via email' },
+                                { key: 'smsNotifications' as const, label: 'SMS Notifications', desc: 'Get SMS alerts for new orders' },
+                                { key: 'pushNotifications' as const, label: 'Push Notifications', desc: 'Browser push notifications' }
+                            ] as const).map((item) => (
                                 <div key={item.key} className="p-8 bg-slate-50 rounded-[2rem] border border-slate-100 ring-4 ring-white">
                                     <label className="flex items-center justify-between cursor-pointer gap-4">
                                         <div>
