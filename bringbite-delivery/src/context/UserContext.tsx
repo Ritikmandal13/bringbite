@@ -3,7 +3,7 @@
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
 
-const UserContext = createContext();
+const UserContext = createContext<any>(null);
 
 export const useUser = () => {
     const context = useContext(UserContext);

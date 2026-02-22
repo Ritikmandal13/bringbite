@@ -4,7 +4,7 @@
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
 
-const CartContext = createContext();
+const CartContext = createContext<any>(null);
 
 export const useCart = () => {
     const context = useContext(CartContext);

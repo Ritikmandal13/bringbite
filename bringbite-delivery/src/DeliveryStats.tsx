@@ -44,7 +44,7 @@ const DeliveryStats = () => {
                 <div className="relative z-10 flex items-center justify-between">
                     <div>
                         <div className="flex items-center gap-2 text-primary mb-2">
-                            <Award size={18} sm={20} />
+                            <Award size={18} />
                             <span className="text-[10px] font-bold uppercase tracking-widest">Elite Partner Status</span>
                         </div>
                         <h2 className="text-2xl sm:text-3xl font-semibold mb-1">Gold Tier</h2>

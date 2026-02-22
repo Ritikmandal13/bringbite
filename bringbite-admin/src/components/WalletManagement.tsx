@@ -147,7 +147,7 @@ const WalletManagement = () => {
                             </div>
                             <div className="space-y-2">
                                 <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Internal Reference</label>
-                                <textarea rows="3" placeholder="Why is this change being made?" className="w-full bg-slate-50 border-none rounded-[2rem] py-4 px-6 text-sm font-medium focus:ring-2 focus:ring-slate-200 resize-none outline-none"></textarea>
+                                <textarea rows={3} placeholder="Why is this change being made?" className="w-full bg-slate-50 border-none rounded-[2rem] py-4 px-6 text-sm font-medium focus:ring-2 focus:ring-slate-200 resize-none outline-none"></textarea>
                             </div>
                             <button className="w-full bg-slate-900 text-white py-4 rounded-3xl font-black text-xs uppercase tracking-widest shadow-xl shadow-slate-900/10 hover:bg-slate-800 transition-all">
                                 Post Adjustment
