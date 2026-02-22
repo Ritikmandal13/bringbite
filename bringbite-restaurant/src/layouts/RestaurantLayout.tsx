@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Navbar from '../shared/Navbar';
 import Button from '../shared/Button';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -22,8 +22,15 @@ const RestaurantLayout = () => {
     const location = useLocation();
     const navigate = useNavigate();
     const dispatch = useAppDispatch();
+    const { isAuthenticated } = useAppSelector(state => state.auth);
     const { info: restaurantInfo } = useAppSelector(state => state.restaurant);
     const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+
+    useEffect(() => {
+        if (!isAuthenticated) {
+            navigate('/auth');
+        }
+    }, [isAuthenticated, navigate]);
 
     const handleLogout = () => {
         dispatch(logout());
@@ -31,12 +38,12 @@ const RestaurantLayout = () => {
     };
 
     const menuItems = [
-        { name: 'Dashboard', path: '/', icon: LayoutDashboard },
-        { name: 'Orders', path: '/orders', icon: ShoppingBag },
-        { name: 'Menu Editor', path: '/menu', icon: Utensils },
-        { name: 'Earnings', path: '/earnings', icon: Wallet },
-        { name: 'Analytics', path: '/analytics', icon: BarChart3 },
-        { name: 'Settings', path: '/settings', icon: SettingsIcon },
+        { name: 'Dashboard', path: '/manage', icon: LayoutDashboard },
+        { name: 'Orders', path: '/manage/orders', icon: ShoppingBag },
+        { name: 'Menu Editor', path: '/manage/menu', icon: Utensils },
+        { name: 'Earnings', path: '/manage/earnings', icon: Wallet },
+        { name: 'Analytics', path: '/manage/analytics', icon: BarChart3 },
+        { name: 'Settings', path: '/manage/settings', icon: SettingsIcon },
     ];
 
     const SidebarContent = () => (

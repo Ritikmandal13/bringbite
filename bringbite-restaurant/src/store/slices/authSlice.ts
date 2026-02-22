@@ -21,17 +21,9 @@ const initialState: AuthState = {
     if (savedUser) {
       return JSON.parse(savedUser);
     }
-    // Default demo user
-    return {
-      id: '1',
-      name: 'Arjun Malhotra',
-      email: 'arjun@example.com',
-      phone: '+91 9876543210',
-      restaurantName: 'Spice Garden',
-      restaurantId: 'rest_001'
-    };
+    return null;
   })(),
-  isAuthenticated: true,
+  isAuthenticated: !!localStorage.getItem('bringbite_restaurant_user'),
   loading: false,
 };
 

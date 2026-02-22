@@ -26,7 +26,7 @@ const RestaurantAuthView = () => {
                 restaurantName: 'Spice Garden',
                 restaurantId: 'rest_001'
             }));
-            navigate('/');
+            navigate('/manage');
         }, 1500);
     };
 

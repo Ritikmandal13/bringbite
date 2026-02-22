@@ -10,9 +10,10 @@ function App() {
     <Provider store={store}>
       <Router>
         <Routes>
-          <Route path="/auth" element={<LoginPage />} />
+          <Route path="/" element={<RegisterPage />} />
           <Route path="/register" element={<RegisterPage />} />
-          <Route path="/*" element={<RestaurantLayout />} />
+          <Route path="/auth" element={<LoginPage />} />
+          <Route path="/manage/*" element={<RestaurantLayout />} />
         </Routes>
       </Router>
     </Provider>

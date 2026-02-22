@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
-import { LogIn } from 'lucide-react';
+import { LogIn, LayoutDashboard } from 'lucide-react';
+import { useAppSelector } from '../store/hooks';
 
 interface NavbarProps {
     platform?: string;
@@ -8,6 +9,7 @@ interface NavbarProps {
 
 const Navbar: React.FC<NavbarProps> = ({ platform = 'restaurant', hideLoginButton = false }) => {
     const location = useLocation();
+    const { isAuthenticated } = useAppSelector(state => state.auth);
     const isAuthPage = location.pathname === '/auth';
 
     // Handle both 'restaurant' and 'restaurant-landing' platforms
@@ -26,13 +28,23 @@ const Navbar: React.FC<NavbarProps> = ({ platform = 'restaurant', hideLoginButto
                     </Link>
                     <div className="flex items-center gap-4">
                         {isRestaurantPlatform && shouldShowLoginButton && (
-                            <Link
-                                to="/auth"
-                                className="inline-flex items-center gap-2 px-4 sm:px-6 py-2 sm:py-2.5 rounded-lg bg-primary text-white font-semibold text-xs sm:text-sm uppercase tracking-wider hover:bg-primary/90 transition-all shadow-lg shadow-primary/20 hover:shadow-xl hover:shadow-primary/30 group"
-                            >
-                                <LogIn size={14} className="group-hover:translate-x-0.5 transition-transform" />
-                                <span>Partner Login</span>
-                            </Link>
+                            isAuthenticated ? (
+                                <Link
+                                    to="/manage"
+                                    className="inline-flex items-center gap-2 px-4 sm:px-6 py-2 sm:py-2.5 rounded-lg bg-slate-900 text-white font-semibold text-xs sm:text-sm uppercase tracking-wider hover:bg-slate-800 transition-all shadow-lg shadow-slate-200 group"
+                                >
+                                    <LayoutDashboard size={14} className="group-hover:rotate-12 transition-transform" />
+                                    <span>Dashboard</span>
+                                </Link>
+                            ) : (
+                                <Link
+                                    to="/auth"
+                                    className="inline-flex items-center gap-2 px-4 sm:px-6 py-2 sm:py-2.5 rounded-lg bg-primary text-white font-semibold text-xs sm:text-sm uppercase tracking-wider hover:bg-primary/90 transition-all shadow-lg shadow-primary/20 hover:shadow-xl hover:shadow-primary/30 group"
+                                >
+                                    <LogIn size={14} className="group-hover:translate-x-0.5 transition-transform" />
+                                    <span>Partner Login</span>
+                                </Link>
+                            )
                         )}
                         {isDeliveryPlatform && shouldShowLoginButton && (
                             <Link
