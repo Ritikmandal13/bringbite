@@ -5,7 +5,7 @@ import {
     Zap, Award, ArrowUpRight, ArrowDownRight,
     BarChart3, Target, CheckCircle2
 } from 'lucide-react';
-import Button from './shared/Button';
+import Button from '../../shared/Button';
 
 const DeliveryStats = () => {
     const performanceMetrics = [

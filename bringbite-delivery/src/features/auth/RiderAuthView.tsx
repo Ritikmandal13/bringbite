@@ -1,19 +1,29 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, Mail, Lock, Bike, Eye, EyeOff, IndianRupee, Zap } from 'lucide-react';
+import { useAppDispatch } from '../../store/hooks';
+import { loginSuccess } from '../../store/slices/authSlice';
 
 const RiderAuthView = () => {
     const navigate = useNavigate();
-    const [mode, setMode] = useState('login'); // 'login' or 'signup'
+    const dispatch = useAppDispatch();
+    const [mode, setMode] = useState('login');
     const [isLoading, setIsLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
 
-    const handleSubmit = (e) => {
+    const handleSubmit = (e: any) => {
         e.preventDefault();
         setIsLoading(true);
+        
         // Simulate auth
         setTimeout(() => {
+            dispatch(loginSuccess({
+                id: '1',
+                name: 'Rohan Sharma',
+                email: 'rohan@example.com',
+                phone: '+91 98765 43210',
+            }));
             setIsLoading(false);
             navigate('/delivery');
         }, 1500);

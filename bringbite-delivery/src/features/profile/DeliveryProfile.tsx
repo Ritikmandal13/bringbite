@@ -4,7 +4,7 @@ import {
     Bell, HelpCircle, FileText, ExternalLink, Camera, ShieldCheck, Bike, ChevronRight, LogOut, CreditCard
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import Button from './shared/Button';
+import Button from '../../shared/Button';
 
 const DeliveryProfile = () => {
     const [riderInfo] = useState({

@@ -8,9 +8,9 @@ import {
     SmartphoneIcon, User, Star, ArrowRight,
     TrendingUp, ShieldCheck, Coffee
 } from 'lucide-react';
-import Navbar from './shared/Navbar';
-import Footer from './components/Footer';
-import Button from './shared/Button';
+import Navbar from '../../shared/Navbar';
+import Footer from '../../components/Footer';
+import Button from '../../shared/Button';
 
 const RiderRegistrationView = () => {
     const [formData, setFormData] = useState({

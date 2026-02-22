@@ -4,7 +4,7 @@ import {
     IndianRupee, TrendingUp, Calendar, Download,
     ArrowUpRight, Clock, Package, Wallet
 } from 'lucide-react';
-import Button from './shared/Button';
+import Button from '../../shared/Button';
 
 const DeliveryEarnings = () => {
     const [timeRange, setTimeRange] = useState('week');
