@@ -5,7 +5,7 @@ import {
     X, Save, Package, Tag, Image as ImageIcon,
     Layers, GripVertical, TrendingUp, RefreshCw
 } from 'lucide-react';
-import Button from './shared/Button';
+import Button from '../../shared/Button';
 
 interface MenuItem {
     id: number;

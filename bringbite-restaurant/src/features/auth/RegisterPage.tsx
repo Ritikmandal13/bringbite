@@ -6,9 +6,9 @@ import {
     MapPin, Phone, Mail, FileText, Star,
     ArrowRight, Award, Zap
 } from 'lucide-react';
-import Navbar from './shared/Navbar';
-import Footer from './components/Footer';
-import Button from './shared/Button';
+import Navbar from '../../shared/Navbar';
+import Footer from '../../components/Footer';
+import Button from '../../shared/Button';
 
 const RestaurantRegistrationView = () => {
     const [formData, setFormData] = useState({

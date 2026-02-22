@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, Mail, Lock, Eye, EyeOff, BarChart3, TrendingUp } from 'lucide-react';
-import { useAppDispatch } from './store/hooks';
-import { loginSuccess } from './store/slices/authSlice';
+import { useAppDispatch } from '../../store/hooks';
+import { loginSuccess } from '../../store/slices/authSlice';
 
 const RestaurantAuthView = () => {
     const navigate = useNavigate();

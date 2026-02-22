@@ -1,18 +1,18 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { Provider } from 'react-redux';
 import { store } from './store/store';
-import RestaurantPlatform from './RestaurantPlatform';
-import RestaurantAuthView from './RestaurantAuthView';
-import RestaurantRegistrationView from './RestaurantRegistrationView';
+import RestaurantLayout from './layouts/RestaurantLayout';
+import LoginPage from './features/auth/LoginPage';
+import RegisterPage from './features/auth/RegisterPage';
 
 function App() {
   return (
     <Provider store={store}>
       <Router>
         <Routes>
-          <Route path="/auth" element={<RestaurantAuthView />} />
-          <Route path="/register" element={<RestaurantRegistrationView />} />
-          <Route path="/*" element={<RestaurantPlatform />} />
+          <Route path="/auth" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/*" element={<RestaurantLayout />} />
         </Routes>
       </Router>
     </Provider>
