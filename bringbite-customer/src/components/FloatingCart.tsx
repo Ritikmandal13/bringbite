@@ -1,11 +1,9 @@
-import React from 'react';
+
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronRight, ShoppingBag } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 
 const FloatingCart = () => {
-    const navigate = useNavigate();
     const { cartCount, cartTotal, setIsCartOpen } = useCart();
 
     return (

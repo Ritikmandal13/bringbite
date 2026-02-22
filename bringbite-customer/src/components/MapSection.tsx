@@ -1,7 +1,10 @@
-import React from 'react';
 import { MapPin, Phone, Globe, Navigation } from 'lucide-react';
 
-const MapSection = ({ restaurant }) => {
+interface MapSectionProps {
+    restaurant: any;
+}
+
+const MapSection = ({ restaurant }: MapSectionProps) => {
     return (
         <section className="max-w-[1400px] mx-auto px-4 mb-10 md:mb-20">
             {/* Mobile Layout - Stacked */}
@@ -13,7 +16,7 @@ const MapSection = ({ restaurant }) => {
                         width="100%"
                         height="100%"
                         style={{ border: 0 }}
-                        allowFullScreen=""
+                        allowFullScreen
                         loading="lazy"
                     ></iframe>
                 </div>
@@ -68,7 +71,7 @@ const MapSection = ({ restaurant }) => {
                     width="100%"
                     height="100%"
                     style={{ border: 0 }}
-                    allowFullScreen=""
+                    allowFullScreen
                     loading="lazy"
                 ></iframe>
 

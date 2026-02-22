@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, ShoppingBag, Trash2, ArrowRight, ChevronRight, Bike, Store, Clock, Gift, Tag, Sparkles, MapPin, Plus } from 'lucide-react';
+import { X, ShoppingBag, Trash2, ArrowRight, ChevronRight, Bike, Store, Clock, Gift, Tag, Sparkles, Plus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 

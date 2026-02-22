@@ -1,8 +1,5 @@
-import React from 'react';
 import { motion } from 'framer-motion';
-import Button from '../shared/Button';
 import { Link } from 'react-router-dom';
-import { Store, Bike } from 'lucide-react';
 
 const PartnerCTAs = () => {
     return (

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ShoppingBag, Timer, Heart, ChevronRight, HelpCircle, Users, Handshake, Info, Zap, CreditCard, MapPin, Gift, Store, ChevronDown } from 'lucide-react';
 
@@ -346,10 +346,10 @@ const KnowMoreSection = () => {
                                             exit={{ opacity: 0, scale: 1.05 }}
                                             className="h-full flex flex-col p-10 justify-center items-center text-center"
                                         >
-                                            {tabContent[activeTab].icon}
-                                            <h3 className="text-3xl font-semibold text-[#03081F] mb-6">{tabContent[activeTab].title}</h3>
+                                            {(tabContent as any)[activeTab].icon}
+                                            <h3 className="text-3xl font-semibold text-[#03081F] mb-6">{(tabContent as any)[activeTab].title}</h3>
                                             <p className="text-xl text-[#485563] font-medium leading-[1.6] max-w-md">
-                                                {tabContent[activeTab].text}
+                                                {(tabContent as any)[activeTab].text}
                                             </p>
                                         </motion.div>
                                     )}

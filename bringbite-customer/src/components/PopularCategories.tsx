@@ -1,10 +1,17 @@
-import React, { useRef } from 'react';
+import { useRef } from 'react';
 import { motion } from 'framer-motion';
 import { CategoryCard } from '../shared/Card';
 import { categories as defaultCategories } from '../data/mockData';
 
-const PopularCategories = ({ categories, onCategoryClick }) => {
-    const scrollRef = useRef(null);
+import { Category } from '../types';
+
+interface PopularCategoriesProps {
+    categories?: Category[];
+    onCategoryClick?: (category: Category) => void;
+}
+
+const PopularCategories = ({ categories, onCategoryClick }: PopularCategoriesProps) => {
+    const scrollRef = useRef<HTMLDivElement>(null);
     const displayCategories = categories || defaultCategories;
 
     return (

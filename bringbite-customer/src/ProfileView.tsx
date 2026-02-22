@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+
 import {
-    User, MapPin, CreditCard, Bell, Shield,
-    LogOut, ChevronRight, Package, Heart,
-    Plus, Edit2, Star, Clock
+    MapPin, CreditCard, Shield,
+    LogOut, Package, Heart,
+    Plus, Edit2
 } from 'lucide-react';
 import Navbar from './shared/Navbar';
 import Button from './shared/Button';
@@ -37,7 +37,7 @@ const ProfileView = () => {
                             <div className="flex flex-col items-center text-center">
                                 <div className="w-32 h-32 bg-primary rounded-[2.5rem] flex items-center justify-center mb-6 relative shadow-2xl shadow-primary/20">
                                     <span className="text-4xl font-black text-white uppercase tracking-tighter">
-                                        {user.name.split(' ').map(n => n[0]).join('')}
+                                        {user.name.split(' ').map((n: string) => n[0]).join('')}
                                     </span>
                                     <button className="absolute -bottom-2 -right-2 w-10 h-10 bg-white shadow-xl rounded-2xl flex items-center justify-center text-primary border-4 border-[#FAFAFA] hover:scale-110 transition-transform">
                                         <Edit2 size={16} />
@@ -94,7 +94,7 @@ const ProfileView = () => {
                         <div className="space-y-6">
                             {activeTab === 'Orders' && (
                                 <>
-                                    {user.orders?.length > 0 ? user.orders.map(order => (
+                                    {(user.orders?.length ?? 0) > 0 ? user.orders?.map((order: any) => (
                                         <div key={order.id} className="bg-white rounded-[2rem] p-6 border border-slate-100 shadow-sm hover:shadow-xl transition-all group cursor-pointer">
                                             <div className="flex justify-between items-start mb-6">
                                                 <div className="flex gap-4">
@@ -138,7 +138,7 @@ const ProfileView = () => {
 
                             {activeTab === 'Addresses' && (
                                 <div className="grid md:grid-cols-2 gap-6">
-                                    {user.addresses.map(addr => (
+                                    {user.addresses.map((addr: any) => (
                                         <div key={addr.id} className="bg-white rounded-[2rem] p-8 border border-slate-100 shadow-sm hover:shadow-xl transition-all group">
                                             <div className="flex justify-between items-start mb-6">
                                                 <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${addr.type === 'Home' ? 'bg-blue-50 text-blue-500' : 'bg-orange-50 text-orange-500'}`}>

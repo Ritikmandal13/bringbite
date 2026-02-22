@@ -1,9 +1,12 @@
-import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Plus, Clock, Flame, Sparkles, ChevronRight } from 'lucide-react';
+import { Plus, Clock, Sparkles, ChevronRight } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 
-const RestaurantOffers = ({ restaurant }) => {
+interface RestaurantOffersProps {
+    restaurant: any;
+}
+
+const RestaurantOffers = ({ restaurant }: RestaurantOffersProps) => {
     const { addToCart } = useCart();
 
     const offers = [
@@ -45,13 +48,13 @@ const RestaurantOffers = ({ restaurant }) => {
         }
     ];
 
-    const handleAddOffer = (offer) => {
+    const handleAddOffer = (offer: any) => {
         addToCart({
             id: offer.id,
             name: `${offer.title} (${restaurant?.name})`,
-            price: offer.price,
-            image: offer.image,
-            description: `Use code: ${offer.code}`,
+            price: Number(offer.price),
+            qty: 1,
+            note: `Use code: ${offer.code}`,
             restaurantId: restaurant?.id
         });
     };
@@ -112,7 +115,7 @@ const RestaurantOffers = ({ restaurant }) => {
                         {/* Timer badge - Top left */}
                         <div className="absolute top-3 left-3 md:top-4 md:left-4">
                             <div className="flex items-center gap-2 bg-black/30 backdrop-blur-md text-white text-[10px] md:text-xs font-semibold px-2 py-1 md:px-3 md:py-2 rounded-full border border-white/20">
-                                <Clock size={10} md={12} />
+                                <Clock size={12} />
                                 <span>{offer.validTill}</span>
                             </div>
                         </div>
@@ -141,7 +144,7 @@ const RestaurantOffers = ({ restaurant }) => {
                                     }}
                                     className="w-10 h-10 md:w-14 md:h-14 bg-white rounded-xl md:rounded-2xl flex items-center justify-center shadow-xl hover:shadow-2xl transition-all shrink-0 ml-2"
                                 >
-                                    <Plus className="text-[#03081F]" size={20} md={24} />
+                                    <Plus className="text-[#03081F]" size={24} />
                                 </motion.button>
                             </div>
                         </div>

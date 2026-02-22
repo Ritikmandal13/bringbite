@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import FoodPlatform from './FoodPlatform';
 import MenuView from './MenuView';
 import CheckoutView from './CheckoutView';
@@ -19,7 +19,7 @@ const PartnerRedirect = () => {
     const restaurantUrl = import.meta.env.VITE_RESTAURANT_URL || 'http://localhost:5174';
     window.location.href = `${restaurantUrl}/register`;
   }, []);
-  
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50">
       <div className="text-center">
@@ -37,7 +37,7 @@ const DeliveryRedirect = () => {
     const deliveryUrl = import.meta.env.VITE_DELIVERY_URL || 'http://localhost:5175';
     window.location.href = `${deliveryUrl}/register`;
   }, []);
-  
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50">
       <div className="text-center">

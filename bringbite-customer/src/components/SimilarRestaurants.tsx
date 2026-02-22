@@ -1,7 +1,10 @@
-import React from 'react';
 import { RestaurantCard } from '../shared/Card';
 
-const SimilarRestaurants = ({ onRestaurantClick }) => {
+interface SimilarRestaurantsProps {
+    onRestaurantClick: (restaurant: any) => void;
+}
+
+const SimilarRestaurants = ({ onRestaurantClick }: SimilarRestaurantsProps) => {
     const restaurants = [
         { id: 1, name: "Haldiram's", logo: "/images/logos/haldirams.png", bgColor: "#FFF9E5" },
         { id: 2, name: "Bikanervala", logo: "/images/logos/bikanerwala.png", bgColor: "#F5F5F5" },

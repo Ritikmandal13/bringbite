@@ -1,9 +1,16 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, ChevronRight, Check, ShoppingBag, Circle, CheckCircle2 } from 'lucide-react';
+import { X, ChevronRight, Check, ShoppingBag } from 'lucide-react';
 
-const CustomizationModal = ({ isOpen, onClose, product, onNext }) => {
-    const [selectedOptions, setSelectedOptions] = useState({});
+interface CustomizationModalProps {
+    isOpen: boolean;
+    onClose: () => void;
+    product: any;
+    onNext: (selectedOptions: any) => void;
+}
+
+const CustomizationModal = ({ isOpen, onClose, product, onNext }: CustomizationModalProps) => {
+    const [selectedOptions, setSelectedOptions] = useState<Record<string, any>>({});
 
     // Get customization options from the product, or use a default fallback
     const customizationOptions = product?.customizationOptions || {
@@ -43,7 +50,7 @@ const CustomizationModal = ({ isOpen, onClose, product, onNext }) => {
     };
 
     // Handle option selection
-    const handleOptionSelect = (categoryId, optionId, type) => {
+    const handleOptionSelect = (categoryId: string, optionId: string, type: 'single' | 'multiple') => {
         if (type === 'single') {
             setSelectedOptions(prev => ({
                 ...prev,
@@ -56,7 +63,7 @@ const CustomizationModal = ({ isOpen, onClose, product, onNext }) => {
                 if (current.includes(optionId)) {
                     return {
                         ...prev,
-                        [categoryId]: current.filter(id => id !== optionId)
+                        [categoryId]: current.filter((id: string) => id !== optionId)
                     };
                 } else if (getTotalSelected() < maxFree || current.includes(optionId)) {
                     return {
@@ -69,7 +76,7 @@ const CustomizationModal = ({ isOpen, onClose, product, onNext }) => {
         }
     };
 
-    const isOptionSelected = (categoryId, optionId, type) => {
+    const isOptionSelected = (categoryId: string, optionId: string, type: 'single' | 'multiple') => {
         if (type === 'single') {
             return selectedOptions[categoryId] === optionId;
         }
@@ -81,7 +88,7 @@ const CustomizationModal = ({ isOpen, onClose, product, onNext }) => {
     };
 
     // Get category colors based on index
-    const getCategoryStyle = (index) => {
+    const getCategoryStyle = (index: number) => {
         const styles = [
             { bg: 'bg-emerald-50', border: 'border-emerald-200', gradient: 'from-emerald-500 to-green-600' },
             { bg: 'bg-orange-50', border: 'border-orange-200', gradient: 'from-orange-500 to-amber-600' },
@@ -180,7 +187,7 @@ const CustomizationModal = ({ isOpen, onClose, product, onNext }) => {
 
                                 {/* Dynamic Categories */}
                                 <div className="space-y-5 mb-6">
-                                    {categories.map((category, categoryIndex) => {
+                                    {categories.map((category: any, categoryIndex: number) => {
                                         const style = getCategoryStyle(categoryIndex);
 
                                         return (
@@ -205,7 +212,7 @@ const CustomizationModal = ({ isOpen, onClose, product, onNext }) => {
 
                                                 {/* Options Grid */}
                                                 <div className="grid grid-cols-2 gap-2 px-1">
-                                                    {category.options.map((option) => {
+                                                    {category.options.map((option: any) => {
                                                         const isSelected = isOptionSelected(category.id, option.id, category.type);
                                                         const isDisabled = !isSelected && getTotalSelected() >= maxFree && category.type === 'multiple';
 

@@ -1,17 +1,36 @@
-import React from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { User, ShoppingCart, ShoppingBag, LogOut, Settings as SettingsIcon, HelpCircle } from 'lucide-react';
+import { User, ShoppingCart, LogOut, Settings as SettingsIcon, HelpCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Button from './Button';
 import { useCart } from '../context/CartContext';
 import { useUser } from '../context/UserContext';
 
-const Navbar = ({ platform = 'food' }) => {
+export type PlatformType = 'food' | 'restaurant' | 'delivery' | 'restaurant-landing' | 'rider-landing';
+
+interface NavLink {
+    name: string;
+    path: string;
+}
+
+interface NavConfig {
+    links: NavLink[];
+    cta: string;
+    isPartner?: boolean;
+    authPath?: string;
+}
+
+interface NavbarProps {
+    platform?: PlatformType;
+    onChangeLocation?: () => void;
+}
+
+const Navbar = ({ platform = 'food' }: NavbarProps) => {
     const { cartCount, setIsCartOpen } = useCart();
     const { user, logout } = useUser();
-    const [isProfileOpen, setIsProfileOpen] = React.useState(false);
+    const [isProfileOpen, setIsProfileOpen] = useState(false);
 
-    const configs = {
+    const configs: Record<PlatformType, NavConfig> = {
         food: {
             links: [
                 { name: 'Restaurants', path: '/' },
@@ -57,7 +76,7 @@ const Navbar = ({ platform = 'food' }) => {
         }
     };
 
-    const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false);
+    const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const config = configs[platform];
 
     return (
@@ -84,7 +103,7 @@ const Navbar = ({ platform = 'food' }) => {
                     </Link>
 
                     <div className="hidden md:flex items-center gap-10">
-                        {config.links.map((link) => (
+                        {config.links.map((link: NavLink) => (
                             <Link
                                 key={link.name}
                                 to={link.path}
@@ -133,7 +152,7 @@ const Navbar = ({ platform = 'food' }) => {
                         {platform !== 'food' && (
                             <div className="flex items-center gap-6">
                                 {platform !== 'restaurant' && platform !== 'delivery' && (
-                                    <Link to={config.authPath || (platform === 'restaurant' ? '/restaurant/auth' : platform === 'delivery' ? '/delivery/auth' : '/auth')}>
+                                    <Link to={config.authPath || '/auth'}>
                                         <Button
                                             variant="primary"
                                             className={`py-3 px-8 rounded-2xl text-[11px] font-semibold uppercase tracking-widest shadow-2xl transition-all ${(platform === 'restaurant-landing' || platform === 'rider-landing')
@@ -303,7 +322,7 @@ const Navbar = ({ platform = 'food' }) => {
                         )}
 
                         {platform !== 'food' && platform !== 'restaurant' && platform !== 'delivery' && (
-                            <Link to={config.authPath || (platform === 'restaurant' ? '/restaurant/auth' : platform === 'delivery' ? '/delivery/auth' : '/auth')}>
+                            <Link to={config.authPath || '/auth'}>
                                 <Button
                                     variant="primary"
                                     className="py-2 px-4 rounded-xl text-[9px] font-semibold uppercase tracking-widest"
@@ -330,7 +349,7 @@ const Navbar = ({ platform = 'food' }) => {
                 {/* Mobile Menu Dropdown */}
                 {isMobileMenuOpen && (
                     <div className={`md:hidden pt-4 pb-6 px-6 border-t mt-2 flex flex-col gap-4 animate-in slide-in-from-top duration-300 ${platform === 'restaurant-landing' ? 'bg-slate-900 border-white/10' : 'bg-white border-slate-100'}`}>
-                        {config.links.map((link) => (
+                        {config.links.map((link: NavLink) => (
                             <Link
                                 key={link.name}
                                 to={link.path}

@@ -1,9 +1,13 @@
-import React, { useRef } from 'react';
+import { useRef } from 'react';
 import { motion } from 'framer-motion';
-import { Star, ChevronLeft, ChevronRight, Quote, BadgeCheck, MessageSquare } from 'lucide-react';
+import { Star, ChevronLeft, ChevronRight, BadgeCheck, MessageSquare } from 'lucide-react';
 
-const ReviewsSection = ({ restaurant }) => {
-    const scrollRef = useRef(null);
+interface ReviewsSectionProps {
+    restaurant: any;
+}
+
+const ReviewsSection = ({ restaurant }: ReviewsSectionProps) => {
+    const scrollRef = useRef<HTMLDivElement>(null);
 
     const reviews = [
         {
@@ -44,7 +48,7 @@ const ReviewsSection = ({ restaurant }) => {
         }
     ];
 
-    const scroll = (direction) => {
+    const scroll = (direction: 'left' | 'right') => {
         if (scrollRef.current) {
             const { scrollLeft, clientWidth } = scrollRef.current;
             const scrollTo = direction === 'left' ? scrollLeft - clientWidth : scrollLeft + clientWidth;

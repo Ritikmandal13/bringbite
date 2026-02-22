@@ -1,14 +1,19 @@
-import React from 'react';
 import { motion } from 'framer-motion';
-import { Tag, Utensils, Coffee, Cake, Pizza, Salad, HeadphonesIcon, MessageCircle } from 'lucide-react';
+import { Tag, Utensils, Coffee, Cake, Pizza, Salad, HeadphonesIcon, MessageCircle, LucideIcon } from 'lucide-react';
 
-const CategoryTabs = ({ categories, activeCategory, onCategoryChange }) => {
+interface CategoryTabsProps {
+    categories?: string[];
+    activeCategory: string;
+    onCategoryChange: (category: string) => void;
+}
+
+const CategoryTabs = ({ categories, activeCategory, onCategoryChange }: CategoryTabsProps) => {
     const defaultCategories = ["Offers", "Main Course", "Snacks", "Beverages"];
     const displayCategories = categories || defaultCategories;
 
     // Category icons mapping
-    const getCategoryIcon = (category) => {
-        const iconMap = {
+    const getCategoryIcon = (category: string): LucideIcon => {
+        const iconMap: Record<string, LucideIcon> = {
             "Offers": Tag,
             "Main Course": Utensils,
             "Snacks": Pizza,
@@ -20,8 +25,8 @@ const CategoryTabs = ({ categories, activeCategory, onCategoryChange }) => {
     };
 
     // Mock item counts
-    const getItemCount = (category) => {
-        const countMap = {
+    const getItemCount = (category: string): number => {
+        const countMap: Record<string, number> = {
             "Offers": 3,
             "Main Course": 12,
             "Snacks": 8,

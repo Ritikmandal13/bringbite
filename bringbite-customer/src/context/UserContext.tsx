@@ -1,9 +1,22 @@
 // User Context - manages user authentication and profile
 // Currently uses mock data - needs backend integration for real auth
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 
-const UserContext = createContext();
+import { Address, Order, User } from '../types';
+
+interface UserContextType {
+    user: User;
+    orders: Order[];
+    setUser: (user: User) => void;
+    login: (userData: Partial<User>) => void;
+    addAddress: (newAddress: Omit<Address, 'id'>) => void;
+    placeOrder: (orderDetails: Omit<Order, 'id' | 'date' | 'status'>) => string;
+    updateOrderStatus: (orderId: string, status: string) => void;
+    logout: () => void;
+}
+
+const UserContext = createContext<UserContextType | undefined>(undefined);
 
 export const useUser = () => {
     const context = useContext(UserContext);
@@ -13,13 +26,17 @@ export const useUser = () => {
     return context;
 };
 
-export const UserProvider = ({ children }) => {
+interface UserProviderProps {
+    children: ReactNode;
+}
+
+export const UserProvider = ({ children }: UserProviderProps) => {
     // Load user from localStorage (demo mode - always has default user)
-    const [user, setUser] = useState(() => {
+    const [user, setUser] = useState<User>(() => {
         const savedUser = localStorage.getItem('bringbite_user');
         if (savedUser) {
             try {
-                const parsed = JSON.parse(savedUser);
+                const parsed = JSON.parse(savedUser) as User;
                 if (parsed.name === 'John Doe') {
                     localStorage.removeItem('bringbite_user');
                     return {
@@ -50,7 +67,7 @@ export const UserProvider = ({ children }) => {
     });
 
     // Load order history
-    const [orders, setOrders] = useState(() => {
+    const [orders, setOrders] = useState<Order[]>(() => {
         const savedOrders = localStorage.getItem('bringbite_orders');
         return savedOrders ? JSON.parse(savedOrders) : [
             {
@@ -76,15 +93,15 @@ export const UserProvider = ({ children }) => {
         localStorage.setItem('bringbite_orders', JSON.stringify(orders));
     }, [orders]);
 
-    const addAddress = (newAddress) => {
+    const addAddress = (newAddress: Omit<Address, 'id'>) => {
         setUser(prev => ({
             ...prev,
             addresses: [...prev.addresses, { ...newAddress, id: Date.now() }]
         }));
     };
 
-    const placeOrder = (orderDetails) => {
-        const newOrder = {
+    const placeOrder = (orderDetails: Omit<Order, 'id' | 'date' | 'status'>) => {
+        const newOrder: Order = {
             ...orderDetails,
             id: `ORD${Math.floor(Math.random() * 90000) + 10000}`,
             date: new Date().toISOString(),
@@ -94,7 +111,7 @@ export const UserProvider = ({ children }) => {
         return newOrder.id;
     };
 
-    const updateOrderStatus = (orderId, status) => {
+    const updateOrderStatus = (orderId: string, status: string) => {
         setOrders(prev => prev.map(order =>
             order.id === orderId ? { ...order, status } : order
         ));
@@ -102,7 +119,7 @@ export const UserProvider = ({ children }) => {
 
     // TODO: Replace with real logout - clear JWT tokens
     const logout = () => {
-        const defaultUser = {
+        const defaultUser: User = {
             name: 'Arjun Malhotra',
             email: 'arjun@example.com',
             phone: '+91 9876543210',
@@ -118,12 +135,15 @@ export const UserProvider = ({ children }) => {
     };
 
     // TODO: Replace with real login - call backend API
-    const login = (userData) => {
-        const newUser = {
-            ...userData,
+    const login = (userData: Partial<User>) => {
+        const newUser: User = {
+            name: userData.name || '',
+            email: userData.email || '',
+            phone: userData.phone || '',
             addresses: userData.addresses || [
                 { id: 1, type: 'Home', address: 'Sector 45, Residency Heights, Building 4B, Room 302', isDefault: true }
-            ]
+            ],
+            ...userData
         };
         setUser(newUser);
     };

@@ -1,9 +1,15 @@
-import React from 'react';
 import { motion } from 'framer-motion';
 import { RestaurantCard } from '../shared/Card';
 import { restaurants as defaultRestaurants } from '../data/mockData';
 
-const PopularRestaurants = ({ restaurants, onRestaurantClick }) => {
+import { Restaurant } from '../types';
+
+interface PopularRestaurantsProps {
+    restaurants?: Restaurant[];
+    onRestaurantClick?: (restaurant: Restaurant) => void;
+}
+
+const PopularRestaurants = ({ restaurants, onRestaurantClick }: PopularRestaurantsProps) => {
     const displayRestaurants = restaurants || defaultRestaurants;
 
     return (

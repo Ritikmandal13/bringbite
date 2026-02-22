@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import HeroSection from './components/HeroSection';
@@ -16,38 +16,33 @@ import Footer from './components/Footer';
 const FoodPlatform = () => {
     const navigate = useNavigate();
     const [showDeliveryPopup, setShowDeliveryPopup] = useState(false);
-    const [userPostcode, setUserPostcode] = useState('');
-    const [deliveryMethod, setDeliveryMethod] = useState(null);
 
     const handleOrderNow = () => {
         setShowDeliveryPopup(true);
     };
 
-    const handleDeliveryComplete = ({ method, postcode }) => {
-        setDeliveryMethod(method);
-        if (postcode) {
-            setUserPostcode(postcode);
-        }
+    const handleDeliveryComplete = ({ method, postcode }: { method: string; postcode: string | null }) => {
+        console.log('Delivery details:', { method, postcode });
         navigate('/restaurants');
     };
 
-    const handleDealClick = (deal) => {
+    const handleDealClick = (deal: any) => {
+        console.log('Deal clicked', deal);
     };
 
-    const handleCategoryClick = (category) => {
+    const handleCategoryClick = (category: any) => {
         navigate(`/restaurants?category=${category.name}`);
     };
 
-    const handleRestaurantClick = (restaurant) => {
+    const handleRestaurantClick = (restaurant: any) => {
         navigate(`/menu/${restaurant.id}`);
     };
 
     return (
         <div className="min-h-screen bg-white pt-2 md:pt-4">
-            <Navbar platform="food" onChangeLocation={handleOrderNow} />
+            <Navbar onChangeLocation={handleOrderNow} />
 
             <HeroSection
-                onOrderNow={handleOrderNow}
                 onPostcodeSubmit={handleDeliveryComplete}
             />
 

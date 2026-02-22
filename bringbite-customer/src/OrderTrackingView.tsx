@@ -1,12 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-    ChevronLeft, Phone, MessageSquare, MapPin,
+    ChevronLeft, Phone, MessageSquare,
     ShieldCheck, Clock, Bike, Package, CheckCircle2
 } from 'lucide-react';
 import Navbar from './shared/Navbar';
-import Button from './shared/Button';
 import { useUser } from './context/UserContext';
 
 const OrderTrackingView = () => {
@@ -102,7 +101,7 @@ const OrderTrackingView = () => {
                         {/* Status Steps */}
                         <div className="space-y-8 relative mb-12">
                             <div className="absolute left-6 top-2 bottom-2 w-0.5 bg-gray-100" />
-                            {steps.map((step, idx) => (
+                            {steps.map((step: any, idx: number) => (
                                 <div key={step.id} className="flex gap-6 relative z-10">
                                     <div className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-500 ${step.done ? 'bg-[#028643] text-white shadow-lg shadow-green-500/20 scale-105' : 'bg-gray-50 text-gray-300'}`}>
                                         <step.icon size={20} />

@@ -1,5 +1,16 @@
-import React from 'react';
-import { motion } from 'framer-motion';
+import { motion, HTMLMotionProps } from 'framer-motion';
+import { ReactNode } from 'react';
+
+interface ButtonProps extends HTMLMotionProps<'button'> {
+    children: ReactNode;
+    variant?: 'primary' | 'secondary' | 'success' | 'dark' | 'ghost';
+    size?: 'sm' | 'md' | 'lg';
+    fullWidth?: boolean;
+    icon?: ReactNode;
+    onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void | Promise<void>;
+    disabled?: boolean;
+    className?: string;
+}
 
 const Button = ({
     children,
@@ -11,7 +22,7 @@ const Button = ({
     disabled = false,
     className = '',
     ...props
-}) => {
+}: ButtonProps) => {
     const baseStyles = 'font-bold rounded-xl transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed';
 
     const variants = {

@@ -1,12 +1,17 @@
-import React, { useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { DealCard } from '../shared/Card';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Deal } from '../types';
 
-const DealsCarousel = ({ deals, onDealClick }) => {
+interface DealsCarouselProps {
+    deals?: Deal[];
+    onDealClick?: (deal: Deal) => void;
+}
+
+const DealsCarousel = ({ deals, onDealClick }: DealsCarouselProps) => {
     const navigate = useNavigate();
-    const scrollRef = useRef(null);
+    const scrollRef = useRef<HTMLDivElement>(null);
     const [activeCategory, setActiveCategory] = useState('South Indian & Thalis');
 
     // Mock deals data with categories and restaurant IDs
@@ -119,7 +124,7 @@ const DealsCarousel = ({ deals, onDealClick }) => {
     const baseDeals = deals || defaultDeals;
     const filteredDeals = baseDeals.filter(deal => deal.category === activeCategory);
 
-    const handleDealClick = (deal) => {
+    const handleDealClick = (deal: any) => {
         // Navigate to the restaurant menu page with the deal info
         navigate(`/menu/${deal.restaurantId}`, {
             state: {
@@ -132,15 +137,6 @@ const DealsCarousel = ({ deals, onDealClick }) => {
         onDealClick?.(deal);
     };
 
-    const scroll = (direction) => {
-        if (scrollRef.current) {
-            const scrollAmount = 400;
-            scrollRef.current.scrollBy({
-                left: direction === 'left' ? -scrollAmount : scrollAmount,
-                behavior: 'smooth'
-            });
-        }
-    };
 
     return (
         <section className="py-4 bg-white overflow-hidden px-4">

@@ -1,8 +1,12 @@
-import React from 'react';
 import { motion } from 'framer-motion';
-import { Star, Clock, Bike, ReceiptText, MapPin, Shield, Leaf } from 'lucide-react';
+import { Star, Clock, Bike, ReceiptText, MapPin, Leaf } from 'lucide-react';
 
-const RestaurantHeader = ({ restaurant, onSearch }) => {
+interface RestaurantHeaderProps {
+    restaurant: any;
+    onSearch?: (query: string) => void;
+}
+
+const RestaurantHeader = ({ restaurant }: RestaurantHeaderProps) => {
     return (
         <section className="relative">
             {/* Banner Container */}

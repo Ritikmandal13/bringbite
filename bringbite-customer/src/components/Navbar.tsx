@@ -1,13 +1,14 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { User, ShoppingCart, ShoppingBasket, MapPin, Star, ArrowDownCircle, Search, X, Menu, Home, UtensilsCrossed, Tag, Truck } from 'lucide-react';
+import { User, ShoppingBasket, MapPin, Star, ArrowDownCircle, Search, X, Menu, Home, UtensilsCrossed, Tag, Truck } from 'lucide-react';
 import { useCart } from '../context/CartContext';
-import { useUser } from '../context/UserContext';
-import Button from '../shared/Button';
 
-const Navbar = ({ onChangeLocation }) => {
+interface NavbarProps {
+    onChangeLocation?: () => void;
+}
+
+const Navbar = ({ onChangeLocation }: NavbarProps) => {
     const { cartCount, cartTotal, setIsCartOpen } = useCart();
-    const { user } = useUser();
     const location = useLocation();
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -252,4 +253,3 @@ const Navbar = ({ onChangeLocation }) => {
 };
 
 export default Navbar;
-

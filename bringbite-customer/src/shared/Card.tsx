@@ -1,6 +1,13 @@
-import React from 'react';
 import { motion } from 'framer-motion';
-import { Star, Plus, Minus } from 'lucide-react';
+import { Plus, Minus } from 'lucide-react';
+
+interface RestaurantCardProps {
+    logo: string;
+    name: string;
+    bgColor?: string;
+    onClick?: () => void;
+    className?: string;
+}
 
 // Restaurant Card (for homepage grid)
 export const RestaurantCard = ({
@@ -9,7 +16,7 @@ export const RestaurantCard = ({
     bgColor = '#F5F5F5',
     onClick,
     className = ''
-}) => {
+}: RestaurantCardProps) => {
     return (
         <motion.div
             whileHover={{ y: -6 }}
@@ -37,6 +44,14 @@ export const RestaurantCard = ({
     );
 };
 
+interface DealCardProps {
+    image: string;
+    title: string;
+    discount?: number | string;
+    onClick?: () => void;
+    className?: string;
+}
+
 // Deal Card (for carousel)
 export const DealCard = ({
     image,
@@ -44,7 +59,7 @@ export const DealCard = ({
     discount,
     onClick,
     className = ''
-}) => {
+}: DealCardProps) => {
     return (
         <motion.div
             whileHover={{ y: -8 }}
@@ -81,6 +96,15 @@ export const DealCard = ({
     );
 };
 
+interface CategoryCardProps {
+    image: string;
+    name: string;
+    count?: number | string;
+    bgColor?: string;
+    onClick?: () => void;
+    className?: string;
+}
+
 // Category Card (Square-ish with circular image)
 export const CategoryCard = ({
     image,
@@ -89,7 +113,7 @@ export const CategoryCard = ({
     bgColor = '#FFF9E5',
     onClick,
     className = ''
-}) => {
+}: CategoryCardProps) => {
     return (
         <motion.div
             whileHover={{ y: -8 }}
@@ -120,6 +144,23 @@ export const CategoryCard = ({
     );
 };
 
+interface MenuProductCardProps {
+    image: string;
+    name: string;
+    description: string;
+    price: number | string;
+    originalPrice?: number | string;
+    onAdd?: () => void;
+    quantity?: number;
+    onIncrement?: () => void;
+    onDecrement?: () => void;
+    isVeg?: boolean;
+    isBestseller?: boolean;
+    isSpicy?: boolean;
+    customizable?: boolean;
+    className?: string;
+}
+
 // Menu Product Card (Horizontal style for restaurant menu)
 export const MenuProductCard = ({
     image,
@@ -136,7 +177,7 @@ export const MenuProductCard = ({
     isSpicy = false,
     customizable = false,
     className = ''
-}) => {
+}: MenuProductCardProps) => {
     return (
         <motion.div
             whileHover={{ y: -4 }}
@@ -182,7 +223,7 @@ export const MenuProductCard = ({
                         <>
                             <span className="text-xs text-gray-400 line-through">₹{originalPrice}</span>
                             <span className="text-[10px] md:text-xs font-bold text-green-600 bg-green-50 px-2 py-0.5 rounded-full">
-                                {Math.round((1 - price / originalPrice) * 100)}% OFF
+                                {Math.round((1 - Number(price) / Number(originalPrice)) * 100)}% OFF
                             </span>
                         </>
                     )}

@@ -1,14 +1,17 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { motion } from 'framer-motion';
-import Button from '../shared/Button';
 
-const HeroSection = ({ onPostcodeSubmit }) => {
+interface HeroSectionProps {
+    onPostcodeSubmit?: (data: { method: any; postcode: string }) => void;
+}
+
+const HeroSection = ({ onPostcodeSubmit }: HeroSectionProps) => {
     const [postcode, setPostcode] = useState('');
 
-    const handleSubmit = (e) => {
+    const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         if (postcode.trim()) {
-            onPostcodeSubmit?.(postcode);
+            onPostcodeSubmit?.({ method: 'delivery', postcode });
         }
     };
 

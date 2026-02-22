@@ -1,8 +1,11 @@
-import React from 'react';
 import { motion } from 'framer-motion';
-import { Clock, Phone, Globe, AlertCircle, CheckCircle, MapPin, ChevronDown, List } from 'lucide-react';
+import { Clock, Phone, Globe, AlertCircle, MapPin, ChevronDown, List } from 'lucide-react';
 
-const InformationSection = ({ restaurant }) => {
+interface InformationSectionProps {
+    restaurant: any;
+}
+
+const InformationSection = ({ restaurant }: InformationSectionProps) => {
     // Get current day
     const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
     const today = days[new Date().getDay()];

@@ -1,7 +1,7 @@
-import React, { useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Search, Filter, ChevronRight, ChevronLeft, Star, Clock, Bike, ReceiptText, SlidersHorizontal, MapPin } from 'lucide-react';
+import { Search, ChevronRight, Star, SlidersHorizontal } from 'lucide-react';
 import Navbar from './shared/Navbar';
 import Footer from './components/Footer';
 import FloatingCart from './components/FloatingCart';
@@ -28,7 +28,7 @@ const RestaurantListingView = () => {
 
     return (
         <div className="min-h-screen bg-white">
-            <Navbar platform="food" />
+            <Navbar />
 
             <main className="max-w-[1400px] mx-auto px-4 md:px-6 pt-4 md:pt-6 pb-20">
                 {/* Header Section */}

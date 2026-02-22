@@ -214,8 +214,8 @@ export const restaurants = [
     },
 ];
 
-export const getMenuByRestaurantId = (id) => {
-    return menuItems[id] || {
+export const getMenuByRestaurantId = (id: string | number) => {
+    return (menuItems as any)[id] || {
         "Popular Items": [
             { id: 999, name: "Signature Dish", price: 349, description: "Our chef's special creation with secret ingredients", image: "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400&h=400&fit=crop", isVeg: true, isBestseller: true }
         ]

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import Navbar from './components/Navbar';
@@ -17,25 +17,28 @@ import DeliveryPopup from './modals/DeliveryPopup';
 import FloatingCart from './components/FloatingCart';
 import { useCart } from './context/CartContext';
 import Footer from './components/Footer';
-import { Star, Search, ChevronRight, ChevronLeft, Filter, Sparkles, Clock, Bike, ReceiptText, MapPin, Plus, Minus, Leaf, X } from 'lucide-react';
+import { Star, Search, ChevronRight, ChevronLeft, Filter, X, Plus, Minus, ReceiptText, Bike } from 'lucide-react';
 
 import { restaurants, getMenuByRestaurantId } from './data/mockData';
 
+import { MenuItem } from './types';
+
 const MenuView = () => {
-    const { id } = useParams();
+    const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     const { addToCart, cart, updateQty } = useCart();
     const [searchQuery, setSearchQuery] = useState("");
     const [isSearchFocused, setIsSearchFocused] = useState(false);
     const [showMobileSearch, setShowMobileSearch] = useState(false);
-    const categoryRefs = useRef({});
+    const categoryRefs = useRef<Record<string, HTMLElement | null>>({});
 
-    const restaurant = restaurants.find(r => r.id === parseInt(id)) || restaurants[0];
-    const menuData = getMenuByRestaurantId(parseInt(id));
+    const restaurantId = id ? parseInt(id) : 1;
+    const restaurant = restaurants.find(r => r.id === restaurantId) || restaurants[0];
+    const menuData = getMenuByRestaurantId(restaurantId) as Record<string, MenuItem[]>;
     const [activeCategory, setActiveCategory] = useState(Object.keys(menuData)[0]);
 
     // Modals state
-    const [selectedProduct, setSelectedProduct] = useState(null);
+    const [selectedProduct, setSelectedProduct] = useState<MenuItem | null>(null);
     const [showCustomModal, setShowCustomModal] = useState(false);
     const [showMealDealModal, setShowMealDealModal] = useState(false);
     const [showSpecialModal, setShowSpecialModal] = useState(false);
@@ -51,9 +54,9 @@ const MenuView = () => {
             acc[category] = filteredItems;
         }
         return acc;
-    }, {});
+    }, {} as Record<string, MenuItem[]>);
 
-    const handleCategoryClick = (category) => {
+    const handleCategoryClick = (category: string) => {
         setActiveCategory(category);
         if (category === "Offers") {
             window.scrollTo({ top: 450, behavior: 'smooth' });
@@ -70,16 +73,16 @@ const MenuView = () => {
         }
     };
 
-    const handleAddClick = (product) => {
+    const handleAddClick = (product: MenuItem) => {
         setSelectedProduct(product);
         if (product.customizable) {
             setShowCustomModal(true);
         } else {
-            addToCart({ ...product, restaurantId: restaurant.id });
+            addToCart({ ...product, qty: 1, note: '', restaurantId: restaurant.id });
         }
     };
 
-    const getItemQuantity = (itemId) => {
+    const getItemQuantity = (itemId: number) => {
         const cartItem = cart.find(ci => ci.id === itemId);
         return cartItem?.qty || 0;
     };
@@ -139,7 +142,7 @@ const MenuView = () => {
 
             {/* Desktop Navbar */}
             <div className="hidden md:block">
-                <Navbar platform="food" onChangeLocation={() => setShowDeliveryPopup(true)} />
+                <Navbar onChangeLocation={() => setShowDeliveryPopup(true)} />
             </div>
 
             {/* Mobile Restaurant Hero */}
@@ -279,7 +282,7 @@ const MenuView = () => {
                     </div>
 
                     {/* Offers Section */}
-                    <div ref={el => categoryRefs.current["Offers"] = el}>
+                    <div ref={el => { categoryRefs.current["Offers"] = el; }}>
                         <RestaurantOffers restaurant={restaurant} />
                     </div>
 
@@ -291,7 +294,7 @@ const MenuView = () => {
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: categoryIndex * 0.1 }}
                             className="mb-8 md:mb-16 scroll-mt-32 md:scroll-mt-48"
-                            ref={el => categoryRefs.current[category] = el}
+                            ref={el => { categoryRefs.current[category] = el; }}
                         >
                             {/* Category header */}
                             <div className="flex items-center gap-3 mb-4 md:mb-6">
@@ -427,7 +430,7 @@ const MenuView = () => {
 
 
 
-            <SimilarRestaurants onRestaurantClick={(res) => navigate(`/menu/${res.id}`)} />
+            <SimilarRestaurants onRestaurantClick={(res: any) => navigate(`/menu/${res.id}`)} />
 
             <CustomizationModal
                 isOpen={showCustomModal}
@@ -445,7 +448,9 @@ const MenuView = () => {
                 deal={selectedProduct}
                 onNext={() => {
                     setShowMealDealModal(false);
-                    addToCart(selectedProduct);
+                    if (selectedProduct) {
+                        addToCart({ ...selectedProduct, qty: 1, note: '' });
+                    }
                 }}
             />
 
@@ -453,8 +458,10 @@ const MenuView = () => {
                 isOpen={showSpecialModal}
                 onClose={() => setShowSpecialModal(false)}
                 product={selectedProduct}
-                onAdd={(instructions) => {
-                    addToCart({ ...selectedProduct, instructions, restaurantId: restaurant.id });
+                onAdd={(instructions: string) => {
+                    if (selectedProduct) {
+                        addToCart({ ...selectedProduct, qty: 1, note: instructions, restaurantId: restaurant.id });
+                    }
                     setShowSpecialModal(false);
                 }}
             />
@@ -462,7 +469,7 @@ const MenuView = () => {
             <DeliveryPopup
                 isOpen={showDeliveryPopup}
                 onClose={() => setShowDeliveryPopup(false)}
-                onComplete={({ method, postcode }) => {
+                onComplete={({ method, postcode }: { method: string; postcode: string | null }) => {
                     console.log('Delivery method selected:', method, postcode);
                     setShowDeliveryPopup(false);
                 }}

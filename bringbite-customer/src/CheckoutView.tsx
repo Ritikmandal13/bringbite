@@ -1,7 +1,7 @@
-import React, { useState, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { MapPin, CreditCard, Wallet, Smartphone, ChevronLeft, ChevronRight, Tag, ShieldCheck, Clock, Ticket, IndianRupee, ShoppingBag, Trash2 } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { MapPin, CreditCard, Wallet, Smartphone, ChevronLeft, ChevronRight, Tag, ShieldCheck, Clock, IndianRupee, ShoppingBag } from 'lucide-react';
 import Navbar from './shared/Navbar';
 import Button from './shared/Button';
 import { useCart } from './context/CartContext';
@@ -15,7 +15,6 @@ const CheckoutView = () => {
         clearCart,
         updateQty,
         removeItem,
-        updateNote,
         amountToFreeDelivery
     } = useCart();
     const { user, placeOrder } = useUser();
@@ -27,7 +26,7 @@ const CheckoutView = () => {
     const [isApplying, setIsApplying] = useState(false);
     const [discount, setDiscount] = useState(0);
     const [isPlaced, setIsPlaced] = useState(false);
-    const [newOrderId, setNewOrderId] = useState(null);
+    const [newOrderId, setNewOrderId] = useState<string | number | null>(null);
 
     // Some simple bill math. Tax is hardcoded at 5% for now.
     const deliveryFee = (cart.length === 0 || amountToFreeDelivery === 0) ? 0 : 35;
@@ -35,7 +34,7 @@ const CheckoutView = () => {
     const total = cartTotal + deliveryFee + tax - discount;
 
     // Safety check: if they somehow landed here with nothing in the cart, kick them back home.
-    React.useEffect(() => {
+    useEffect(() => {
         if (cart.length === 0 && !isPlaced) {
             navigate('/');
         }
@@ -57,14 +56,22 @@ const CheckoutView = () => {
     const handlePlaceOrder = () => {
         if (cart.length === 0) return;
 
+        // Convert cart items to OrderItem format
+        const orderItems = cart.map((item: any) => ({
+            id: typeof item.id === 'string' ? parseInt(item.id) || Date.now() : item.id,
+            name: item.name,
+            qty: item.qty,
+            price: item.price
+        }));
+
         // In a real app, this would be an async API call
         const orderId = placeOrder({
             restaurant: 'Burger King', // TODO: Grab actual restaurant name from context
-            items: cart,
-            total: total.toFixed(2),
+            items: orderItems,
+            total: Number(total.toFixed(0)),
             paymentMethod: selectedPayment,
             address: user?.addresses?.find(a => a.id === selectedAddress)?.address || 'No address selected'
-        });
+        } as any);
 
         setNewOrderId(orderId);
         setIsPlaced(true);
@@ -143,7 +150,7 @@ const CheckoutView = () => {
                             </div>
 
                             <div className="px-6 divide-y divide-slate-100">
-                                {cart.length > 0 ? cart.map((item) => (
+                                {cart.length > 0 ? cart.map((item: any) => (
                                     <div key={item.id} className="py-5 flex gap-4 items-center">
                                         <div className="w-16 h-16 rounded-2xl overflow-hidden bg-slate-50 shrink-0 border border-slate-100 shadow-sm font-bold">
                                             <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
@@ -187,7 +194,7 @@ const CheckoutView = () => {
                                     <button className="text-[10px] font-black text-primary hover:underline">+ ADD NEW</button>
                                 </div>
                                 <div className="p-5 space-y-4">
-                                    {(user?.addresses || []).map(addr => (
+                                    {(user?.addresses || []).map((addr: any) => (
                                         <div
                                             key={addr.id}
                                             onClick={() => setSelectedAddress(addr.id)}
@@ -215,7 +222,7 @@ const CheckoutView = () => {
                                         { id: 'Card', icon: CreditCard, label: 'Card' },
                                         { id: 'Wallet', icon: Wallet, label: 'Wallet' },
                                         { id: 'Cash', icon: IndianRupee, label: 'Cash' },
-                                    ].map((method) => (
+                                    ].map((method: any) => (
                                         <button
                                             key={method.id}
                                             onClick={() => setSelectedPayment(method.id)}

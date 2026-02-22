@@ -1,8 +1,15 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, ChevronRight, MessageSquare, Plus, Sparkles } from 'lucide-react';
 
-const SpecialRequestModal = ({ isOpen, onClose, product, onAdd }) => {
+interface SpecialRequestModalProps {
+    isOpen: boolean;
+    onClose: () => void;
+    product: any;
+    onAdd: (instructions: string) => void;
+}
+
+const SpecialRequestModal = ({ isOpen, onClose, product, onAdd }: SpecialRequestModalProps) => {
     const [instructions, setInstructions] = useState('');
     const maxChars = 500;
 
@@ -21,7 +28,7 @@ const SpecialRequestModal = ({ isOpen, onClose, product, onAdd }) => {
         onClose();
     };
 
-    const addSuggestion = (suggestion) => {
+    const addSuggestion = (suggestion: string) => {
         if (instructions.length + suggestion.length + 2 <= maxChars) {
             setInstructions(prev => prev ? `${prev}, ${suggestion}` : suggestion);
         }
