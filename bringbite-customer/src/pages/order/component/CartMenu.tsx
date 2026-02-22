@@ -23,13 +23,13 @@ const CartMenu = () => {
         <AnimatePresence>
             {isCartOpen && (
                 <>
-                    {/* Backdrop with blur */}
+                    {/* Backdrop with subtle blur */}
                     <motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                         onClick={() => setIsCartOpen(false)}
-                        className="fixed inset-0 bg-black/60 backdrop-blur-md z-[100]"
+                        className="fixed inset-0 bg-[#03081F]/40 backdrop-blur-sm z-[100]"
                     />
 
                     {/* Cart Drawer */}
@@ -37,87 +37,79 @@ const CartMenu = () => {
                         initial={{ x: '100%' }}
                         animate={{ x: 0 }}
                         exit={{ x: '100%' }}
-                        transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-                        className="fixed top-0 right-0 h-full w-full max-w-[420px] bg-gradient-to-b from-white to-gray-50 z-[101] shadow-2xl flex flex-col overflow-hidden"
+                        transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+                        className="fixed top-0 right-0 h-full w-full max-w-[400px] bg-white z-[101] shadow-2xl flex flex-col overflow-hidden"
                     >
-                        {/* Premium Header with Logo */}
-                        <div className="relative bg-gradient-to-r from-[#03081F] to-[#1a1f3c] px-4 py-4 shrink-0">
-                            <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-3">
-                                    <img src="/logo.svg" alt="BringBite" className="h-10 brightness-0 invert" />
+                        {/* Clean Header */}
+                        <div className="bg-white px-5 py-4 flex items-center justify-between border-b border-gray-100 shrink-0">
+                            <div className="flex items-center gap-3">
+                                <div className="w-10 h-10 bg-[#f8f9fa] rounded-xl flex items-center justify-center">
+                                    <ShoppingBag size={20} className="text-[#03081F]" />
                                 </div>
-                                <button
-                                    onClick={() => setIsCartOpen(false)}
-                                    className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors"
-                                >
-                                    <X size={20} className="text-white" />
-                                </button>
+                                <div>
+                                    <h2 className="text-lg font-bold text-[#03081F]">Your Basket</h2>
+                                    <p className="text-xs text-gray-500 font-medium">{cart?.length || 0} items selected</p>
+                                </div>
                             </div>
-                            {/* Decorative gradient line */}
-                            <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-[#FF8A00] via-[#FFB800] to-[#FF8A00]" />
+                            <button
+                                onClick={() => setIsCartOpen(false)}
+                                className="w-9 h-9 rounded-full bg-gray-50 hover:bg-gray-100 flex items-center justify-center transition-colors border border-gray-100"
+                            >
+                                <X size={18} className="text-gray-500" />
+                            </button>
                         </div>
 
-                        {/* Content Area - Scrollable */}
-                        <div className="flex-1 overflow-y-auto bg-gradient-to-b from-[#028643] to-[#015c2d] scrollbar-hide">
-                            {/* Compact Open Status */}
-                            <div className="bg-gradient-to-r from-[#FF8A00] to-[#FF6B00] px-4 py-2 flex items-center gap-3 relative overflow-hidden shrink-0">
-                                <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA0MCA0MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxjaXJjbGUgY3g9IjIwIiBjeT0iMjAiIHI9IjIiIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iLjEiLz48L2c+PC9zdmc+')] opacity-20" />
-                                <Clock size={14} className="text-white relative" />
-                                <div className="relative">
-                                    <span className="text-white font-bold text-xs uppercase tracking-wider">Open until 3:00 AM</span>
-                                </div>
+                        {/* Status Bar - Subtle */}
+                        <div className="bg-orange-50 px-5 py-2 flex items-center justify-between shrink-0 border-b border-orange-100/50">
+                            <div className="flex items-center gap-2">
+                                <Clock size={14} className="text-[#FF8A00]" />
+                                <span className="text-[#FF8A00] font-bold text-[11px] uppercase tracking-wider">Open until 3:00 AM</span>
                             </div>
-
-                            {/* Compact My Basket Header */}
-                            <div className="bg-[#028643] px-4 py-3 flex items-center justify-between relative overflow-hidden shrink-0 border-b border-white/10">
-                                <div className="flex items-center gap-2 relative">
-                                    <div className="w-8 h-8 bg-white/10 rounded-lg flex items-center justify-center border border-white/10">
-                                        <ShoppingBag size={16} className="text-white" />
-                                    </div>
-                                    <h2 className="text-white text-base font-bold">Basket ({cart?.length || 0})</h2>
+                            {discounts > 0 && (
+                                <div className="flex items-center gap-1 text-[11px] font-bold text-green-600">
+                                    <Sparkles size={12} />
+                                    <span>₹{discounts} savings applied</span>
                                 </div>
-                                <div className="flex items-center gap-1.5 relative px-2 py-1 bg-yellow-400/10 rounded-full border border-yellow-400/20">
-                                    <Sparkles size={12} className="text-yellow-400" />
-                                    <span className="text-yellow-400 text-[10px] font-black italic">Save ₹{discounts}</span>
-                                </div>
-                            </div>
+                            )}
+                        </div>
 
+                        {/* Scrollable Content */}
+                        <div className="flex-1 overflow-y-auto bg-gray-50/50 scrollbar-hide">
                             {cart && cart.length > 0 ? (
-                                <div className="px-3 py-4 space-y-2">
-                                    {/* Cart Items - Compact Cards */}
+                                <div className="p-4 space-y-3">
                                     {cart.map((item, index) => (
                                         <motion.div
                                             key={item.id}
-                                            initial={{ opacity: 0, y: 10 }}
-                                            animate={{ opacity: 1, y: 0 }}
+                                            initial={{ opacity: 0, scale: 0.95 }}
+                                            animate={{ opacity: 1, scale: 1 }}
                                             transition={{ delay: index * 0.05 }}
-                                            className="bg-white/10 backdrop-blur-sm rounded-xl p-2 border border-white/10 hover:bg-white/15 transition-all"
+                                            className="bg-white rounded-2xl p-3 border border-gray-100 shadow-sm hover:shadow-md transition-all group"
                                         >
-                                            <div className="flex gap-3 items-center">
-                                                {/* Smaller Food Image */}
-                                                <div className="w-14 h-14 rounded-lg overflow-hidden shrink-0 relative shadow-lg">
+                                            <div className="flex gap-4 items-center">
+                                                <div className="relative w-16 h-16 rounded-xl overflow-hidden shrink-0">
                                                     <img
                                                         src={item.image || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=200&h=200&fit=crop'}
                                                         alt={item.name}
                                                         className="w-full h-full object-cover"
                                                     />
-                                                    <div className="absolute top-0 left-0 w-6 h-6 bg-[#FF8A00] rounded-br-lg flex items-center justify-center shadow-lg">
-                                                        <span className="text-white font-black text-[10px]">{item.qty}x</span>
+                                                    <div className="absolute top-1 left-1 bg-[#03081F] text-white font-black text-[10px] w-6 h-6 rounded-lg flex items-center justify-center shadow-lg border border-white/20">
+                                                        {item.qty}x
                                                     </div>
                                                 </div>
 
-                                                {/* Compact Item Info */}
-                                                <div className="flex-1 min-w-0 pr-1">
-                                                    <h4 className="text-white font-bold text-sm leading-tight truncate pr-2">{item.name || 'Item'}</h4>
-                                                    <p className="text-[#FFD700] font-black text-base mt-0.5">₹{Number(item.price || 0).toFixed(0)}</p>
+                                                <div className="flex-1 min-w-0">
+                                                    <h4 className="text-[#03081F] font-bold text-sm leading-tight truncate pr-4">{item.name}</h4>
+                                                    <div className="flex items-center gap-2 mt-1">
+                                                        <span className="text-[#FF8A00] font-black text-base">₹{Number(item.price).toFixed(0)}</span>
+                                                        <span className="text-[10px] text-gray-400 font-bold uppercase tracking-widest leading-none">Original Taste</span>
+                                                    </div>
                                                 </div>
 
-                                                {/* Smaller Delete Button */}
                                                 <button
                                                     onClick={() => removeItem(item.id)}
-                                                    className="w-8 h-8 bg-red-500/10 hover:bg-red-500/30 rounded-lg flex items-center justify-center transition-all group border border-red-500/10"
+                                                    className="w-8 h-8 rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all hover:bg-red-50 text-red-400"
                                                 >
-                                                    <Trash2 size={14} className="text-red-400 group-hover:scale-110" />
+                                                    <Trash2 size={16} />
                                                 </button>
                                             </div>
                                         </motion.div>
@@ -125,119 +117,83 @@ const CartMenu = () => {
 
                                     <button
                                         onClick={() => setIsCartOpen(false)}
-                                        className="w-full py-2.5 border border-dashed border-white/20 rounded-xl text-white/40 text-[10px] font-bold hover:text-white transition-all flex items-center justify-center gap-2"
+                                        className="w-full py-3 border-2 border-dashed border-gray-200 rounded-2xl text-gray-400 text-xs font-bold hover:border-[#FF8A00] hover:text-[#FF8A00] transition-all flex items-center justify-center gap-2"
                                     >
-                                        <Plus size={14} /> Add more items
+                                        <Plus size={16} /> Add more items
                                     </button>
                                 </div>
                             ) : (
-                                <div className="h-full min-h-[400px] flex flex-col items-center justify-center text-center px-8">
-                                    <ShoppingBag size={40} className="text-white/10 mb-4" />
-                                    <h3 className="text-white text-lg font-bold">Your basket is empty</h3>
+                                <div className="h-full flex flex-col items-center justify-center text-center p-8">
+                                    <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mb-4">
+                                        <ShoppingBag size={32} className="text-gray-300" />
+                                    </div>
+                                    <h3 className="text-[#03081F] text-lg font-bold mb-2">Your basket is empty</h3>
+                                    <p className="text-gray-500 text-sm mb-6">Looks like you haven't added anything to your basket yet.</p>
+                                    <button
+                                        onClick={() => setIsCartOpen(false)}
+                                        className="bg-[#03081F] text-white px-8 py-3 rounded-xl font-bold text-sm"
+                                    >
+                                        Start Ordering
+                                    </button>
                                 </div>
                             )}
                         </div>
 
-                        {/* Footer Section - Premium Style */}
+                        {/* Professional Footer - Compact */}
                         {cart && cart.length > 0 && (
-                            <div className="bg-white shrink-0 rounded-t-3xl shadow-[0_-10px_40px_rgba(0,0,0,0.1)] relative">
-                                {/* Handle indicator */}
-                                <div className="absolute top-2 left-1/2 -translate-x-1/2 w-12 h-1 bg-gray-200 rounded-full" />
-
-                                {/* Pricing Breakdown */}
-                                <div className="px-5 pt-6 pb-3 space-y-2">
-                                    <div className="flex justify-between items-center text-sm">
-                                        <span className="text-gray-500 font-medium">Sub Total</span>
-                                        <span className="text-[#03081F] font-semibold">₹{Number(cartTotal || 0).toFixed(2)}</span>
-                                    </div>
-                                    <div className="flex justify-between items-center text-sm">
-                                        <span className="text-gray-500 font-medium">Discounts</span>
-                                        <span className="text-green-500 font-semibold">-₹{discounts.toFixed(2)}</span>
-                                    </div>
-                                    <div className="flex justify-between items-center text-sm">
-                                        <span className="text-gray-500 font-medium">Delivery Fee</span>
-                                        <span className="text-[#03081F] font-semibold">₹{deliveryFee.toFixed(2)}</span>
-                                    </div>
-                                </div>
-
-                                {/* Total to Pay - Premium */}
-                                <div className="mx-4 bg-gradient-to-r from-[#FF8A00] to-[#FF6B00] px-4 py-3 rounded-2xl flex items-center justify-between shadow-lg shadow-orange-500/20">
-                                    <span className="text-white font-semibold text-sm">Total to pay</span>
-                                    <span className="text-white font-black text-2xl">₹{finalTotal.toFixed(2)}</span>
-                                </div>
-
-                                {/* Additional Options */}
-                                <div className="px-4 py-3 space-y-2">
-                                    {/* Choose Free Item */}
-                                    <button className="w-full flex items-center justify-between py-3 px-4 bg-gradient-to-r from-purple-50 to-pink-50 rounded-xl hover:from-purple-100 hover:to-pink-100 transition-colors border border-purple-100">
-                                        <div className="flex items-center gap-3">
-                                            <div className="w-8 h-8 bg-gradient-to-br from-purple-400 to-pink-400 rounded-lg flex items-center justify-center">
-                                                <Gift size={16} className="text-white" />
-                                            </div>
-                                            <span className="text-sm font-semibold text-gray-700">Choose your free item</span>
-                                        </div>
-                                        <ChevronRight size={18} className="text-purple-400" />
-                                    </button>
-
-                                    {/* Apply Coupon */}
-                                    <button className="w-full flex items-center justify-between py-3 px-4 bg-gradient-to-r from-orange-50 to-yellow-50 rounded-xl hover:from-orange-100 hover:to-yellow-100 transition-colors border border-orange-100">
-                                        <div className="flex items-center gap-3">
-                                            <div className="w-8 h-8 bg-gradient-to-br from-[#FF8A00] to-[#FFB800] rounded-lg flex items-center justify-center">
-                                                <Tag size={16} className="text-white" />
-                                            </div>
-                                            <span className="text-sm font-semibold text-gray-700">Apply Coupon Code</span>
-                                        </div>
-                                        <ChevronRight size={18} className="text-[#FF8A00]" />
-                                    </button>
-                                </div>
-
-                                {/* Delivery/Collection Toggle */}
-                                <div className="px-4 pb-3 flex gap-2">
+                            <div className="bg-white border-t border-gray-100 shrink-0 p-5 shadow-[0_-10px_40px_rgba(0,0,0,0.05)]">
+                                {/* Order Mode - Tighter */}
+                                <div className="flex p-1 bg-gray-100 rounded-xl mb-4">
                                     <button
                                         onClick={() => setOrderMode('delivery')}
-                                        className={`flex-1 flex flex-col items-center gap-1 py-3 rounded-2xl border-2 transition-all ${orderMode === 'delivery'
-                                            ? 'border-[#028643] bg-gradient-to-br from-[#028643]/10 to-[#028643]/5 shadow-lg shadow-green-500/10'
-                                            : 'border-gray-200 bg-white hover:border-gray-300'
-                                            }`}
+                                        className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-black transition-all ${orderMode === 'delivery' ? 'bg-white text-[#03081F] shadow-sm' : 'text-gray-500'}`}
                                     >
-                                        <Bike size={22} className={orderMode === 'delivery' ? 'text-[#028643]' : 'text-gray-400'} />
-                                        <span className={`text-xs font-bold ${orderMode === 'delivery' ? 'text-[#028643]' : 'text-gray-500'}`}>
-                                            Delivery
-                                        </span>
-                                        <span className="text-[9px] text-gray-400">Starts at 17:50</span>
+                                        <Bike size={14} /> Delivery
                                     </button>
-
                                     <button
                                         onClick={() => setOrderMode('collection')}
-                                        className={`flex-1 flex flex-col items-center gap-1 py-3 rounded-2xl border-2 transition-all ${orderMode === 'collection'
-                                            ? 'border-[#028643] bg-gradient-to-br from-[#028643]/10 to-[#028643]/5 shadow-lg shadow-green-500/10'
-                                            : 'border-gray-200 bg-white hover:border-gray-300'
-                                            }`}
+                                        className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-black transition-all ${orderMode === 'collection' ? 'bg-white text-[#03081F] shadow-sm' : 'text-gray-500'}`}
                                     >
-                                        <Store size={22} className={orderMode === 'collection' ? 'text-[#028643]' : 'text-gray-400'} />
-                                        <span className={`text-xs font-bold ${orderMode === 'collection' ? 'text-[#028643]' : 'text-gray-500'}`}>
-                                            Collection
-                                        </span>
-                                        <span className="text-[9px] text-gray-400">Starts at 16:50</span>
+                                        <Store size={14} /> Collection
                                     </button>
                                 </div>
 
-                                {/* Checkout Button - Premium */}
-                                <div className="p-4 pt-2">
-                                    <motion.button
-                                        whileHover={{ scale: 1.02 }}
-                                        whileTap={{ scale: 0.98 }}
-                                        onClick={() => {
-                                            setIsCartOpen(false);
-                                            navigate('/checkout');
-                                        }}
-                                        className="w-full bg-gradient-to-r from-[#028643] to-[#015c2d] text-white py-4 rounded-2xl flex items-center justify-center gap-3 font-bold text-base shadow-xl shadow-green-500/20 relative overflow-hidden group"
-                                    >
-                                        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
-                                        <ArrowRight size={20} />
-                                        <span>Proceed to Checkout</span>
-                                    </motion.button>
+                                {/* Compact Pricing Row */}
+                                <div className="flex items-center justify-between mb-4 px-2">
+                                    <div className="flex flex-col">
+                                        <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Total to pay</span>
+                                        <div className="flex items-baseline gap-1">
+                                            <span className="text-2xl font-black text-[#03081F]">₹{finalTotal.toFixed(0)}</span>
+                                            {discounts > 0 && <span className="text-xs text-green-500 font-bold line-through ml-1 opacity-60">₹{(finalTotal + discounts).toFixed(0)}</span>}
+                                        </div>
+                                    </div>
+
+                                    {/* Small utility buttons */}
+                                    <div className="flex gap-2">
+                                        <button className="w-10 h-10 bg-purple-50 text-purple-600 rounded-xl flex items-center justify-center border border-purple-100 hover:bg-purple-100 transition-colors">
+                                            <Gift size={18} />
+                                        </button>
+                                        <button className="w-10 h-10 bg-orange-50 text-[#FF8A00] rounded-xl flex items-center justify-center border border-orange-100 hover:bg-orange-100 transition-colors">
+                                            <Tag size={18} />
+                                        </button>
+                                    </div>
                                 </div>
+
+                                {/* Main Action */}
+                                <button
+                                    onClick={() => {
+                                        setIsCartOpen(false);
+                                        navigate('/checkout');
+                                    }}
+                                    className="w-full bg-[#03081F] hover:bg-[#0a1129] text-white py-4 rounded-2xl flex items-center justify-center gap-3 font-black text-base shadow-xl shadow-blue-900/10 transition-all hover:scale-[1.02] active:scale-[0.98]"
+                                >
+                                    <span>Proceed to Checkout</span>
+                                    <ArrowRight size={20} />
+                                </button>
+
+                                <p className="text-center text-[10px] text-gray-400 font-bold mt-3 uppercase tracking-widest">
+                                    Taxes and fees calculated at checkout
+                                </p>
                             </div>
                         )}
                     </motion.div>

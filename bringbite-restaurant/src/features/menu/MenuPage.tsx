@@ -17,6 +17,9 @@ interface MenuItem {
     available: boolean;
     veg: boolean;
     popular: boolean;
+    isTiffin?: boolean;
+    mealType?: 'Lunch' | 'Dinner' | 'Both';
+    planType?: 'Daily' | 'Weekly' | 'Monthly';
     customizations?: Array<{ name: string; price: number }>;
 }
 
@@ -85,7 +88,7 @@ const MenuManagement = () => {
         }
     ]);
 
-    const [categories] = useState(['Burgers', 'Pizza', 'Starters', 'Main Course', 'Sides', 'Beverages', 'Desserts']);
+    const [categories] = useState(['Burgers', 'Pizza', 'Starters', 'Main Course', 'Tiffin Plans', 'Sides', 'Beverages', 'Desserts']);
     const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
 
     const filteredItems = menuItems.filter(item => {
@@ -357,6 +360,9 @@ const AddEditModal: React.FC<AddEditModalProps> = ({ isOpen, onClose, item, onSa
         available: true,
         veg: true,
         popular: false,
+        isTiffin: false,
+        mealType: 'Lunch',
+        planType: 'Daily',
         customizations: []
     });
 
@@ -371,6 +377,9 @@ const AddEditModal: React.FC<AddEditModalProps> = ({ isOpen, onClose, item, onSa
             available: true,
             veg: true,
             popular: false,
+            isTiffin: false,
+            mealType: 'Lunch',
+            planType: 'Daily',
             customizations: []
         });
     }, [item, isOpen]);
@@ -563,17 +572,18 @@ const AddEditModal: React.FC<AddEditModalProps> = ({ isOpen, onClose, item, onSa
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                         {[
                             { key: 'veg' as keyof MenuItem, label: 'Vegetarian', icon: Tag },
                             { key: 'popular' as keyof MenuItem, label: 'Trending', icon: TrendingUp },
+                            { key: 'isTiffin' as keyof MenuItem, label: 'Tiffin Plan', icon: Package },
                             { key: 'available' as keyof MenuItem, label: 'In Stock', icon: Eye }
                         ].map((item) => (
                             <label key={item.key} className="flex items-center gap-4 p-5 bg-slate-50 rounded-[2rem] border border-slate-100 cursor-pointer hover:bg-slate-100 transition-all ring-4 ring-white">
                                 <div className="relative shrink-0">
                                     <input
                                         type="checkbox"
-                                        checked={!!formData[item.key]}
+                                        checked={!!formData[item.key as keyof MenuItem]}
                                         onChange={(e) => setFormData({ ...formData, [item.key]: e.target.checked })}
                                         className="sr-only peer"
                                     />
@@ -584,6 +594,40 @@ const AddEditModal: React.FC<AddEditModalProps> = ({ isOpen, onClose, item, onSa
                             </label>
                         ))}
                     </div>
+
+                    {/* Tiffin Specific Fields */}
+                    {formData.isTiffin && (
+                        <motion.div
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            className="grid grid-cols-1 sm:grid-cols-2 gap-6 p-6 bg-primary/5 rounded-[2.5rem] border border-primary/10"
+                        >
+                            <div className="space-y-2">
+                                <label className="block text-[10px] font-black text-primary uppercase tracking-widest ml-1">Meal Type</label>
+                                <select
+                                    value={formData.mealType}
+                                    onChange={(e) => setFormData({ ...formData, mealType: e.target.value as any })}
+                                    className="w-full px-6 py-4 bg-white border border-primary/20 rounded-2xl focus:outline-none focus:ring-4 focus:ring-primary/10 font-bold text-sm appearance-none transition-all"
+                                >
+                                    <option value="Lunch">Lunch Only</option>
+                                    <option value="Dinner">Dinner Only</option>
+                                    <option value="Both">Lunch & Dinner</option>
+                                </select>
+                            </div>
+                            <div className="space-y-2">
+                                <label className="block text-[10px] font-black text-primary uppercase tracking-widest ml-1">Plan Duration</label>
+                                <select
+                                    value={formData.planType}
+                                    onChange={(e) => setFormData({ ...formData, planType: e.target.value as any })}
+                                    className="w-full px-6 py-4 bg-white border border-primary/20 rounded-2xl focus:outline-none focus:ring-4 focus:ring-primary/10 font-bold text-sm appearance-none transition-all"
+                                >
+                                    <option value="Daily">Daily Plan</option>
+                                    <option value="Weekly">Weekly Subscription</option>
+                                    <option value="Monthly">Monthly Subscription</option>
+                                </select>
+                            </div>
+                        </motion.div>
+                    )}
 
                     {/* Actions */}
                     <div className="flex flex-col sm:flex-row gap-4 pt-6 shrink-0">
@@ -606,7 +650,7 @@ const AddEditModal: React.FC<AddEditModalProps> = ({ isOpen, onClose, item, onSa
                     </div>
                 </form>
             </motion.div>
-        </div>
+        </div >
     );
 };
 

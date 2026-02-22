@@ -56,7 +56,7 @@ const RestaurantAuthView = () => {
                         transition={{ duration: 1, ease: "easeOut" }}
                     >
                         <div className="flex items-center gap-3 mb-16">
-                            <img src="/logo.svg" alt="BringBite" className="h-14 w-auto brightness-0 invert" />
+                            <img src="/logo.svg" alt="BringBite" className="h-10 w-auto brightness-0 invert" />
                             <span className="bg-white/10 backdrop-blur-md text-white text-[10px] font-semibold px-4 py-1.5 rounded-full uppercase tracking-widest border border-white/10">
                                 Partner Portal
                             </span>
@@ -105,7 +105,7 @@ const RestaurantAuthView = () => {
                     {/* Mobile Header - Logo (Visible only on LG hide) */}
                     <div className="flex flex-col items-center mb-12 lg:hidden">
                         <div className="flex items-center gap-2 mb-4">
-                            <img src="/logo.svg" alt="BringBite" className="h-10 w-auto" />
+                            <img src="/logo.svg" alt="BringBite" className="h-8 w-auto" />
                         </div>
                         <span className="bg-primary/10 text-primary text-[9px] font-semibold px-4 py-1.5 rounded-full uppercase tracking-widest border border-primary/10">
                             Partner Portal
@@ -137,7 +137,7 @@ const RestaurantAuthView = () => {
                                     {mode === 'login' ? 'Partner Login' : 'Join the Network'}
                                 </h2>
                                 <p className="text-slate-500 font-bold text-sm">
-                                    {mode === 'login' ? "Manage your restaurant operations efficiently." : "Apply to become a BringBite restaurant partner."}
+                                    {mode === 'login' ? "Manage your culinary operations efficiently." : "Apply to become a BringBite food partner."}
                                 </p>
                             </motion.div>
                         </AnimatePresence>
@@ -153,7 +153,7 @@ const RestaurantAuthView = () => {
                                 <input
                                     type="email"
                                     required
-                                    placeholder="manager@restaurant.com"
+                                    placeholder="partnership@bringbite.com"
                                     className="w-full bg-white border-2 border-slate-100 pl-12 pr-6 py-4 rounded-2xl focus:outline-none focus:border-primary/50 focus:shadow-2xl focus:shadow-primary/5 transition-all text-slate-900 font-bold placeholder:text-slate-300 placeholder:font-bold"
                                 />
                             </div>

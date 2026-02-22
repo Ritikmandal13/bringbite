@@ -142,27 +142,27 @@ const HeroSection = ({ onPostcodeSubmit }: HeroSectionProps) => {
                         </motion.div>
 
                         {/* Notification Stack */}
-                        <div className="absolute right-4 top-16 bottom-0 flex flex-col justify-between py-12 z-50">
+                        <div className="absolute right-12 top-[150px] flex flex-col gap-6 z-50">
                             {/* Notification 1 */}
                             <motion.div
                                 initial={{ x: 60, opacity: 0 }}
                                 animate={{ x: 0, opacity: 1 }}
                                 transition={{ delay: 0.6 }}
-                                className="relative -translate-x-[40px] group z-10"
+                                className="relative group z-10"
                             >
-                                <span className="absolute -top-16 right-6 text-[64px] font-bold text-transparent [-webkit-text-stroke:1.2px_rgba(255,255,255,0.6)] leading-none select-none z-0">1</span>
-                                <div className="bg-white/95 backdrop-blur-md rounded-[20px] py-3 px-5 shadow-[0_10px_45px_rgba(0,0,0,0.04)] w-[320px] relative z-10 border border-white/60 overflow-hidden">
-                                    <div className="absolute top-3 left-0 w-1 h-8 bg-[#FF8A00] rounded-r-full" />
-                                    <div className="flex items-center justify-between mb-2 pl-2">
+                                <span className="absolute top-1/2 -translate-y-1/2 -right-8 text-[84px] font-black text-white/15 leading-none select-none z-0 italic [-webkit-text-stroke:1px_rgba(255,255,255,0.3)]">1</span>
+                                <div className="bg-white/95 backdrop-blur-xl rounded-[24px] py-4 px-6 shadow-[0_20px_60px_rgba(0,0,0,0.1)] w-[320px] relative z-10 border border-white/60 overflow-hidden">
+                                    <div className="absolute top-4 left-0 w-1.5 h-10 bg-[#FF8A00] rounded-r-full" />
+                                    <div className="flex items-center justify-between mb-3 pl-2">
                                         <div className="flex items-center gap-2.5">
                                             <div className="w-2.5 h-2.5 rounded-full bg-[#FF8A00] animate-pulse" />
                                             <img src="/logo.svg" alt="Logo" className="h-4.5 w-auto" />
                                         </div>
-                                        <span className="px-2 py-0.5 rounded-full bg-orange-50 text-[8px] text-[#FF8A00] font-bold uppercase tracking-widest">just now</span>
+                                        <span className="px-2 py-0.5 rounded-full bg-orange-50 text-[10px] text-[#FF8A00] font-black uppercase tracking-widest">just now</span>
                                     </div>
                                     <div className="pl-2">
-                                        <p className="text-[14px] font-semibold text-[#03081F] mb-0.5">We've Received your order!</p>
-                                        <p className="text-[11px] text-gray-500 font-medium">Awaiting Restaurant acceptance...</p>
+                                        <p className="text-[15px] font-black text-[#03081F] mb-1">We've Received your order!</p>
+                                        <p className="text-[11px] text-gray-400 font-black uppercase tracking-widest">Awaiting acceptance</p>
                                     </div>
                                 </div>
                             </motion.div>
@@ -172,28 +172,28 @@ const HeroSection = ({ onPostcodeSubmit }: HeroSectionProps) => {
                                 initial={{ x: 60, opacity: 0 }}
                                 animate={{ x: 0, opacity: 1 }}
                                 transition={{ delay: 0.8 }}
-                                className="relative translate-x-[60px] group z-10"
+                                className="relative group z-10"
                             >
-                                <span className="absolute -top-16 right-6 text-[64px] font-bold text-transparent [-webkit-text-stroke:1.2px_rgba(255,255,255,0.6)] leading-none select-none z-0">2</span>
-                                <div className="bg-white/95 backdrop-blur-md rounded-[20px] py-3 px-5 shadow-[0_10px_45px_rgba(0,0,0,0.04)] w-[320px] relative z-10 border border-white/60 overflow-hidden">
-                                    <div className="absolute top-3 left-0 w-1 h-8 bg-[#028643] rounded-r-full" />
-                                    <div className="flex items-center justify-between mb-2 pl-2">
+                                <span className="absolute top-1/2 -translate-y-1/2 -right-8 text-[84px] font-black text-white/15 leading-none select-none z-0 italic [-webkit-text-stroke:1px_rgba(255,255,255,0.3)]">2</span>
+                                <div className="bg-white/95 backdrop-blur-xl rounded-[24px] py-4 px-6 shadow-[0_20px_60px_rgba(0,0,0,0.1)] w-[320px] relative z-10 border border-white/60 overflow-hidden">
+                                    <div className="absolute top-4 left-0 w-1.5 h-10 bg-[#028643] rounded-r-full" />
+                                    <div className="flex items-center justify-between mb-3 pl-2">
                                         <div className="flex items-center gap-2.5">
                                             <div className="w-2.5 h-2.5 rounded-full bg-[#028643]" />
                                             <img src="/logo.svg" alt="Logo" className="h-4.5 w-auto" />
                                         </div>
-                                        <span className="px-2 py-0.5 rounded-full bg-green-50 text-[8px] text-[#028643] font-bold uppercase tracking-widest">now</span>
+                                        <span className="px-2 py-0.5 rounded-full bg-green-50 text-[10px] text-[#028643] font-black uppercase tracking-widest">now</span>
                                     </div>
                                     <div className="pl-2">
-                                        <div className="flex items-center gap-2 mb-0.5">
-                                            <p className="text-[14px] font-semibold text-[#03081F]">Order Accepted!</p>
-                                            <div className="w-3.5 h-3.5 bg-[#028643] rounded-full flex items-center justify-center">
+                                        <div className="flex items-center gap-2 mb-1">
+                                            <p className="text-[15px] font-black text-[#03081F]">Order Accepted!</p>
+                                            <div className="w-4 h-4 bg-[#028643] rounded-full flex items-center justify-center">
                                                 <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="4">
                                                     <polyline points="20 6 9 17 4 12" />
                                                 </svg>
                                             </div>
                                         </div>
-                                        <p className="text-[11px] text-gray-500 font-medium">Your order will be delivered shortly.</p>
+                                        <p className="text-[11px] text-gray-400 font-black uppercase tracking-widest">Ready for pickup</p>
                                     </div>
                                 </div>
                             </motion.div>
@@ -203,21 +203,21 @@ const HeroSection = ({ onPostcodeSubmit }: HeroSectionProps) => {
                                 initial={{ x: 60, opacity: 0 }}
                                 animate={{ x: 0, opacity: 1 }}
                                 transition={{ delay: 1.0 }}
-                                className="relative -translate-x-[30px] group z-10"
+                                className="relative group z-10"
                             >
-                                <span className="absolute -top-16 right-6 text-[64px] font-bold text-transparent [-webkit-text-stroke:1.2px_rgba(255,255,255,0.6)] leading-none select-none z-0">3</span>
-                                <div className="bg-white/95 backdrop-blur-md rounded-[20px] py-3 px-5 shadow-[0_10px_45px_rgba(0,0,0,0.04)] w-[320px] relative z-10 border border-white/60 overflow-hidden">
-                                    <div className="absolute top-3 left-0 w-1 h-8 bg-[#2563eb] rounded-r-full" />
-                                    <div className="flex items-center justify-between mb-2 pl-2">
+                                <span className="absolute top-1/2 -translate-y-1/2 -right-8 text-[84px] font-black text-white/15 leading-none select-none z-0 italic [-webkit-text-stroke:1px_rgba(255,255,255,0.3)]">3</span>
+                                <div className="bg-white/95 backdrop-blur-xl rounded-[24px] py-4 px-6 shadow-[0_20px_60px_rgba(0,0,0,0.1)] w-[320px] relative z-10 border border-white/60 overflow-hidden">
+                                    <div className="absolute top-4 left-0 w-1.5 h-10 bg-[#2563eb] rounded-r-full" />
+                                    <div className="flex items-center justify-between mb-3 pl-2">
                                         <div className="flex items-center gap-2.5">
                                             <div className="w-2.5 h-2.5 rounded-full bg-[#2563eb]" />
                                             <img src="/logo.svg" alt="Logo" className="h-4.5 w-auto" />
                                         </div>
-                                        <span className="px-2 py-0.5 rounded-full bg-blue-50 text-[8px] text-[#2563eb] font-bold uppercase tracking-widest">now</span>
+                                        <span className="px-2 py-0.5 rounded-full bg-blue-50 text-[10px] text-[#2563eb] font-black uppercase tracking-widest">now</span>
                                     </div>
                                     <div className="pl-2">
-                                        <p className="text-[14px] font-semibold text-[#03081F] mb-0.5">Your rider's nearby</p>
-                                        <p className="text-[11px] text-gray-500 font-medium">They're almost there - get ready!</p>
+                                        <p className="text-[15px] font-black text-[#03081F] mb-1">Your rider's nearby</p>
+                                        <p className="text-[11px] text-gray-400 font-black uppercase tracking-widest">In transit</p>
                                     </div>
                                 </div>
                             </motion.div>
