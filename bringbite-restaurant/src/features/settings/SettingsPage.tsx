@@ -3,7 +3,7 @@ import {
     Store, Clock, Upload,
     Bell, CreditCard, Shield, Save, Camera, ShieldCheck, Zap
 } from 'lucide-react';
-import Button from '../shared/Button';
+import Button from '../../shared/Button';
 
 interface SettingsFormData {
     restaurantName: string;

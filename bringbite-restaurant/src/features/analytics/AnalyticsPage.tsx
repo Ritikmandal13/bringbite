@@ -4,7 +4,7 @@ import {
     TrendingUp, IndianRupee, ShoppingBag, Users,
     Download, ArrowUp, ArrowDown
 } from 'lucide-react';
-import Button from '../shared/Button';
+import Button from '../../shared/Button';
 
 const Analytics = () => {
     const [timeRange, setTimeRange] = useState('week');
