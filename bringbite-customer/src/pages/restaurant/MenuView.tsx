@@ -11,7 +11,6 @@ import ReviewsSection from "../../pages/restaurant/component/ReviewsSection";
 import SimilarRestaurants from "../../pages/restaurant/component/SimilarRestaurants";
 import { MenuProductCard } from "../../components/ui/component/Card";
 import CustomizationModal from "../../modals/CustomizationModal";
-import MealDealModal from "../../modals/MealDealModal";
 import SpecialRequestModal from "../../modals/SpecialRequestModal";
 import DeliveryPopup from "../../modals/DeliveryPopup";
 import FloatingCart from "../../pages/order/component/FloatingCart";
@@ -40,7 +39,6 @@ const MenuView = () => {
     // Modals state
     const [selectedProduct, setSelectedProduct] = useState<MenuItem | null>(null);
     const [showCustomModal, setShowCustomModal] = useState(false);
-    const [showMealDealModal, setShowMealDealModal] = useState(false);
     const [showSpecialModal, setShowSpecialModal] = useState(false);
     const [showDeliveryPopup, setShowDeliveryPopup] = useState(false);
 
@@ -427,9 +425,6 @@ const MenuView = () => {
             <InformationSection restaurant={restaurant} />
             <MapSection restaurant={restaurant} />
             <ReviewsSection restaurant={restaurant} />
-
-
-
             <SimilarRestaurants onRestaurantClick={(res: any) => navigate(`/menu/${res.id}`)} />
 
             <CustomizationModal
@@ -439,18 +434,6 @@ const MenuView = () => {
                 onNext={() => {
                     setShowCustomModal(false);
                     setShowSpecialModal(true);
-                }}
-            />
-
-            <MealDealModal
-                isOpen={showMealDealModal}
-                onClose={() => setShowMealDealModal(false)}
-                deal={selectedProduct}
-                onNext={() => {
-                    setShowMealDealModal(false);
-                    if (selectedProduct) {
-                        addToCart({ ...selectedProduct, qty: 1, note: '' });
-                    }
                 }}
             />
 

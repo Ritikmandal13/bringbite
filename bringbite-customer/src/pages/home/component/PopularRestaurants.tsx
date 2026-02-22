@@ -13,7 +13,7 @@ const PopularRestaurants = ({ restaurants, onRestaurantClick }: PopularRestauran
     const displayRestaurants = restaurants || defaultRestaurants;
 
     return (
-        <section className="py-10 md:py-16 bg-[#FAFAFA] px-4">
+        <section className="pt-8 md:pt-12 pb-10 md:pb-16 bg-[#FAFAFA] px-4">
             <div className="max-w-[1400px] mx-auto">
                 {/* Header Section */}
                 <div className="flex flex-col mb-8 md:mb-10">

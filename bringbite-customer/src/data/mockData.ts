@@ -67,7 +67,7 @@ export const menuItems = {
             { id: 202, name: "Paneer Tikka", price: 240, description: "Succulent paneer pieces marinated in spices and grilled", image: "https://images.unsplash.com/photo-1567184109171-969977ec1594?w=400&h=400&fit=crop", isVeg: true },
         ],
         "Snacks": [
-            { id: 203, name: "Pani Puri (6 pcs)", price: 60, description: "Crispy spheres with spiced water and potato filling", image: "https://images.unsplash.com/photo-1589182373726-e4f658ab50f0?w=400&h=400&fit=crop", isVeg: true },
+            { id: 203, name: "Pani Puri (6 pcs)", price: 60, description: "Crispy spheres with spiced water and potato filling", image: "https://images.unsplash.com/photo-1626500155552-0f066a2e411b?w=400&h=400&fit=crop", isVeg: true },
             { id: 204, name: "Samosa (2 pcs)", price: 40, description: "Traditional fried pastry with potato filling", image: "/images/cat_street_food_round.png", isVeg: true },
         ],
         "Sweets": [

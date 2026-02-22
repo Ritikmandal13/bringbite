@@ -4,7 +4,7 @@ import {
     Utensils, TrendingUp, Users, ShieldCheck,
     CheckCircle2, Store,
     MapPin, Phone, Mail, FileText, Star,
-    ArrowRight, Award, Zap
+    ArrowRight, Award, Zap, ChefHat
 } from 'lucide-react';
 import Navbar from '../../shared/Navbar';
 import Footer from '../../components/Footer';
@@ -12,6 +12,7 @@ import Button from '../../shared/Button';
 
 const RestaurantRegistrationView = () => {
     const [formData, setFormData] = useState({
+        partnerType: 'restaurant', // 'restaurant' or 'tiffin'
         restaurantName: '',
         ownerName: '',
         email: '',
@@ -85,7 +86,7 @@ const RestaurantRegistrationView = () => {
             <Navbar platform="restaurant-landing" />
 
             {/* Hero Section - The "WOW" Part */}
-            <section className="relative min-h-[calc(100vh-52px)] lg:h-[calc(100vh-52px)] flex items-center pt-8 pb-12 lg:py-0 overflow-hidden">
+            <section className="relative min-h-[calc(100vh-56px)] lg:h-[calc(100vh-56px)] flex items-center pt-14 pb-10 lg:pt-32 lg:pb-16 overflow-hidden">
                 {/* Background Video/Image with Parallax */}
                 <div className="absolute inset-0 z-0">
                     <img
@@ -105,18 +106,18 @@ const RestaurantRegistrationView = () => {
                             transition={{ duration: 0.8 }}
                             className="text-center lg:text-left pt-2 lg:pt-0"
                         >
-                            <div className="inline-flex items-center gap-3 px-5 py-2 rounded-full bg-primary/20 backdrop-blur-md text-white border border-white/10 text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.2em] mb-6 sm:mb-8 shadow-xl">
+                            <div className="inline-flex items-center gap-3 px-5 py-2 rounded-full bg-primary/20 backdrop-blur-md text-white border border-white/10 text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.2em] mb-4 sm:mb-8 shadow-xl">
                                 <Award size={14} className="text-primary animate-pulse" />
                                 India's #1 Restaurant Growth Platform
                             </div>
 
-                            <h1 className="text-4xl sm:text-6xl lg:text-[85px] xl:text-[90px] font-semibold leading-[1] lg:leading-[0.95] tracking-tighter text-white mb-6 sm:mb-8 drop-shadow-2xl">
+                            <h1 className="text-4xl sm:text-6xl lg:text-[85px] xl:text-[90px] font-semibold leading-[1] lg:leading-[0.95] tracking-tighter text-white mb-4 sm:mb-8 drop-shadow-2xl">
                                 SKYROCKET <br className="hidden sm:block" />
                                 <span className="text-primary">YOUR SALES.</span>
                             </h1>
 
                             <p className="text-white/80 text-base sm:text-lg md:text-xl font-medium max-w-lg leading-relaxed mb-6 lg:mb-10 border-l-4 border-primary pl-6 mx-auto lg:mx-0">
-                                Stop waiting for walk-ins. Bring your kitchen to thousands of hungry customers in your city with our lightning-fast delivery network.
+                                Whether you run a high-end restaurant or a home-cooked tiffin service, bring your kitchen to thousands of customers with our lightning-fast delivery network.
                             </p>
 
                             {/* Removed Partner Login button from here since it's now in the navbar */}
@@ -127,7 +128,7 @@ const RestaurantRegistrationView = () => {
                             animate={{ opacity: 1, scale: 1 }}
                             transition={{ delay: 0.2 }}
                             id="register-form"
-                            className="bg-white/95 backdrop-blur-2xl rounded-[2.5rem] p-6 sm:p-10 lg:p-12 shadow-[0_50px_100px_-20px_rgba(0,0,0,0.5)] border border-white/20 relative"
+                            className="bg-white/95 backdrop-blur-2xl rounded-[2.5rem] p-5 sm:p-10 lg:p-12 shadow-[0_50px_100px_-20px_rgba(0,0,0,0.5)] border border-white/20 relative"
                         >
                             {!isSubmitted ? (
                                 <>
@@ -137,18 +138,50 @@ const RestaurantRegistrationView = () => {
                                     </div>
 
                                     <h2 className="text-3xl font-semibold text-slate-900 mb-2 uppercase tracking-tight">Become a Partner</h2>
-                                    <p className="text-slate-400 text-[10px] font-semibold uppercase tracking-widest mb-10">Start Selling in under 48 hours</p>
+                                    <p className="text-slate-400 text-[10px] font-semibold uppercase tracking-widest mb-6">Start Selling in under 48 hours</p>
 
-                                    <form onSubmit={handleSubmit} className="space-y-4">
-                                        <div className="grid md:grid-cols-2 gap-4">
+                                    {/* Partner Type Selection */}
+                                    <div className="grid grid-cols-2 gap-3 mb-6 lg:mb-8">
+                                        <button
+                                            type="button"
+                                            onClick={() => setFormData({ ...formData, partnerType: 'restaurant' })}
+                                            className={`p-3 sm:p-4 rounded-2xl border-2 transition-all flex flex-col items-center gap-2 ${formData.partnerType === 'restaurant'
+                                                ? 'border-primary bg-primary/5 text-primary shadow-lg shadow-primary/10'
+                                                : 'border-slate-100 hover:border-slate-200 text-slate-400'
+                                                }`}
+                                        >
+                                            <Store size={24} />
+                                            <span className="text-[10px] font-black uppercase tracking-widest">Restaurant</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setFormData({ ...formData, partnerType: 'tiffin' })}
+                                            className={`p-3 sm:p-4 rounded-2xl border-2 transition-all flex flex-col items-center gap-2 ${formData.partnerType === 'tiffin'
+                                                ? 'border-primary bg-primary/5 text-primary shadow-lg shadow-primary/10'
+                                                : 'border-slate-100 hover:border-slate-200 text-slate-400'
+                                                }`}
+                                        >
+                                            <ChefHat size={24} />
+                                            <span className="text-[10px] font-black uppercase tracking-widest">Tiffin Service</span>
+                                        </button>
+                                    </div>
+
+                                    <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4">
+                                        <div className="grid md:grid-cols-2 gap-3 sm:gap-4">
                                             <div className="space-y-1.5 group">
-                                                <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-900 ml-1 mb-1 block">Restaurant Name</label>
+                                                <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-900 ml-1 mb-1 block">
+                                                    {formData.partnerType === 'restaurant' ? 'Restaurant Name' : 'Tiffin Service Name'}
+                                                </label>
                                                 <div className="relative">
-                                                    <Store className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-primary transition-colors" size={18} />
+                                                    {formData.partnerType === 'restaurant' ? (
+                                                        <Store className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-primary transition-colors" size={18} />
+                                                    ) : (
+                                                        <ChefHat className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-primary transition-colors" size={18} />
+                                                    )}
                                                     <input
                                                         type="text" required
-                                                        className="w-full pl-12 pr-4 py-4 rounded-2xl bg-white border-2 border-slate-100 focus:border-primary focus:outline-none transition-all font-bold text-sm text-slate-900 placeholder:text-slate-400 shadow-sm"
-                                                        placeholder="e.g. Spice Hub"
+                                                        className="w-full pl-12 pr-4 py-3.5 sm:py-4 rounded-2xl bg-white border-2 border-slate-100 focus:border-primary focus:outline-none transition-all font-bold text-sm text-slate-900 placeholder:text-slate-400 shadow-sm"
+                                                        placeholder={formData.partnerType === 'restaurant' ? "e.g. Spice Hub" : "e.g. Mom's Kitchen Tiffin"}
                                                         value={formData.restaurantName}
                                                         onChange={(e) => setFormData({ ...formData, restaurantName: e.target.value })}
                                                     />
@@ -160,7 +193,7 @@ const RestaurantRegistrationView = () => {
                                                     <FileText className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-primary transition-colors" size={18} />
                                                     <input
                                                         type="text" required
-                                                        className="w-full pl-12 pr-4 py-4 rounded-2xl bg-white border-2 border-slate-100 focus:border-primary focus:outline-none transition-all font-bold text-sm text-slate-900 placeholder:text-slate-400 shadow-sm"
+                                                        className="w-full pl-12 pr-4 py-3.5 sm:py-4 rounded-2xl bg-white border-2 border-slate-100 focus:border-primary focus:outline-none transition-all font-bold text-sm text-slate-900 placeholder:text-slate-400 shadow-sm"
                                                         placeholder="Full Name"
                                                         value={formData.ownerName}
                                                         onChange={(e) => setFormData({ ...formData, ownerName: e.target.value })}
@@ -169,14 +202,14 @@ const RestaurantRegistrationView = () => {
                                             </div>
                                         </div>
 
-                                        <div className="grid md:grid-cols-2 gap-4">
+                                        <div className="grid md:grid-cols-2 gap-3 sm:gap-4">
                                             <div className="space-y-1.5 group">
                                                 <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-900 ml-1 mb-1 block">Phone</label>
                                                 <div className="relative">
                                                     <Phone className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-primary transition-colors" size={18} />
                                                     <input
                                                         type="tel" required
-                                                        className="w-full pl-12 pr-4 py-4 rounded-2xl bg-white border-2 border-slate-100 focus:border-primary focus:outline-none transition-all font-bold text-sm text-slate-900 placeholder:text-slate-400 shadow-sm"
+                                                        className="w-full pl-12 pr-4 py-3.5 sm:py-4 rounded-2xl bg-white border-2 border-slate-100 focus:border-primary focus:outline-none transition-all font-bold text-sm text-slate-900 placeholder:text-slate-400 shadow-sm"
                                                         placeholder="+91"
                                                         value={formData.phone}
                                                         onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
@@ -189,7 +222,7 @@ const RestaurantRegistrationView = () => {
                                                     <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-primary transition-colors" size={18} />
                                                     <input
                                                         type="email" required
-                                                        className="w-full pl-12 pr-4 py-4 rounded-2xl bg-white border-2 border-slate-100 focus:border-primary focus:outline-none transition-all font-bold text-sm text-slate-900 placeholder:text-slate-400 shadow-sm"
+                                                        className="w-full pl-12 pr-4 py-3.5 sm:py-4 rounded-2xl bg-white border-2 border-slate-100 focus:border-primary focus:outline-none transition-all font-bold text-sm text-slate-900 placeholder:text-slate-400 shadow-sm"
                                                         placeholder="hello@restaurant.com"
                                                         value={formData.email}
                                                         onChange={(e) => setFormData({ ...formData, email: e.target.value })}
@@ -199,13 +232,15 @@ const RestaurantRegistrationView = () => {
                                         </div>
 
                                         <div className="space-y-1.5 group">
-                                            <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-900 ml-1 mb-1 block">Restaurant Location</label>
+                                            <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-900 ml-1 mb-1 block">
+                                                {formData.partnerType === 'restaurant' ? 'Restaurant Location' : 'Kitchen Address'}
+                                            </label>
                                             <div className="relative">
                                                 <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-primary transition-colors" size={18} />
                                                 <input
                                                     type="text" required
-                                                    className="w-full pl-12 pr-4 py-4 rounded-2xl bg-white border-2 border-slate-100 focus:border-primary focus:outline-none transition-all font-bold text-sm text-slate-900 placeholder:text-slate-400 shadow-sm"
-                                                    placeholder="Area, City"
+                                                    className="w-full pl-12 pr-4 py-3.5 sm:py-4 rounded-2xl bg-white border-2 border-slate-100 focus:border-primary focus:outline-none transition-all font-bold text-sm text-slate-900 placeholder:text-slate-400 shadow-sm"
+                                                    placeholder={formData.partnerType === 'restaurant' ? "Area, City" : "Your kitchen location"}
                                                     value={formData.address}
                                                     onChange={(e) => setFormData({ ...formData, address: e.target.value })}
                                                 />
@@ -240,7 +275,7 @@ const RestaurantRegistrationView = () => {
                                     </div>
                                     <h3 className="text-3xl font-semibold text-slate-900 mb-4 uppercase tracking-tighter">Application Sent!</h3>
                                     <p className="text-slate-500 font-bold mb-10 leading-relaxed">
-                                        Success! Our partnership expert will reach out to <span className="text-slate-900">{formData.ownerName}</span> within 24 hours.
+                                        Success! Our partnership expert will reach out to <span className="text-slate-900">{formData.ownerName}</span> within 24 hours to onboard your <span className="text-primary font-black uppercase tracking-tight">{formData.partnerType === 'restaurant' ? 'Restaurant' : 'Tiffin Service'}</span>.
                                     </p>
                                     <Button
                                         onClick={() => setIsSubmitted(false)}

@@ -9,6 +9,8 @@ import OrderTrackingView from './pages/order/OrderTrackingView';
 import ScrollToTop from "./utils/ScrollToTop";
 import CartMenu from "./pages/order/component/CartMenu";
 import { useEffect } from 'react';
+import TiffinsView from './pages/tiffin/TiffinsView';
+import TiffinDetailView from './pages/tiffin/TiffinDetailView';
 
 // Component to redirect to external restaurant registration
 const PartnerRedirect = () => {
@@ -61,6 +63,8 @@ function App() {
         <Route path="/order-tracking/:orderId" element={<OrderTrackingView />} />
         <Route path="/partner-with-us" element={<PartnerRedirect />} />
         <Route path="/drive-with-us" element={<DeliveryRedirect />} />
+        <Route path="/tiffins" element={<TiffinsView />} />
+        <Route path="/tiffin/:id" element={<TiffinDetailView />} />
       </Routes>
     </Router>
   );

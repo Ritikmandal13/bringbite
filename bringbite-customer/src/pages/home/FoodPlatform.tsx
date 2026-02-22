@@ -4,6 +4,7 @@ import Navbar from "../../components/layout/component/Navbar";
 import HeroSection from "../../pages/home/component/HeroSection";
 import DealsCarousel from "../../pages/home/component/DealsCarousel";
 import PopularCategories from "../../pages/home/component/PopularCategories";
+import TiffinPromoSection from "../../pages/home/component/TiffinPromoSection";
 import PopularRestaurants from "../../pages/home/component/PopularRestaurants";
 import AppDownloadSection from "../../pages/home/component/AppDownloadSection";
 import PartnerCTAs from "../../pages/home/component/PartnerCTAs";
@@ -49,6 +50,8 @@ const FoodPlatform = () => {
             <DealsCarousel onDealClick={handleDealClick} />
 
             <PopularCategories onCategoryClick={handleCategoryClick} />
+
+            <TiffinPromoSection />
 
             <PopularRestaurants onRestaurantClick={handleRestaurantClick} />
 

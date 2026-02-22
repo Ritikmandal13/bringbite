@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { User, ShoppingBasket, MapPin, Star, ArrowDownCircle, Search, X, Menu, Home, UtensilsCrossed, Tag, Truck } from 'lucide-react';
+import { User, ShoppingBasket, MapPin, Star, ArrowDownCircle, Search, X, Menu, Home, UtensilsCrossed, Tag, Truck, Calendar } from 'lucide-react';
 import { useCart } from "../../../hooks/useCart";
+import { useAppSelector } from "../../../store/hooks";
 
 interface NavbarProps {
     onChangeLocation?: () => void;
@@ -9,6 +10,7 @@ interface NavbarProps {
 
 const Navbar = ({ onChangeLocation }: NavbarProps) => {
     const { cartCount, cartTotal, setIsCartOpen } = useCart();
+    const { user } = useAppSelector(state => state.user);
     const location = useLocation();
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -17,6 +19,7 @@ const Navbar = ({ onChangeLocation }: NavbarProps) => {
         { to: '/food', label: 'Home', icon: Home },
         { to: '/restaurants', label: 'Browse Restaurants', icon: UtensilsCrossed },
         { to: '/restaurants?filter=offers', label: 'Special Offers', icon: Tag },
+        { to: '/tiffins', label: 'Tiffin Plans', icon: Calendar },
         { to: '/profile', label: 'My Orders', icon: Truck },
     ];
 
@@ -58,8 +61,14 @@ const Navbar = ({ onChangeLocation }: NavbarProps) => {
                                     </span>
                                 )}
                             </button>
-                            <Link to="/auth" className="w-10 h-10 flex items-center justify-center rounded-full bg-[#03081F]">
-                                <User size={16} className="text-white" />
+                            <Link to={user ? "/profile" : "/auth"} className="w-10 h-10 flex items-center justify-center rounded-full bg-[#03081F] overflow-hidden">
+                                {user ? (
+                                    <span className="text-white text-xs font-black uppercase italic">
+                                        {user.name[0]}
+                                    </span>
+                                ) : (
+                                    <User size={16} className="text-white" />
+                                )}
                             </Link>
                         </div>
                     </div>
@@ -152,16 +161,23 @@ const Navbar = ({ onChangeLocation }: NavbarProps) => {
                             <Link to="/food" className="px-6 py-2 rounded-full font-semibold bg-[#FF8A00] text-white shadow-lg transition-all">Home</Link>
                             <Link to="/restaurants" className="px-6 py-3 font-semibold text-[#1E1E1E] hover:text-[#FF8A00] transition-colors">Restaurants</Link>
                             <Link to="/restaurants?filter=offers" className="px-6 py-3 font-semibold text-[#1E1E1E] hover:text-[#FF8A00] transition-colors">Offers</Link>
+                            <Link to="/tiffins" className="px-6 py-3 font-semibold text-[#1E1E1E] hover:text-[#FF8A00] transition-colors">Tiffin Plans</Link>
                             <Link to="/profile" className="px-6 py-3 font-semibold text-[#1E1E1E] hover:text-[#FF8A00] transition-colors">My Orders</Link>
                         </div>
 
                         <div className="flex items-center gap-4">
-                            <Link to="/auth">
+                            <Link to={user ? "/profile" : "/auth"}>
                                 <button className="bg-[#03081F] text-white px-8 py-2.5 rounded-full font-semibold flex items-center gap-4 hover:bg-[#0a112e] transition-all shadow-xl">
                                     <div className="w-6 h-6 bg-[#FF8A00] rounded-full flex items-center justify-center">
-                                        <User size={14} className="text-white fill-white" />
+                                        {user ? (
+                                            <span className="text-white text-[10px] font-black uppercase italic">
+                                                {user.name[0]}
+                                            </span>
+                                        ) : (
+                                            <User size={14} className="text-white fill-white" />
+                                        )}
                                     </div>
-                                    <span className="text-base">Login/Signup</span>
+                                    <span className="text-base">{user ? "My Profile" : "Login/Signup"}</span>
                                 </button>
                             </Link>
                         </div>
