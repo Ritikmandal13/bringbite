@@ -1,9 +1,16 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Plus, Minus, X, ChevronRight, ShoppingBag } from 'lucide-react';
 
-const MealDealModal = ({ isOpen, onClose, deal, onNext }) => {
-    const [selectedItems, setSelectedItems] = useState({});
+interface MealDealModalProps {
+    isOpen: boolean;
+    onClose: () => void;
+    deal: any;
+    onNext: (selectedItems: any) => void;
+}
+
+const MealDealModal = ({ isOpen, onClose, deal, onNext }: MealDealModalProps) => {
+    const [selectedItems, setSelectedItems] = useState<Record<string, number>>({});
 
     // Mock meal deal items with pizza images
     const items = deal?.items || [
@@ -15,14 +22,14 @@ const MealDealModal = ({ isOpen, onClose, deal, onNext }) => {
         { id: 6, name: 'Toscana', image: 'https://images.unsplash.com/photo-1571407970349-bc81e7e96d47?q=80&w=200&auto=format&fit=crop', price: 10.49 },
     ];
 
-    const incrementItem = (itemId) => {
+    const incrementItem = (itemId: string | number) => {
         setSelectedItems({
             ...selectedItems,
             [itemId]: (selectedItems[itemId] || 0) + 1
         });
     };
 
-    const decrementItem = (itemId) => {
+    const decrementItem = (itemId: string | number) => {
         if (selectedItems[itemId] > 0) {
             setSelectedItems({
                 ...selectedItems,
@@ -33,7 +40,7 @@ const MealDealModal = ({ isOpen, onClose, deal, onNext }) => {
 
     const getTotal = () => {
         return Object.entries(selectedItems).reduce((total, [itemId, quantity]) => {
-            const item = items.find(i => i.id === parseInt(itemId));
+            const item = items.find((i: any) => i.id === parseInt(itemId));
             return total + (item?.price || 0) * quantity;
         }, 0).toFixed(2);
     };
@@ -108,7 +115,7 @@ const MealDealModal = ({ isOpen, onClose, deal, onNext }) => {
 
                                 {/* Items List */}
                                 <div className="space-y-2.5 mb-6 max-h-[320px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-gray-200 scrollbar-track-transparent">
-                                    {items.map((item, index) => {
+                                    {items.map((item: any, index: number) => {
                                         const quantity = selectedItems[item.id] || 0;
                                         const isSelected = quantity > 0;
 

@@ -1,6 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Bike, Store, MapPin, Check, AlertCircle } from 'lucide-react';
+
+interface DeliveryPopupProps {
+    isOpen: boolean;
+    onClose: () => void;
+    onComplete: (details: { method: string; postcode: string | null }) => void;
+    minimumOrder?: number;
+    currency?: string;
+}
 
 const DeliveryPopup = ({
     isOpen,
@@ -8,7 +16,7 @@ const DeliveryPopup = ({
     onComplete,
     minimumOrder = 10,
     currency = '₹'
-}) => {
+}: DeliveryPopupProps) => {
     const [step, setStep] = useState(1); // 1: postcode, 2: success/order method
     const [postcode, setPostcode] = useState('');
     const [status, setStatus] = useState('initial'); // initial, loading, error, success
@@ -96,7 +104,7 @@ const DeliveryPopup = ({
 
     const getCurrentImage = () => {
         if (step === 2) return images.orderNow;
-        return images[status] || images.initial;
+        return (images as any)[status] || images.initial;
     };
 
     if (!isOpen) return null;
