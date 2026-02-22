@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
-    Bell, HelpCircle, FileText, ExternalLink
+    Bell, HelpCircle, FileText, ExternalLink, Camera, ShieldCheck, Bike, ChevronRight, LogOut, CreditCard
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import Button from './shared/Button';
 
 const DeliveryProfile = () => {

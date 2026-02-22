@@ -4,6 +4,9 @@
 
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 
+<<<<<<< HEAD
+const CartContext = createContext<any>(null);
+=======
 interface CartItem {
     id: string | number;
     name: string;
@@ -31,6 +34,7 @@ interface CartContextType {
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
+>>>>>>> 6c427034444b819aba0b8eb79c82df5f9dc35504
 
 export const useCart = () => {
     const context = useContext(CartContext);
