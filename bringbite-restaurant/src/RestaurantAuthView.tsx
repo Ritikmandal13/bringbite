@@ -1,29 +1,32 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Mail, Lock, Store, Eye, EyeOff, BarChart3, TrendingUp } from 'lucide-react';
-import Button from './shared/Button';
-import { useUser } from './context/UserContext';
+import { ArrowLeft, Mail, Lock, Eye, EyeOff, BarChart3, TrendingUp } from 'lucide-react';
+import { useAppDispatch } from './store/hooks';
+import { loginSuccess } from './store/slices/authSlice';
 
 const RestaurantAuthView = () => {
     const navigate = useNavigate();
-    const { login } = useUser();
+    const dispatch = useAppDispatch();
     const [mode, setMode] = useState('login'); // 'login' or 'signup'
     const [isLoading, setIsLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
 
-    const handleSubmit = (e) => {
+    const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         setIsLoading(true);
         // Simulate auth
         setTimeout(() => {
             setIsLoading(false);
-            login({
+            dispatch(loginSuccess({
+                id: '1',
                 name: 'Arjun Malhotra',
-                email: 'arjun@burgerhub.com',
-                role: 'restaurant'
-            });
-            navigate('/restaurant');
+                email: 'arjun@spicegarden.com',
+                phone: '+91 9876543210',
+                restaurantName: 'Spice Garden',
+                restaurantId: 'rest_001'
+            }));
+            navigate('/');
         }, 1500);
     };
 
@@ -112,13 +115,13 @@ const RestaurantAuthView = () => {
                     <motion.button
                         initial={{ opacity: 0, scale: 0.9 }}
                         animate={{ opacity: 1, scale: 1 }}
-                        onClick={() => navigate('/partner-with-us')}
+                        onClick={() => navigate('/register')}
                         className="inline-flex items-center gap-2.5 text-slate-400 hover:text-slate-900 transition-all text-[10px] font-bold uppercase tracking-widest mb-8 lg:mb-10 group"
                     >
                         <div className="w-8 h-8 rounded-xl border border-slate-200 flex items-center justify-center group-hover:bg-white group-hover:shadow-lg transition-all">
                             <ArrowLeft size={14} />
                         </div>
-                        Back to Portal
+                        Back to Home
                     </motion.button>
 
                     <div className="mb-8">
@@ -208,7 +211,7 @@ const RestaurantAuthView = () => {
                                 {mode === 'login' ? "Not a partner yet?" : "Already have an account?"}
                             </p>
                             <Link
-                                to={mode === 'login' ? "/partner-with-us" : "#"}
+                                to={mode === 'login' ? "/register" : "#"}
                                 onClick={() => mode === 'signup' && setMode('login')}
                                 className="w-full py-4 border-2 border-slate-200 rounded-2xl font-semibold text-[10px] uppercase tracking-widest text-slate-600 hover:bg-slate-50 hover:border-slate-300 transition-all text-center"
                             >

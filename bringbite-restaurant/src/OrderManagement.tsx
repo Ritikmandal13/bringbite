@@ -1,10 +1,29 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-    Clock, CheckCircle2, XCircle, AlertCircle, Search,
-    Filter, Download, RefreshCw, Phone, MapPin, Package, FileText, Timer
+    CheckCircle2, Search,
+    Download, RefreshCw, Phone, Package, FileText, Timer
 } from 'lucide-react';
 import Button from './shared/Button';
+
+interface Order {
+    id: string;
+    status: string;
+    time: string;
+    orderTime: string;
+    total: number;
+    paymentMethod: string;
+    customer: {
+        name: string;
+        phone: string;
+        address: string;
+    };
+    items: Array<{
+        name: string;
+        qty: number;
+        price: number;
+    }>;
+}
 
 const orders = [
     {
@@ -64,19 +83,17 @@ const orders = [
 const OrderManagement = () => {
     const [selectedStatus, setSelectedStatus] = useState('all');
     const [searchQuery, setSearchQuery] = useState('');
-    const [selectedOrder, setSelectedOrder] = useState(null);
+    const [orderList, setOrderList] = useState<Order[]>(orders);
 
-    const [orderList, setOrderList] = useState(orders);
-
-    const handleStatusChange = (orderId, newStatus) => {
+    const handleStatusChange = (orderId: string, newStatus: string) => {
         setOrderList(prev => prev.map(order =>
             order.id === orderId ? { ...order, status: newStatus } : order
         ));
     };
 
-    const countOrders = (status) => orderList.filter(o => o.status === status).length;
+    const countOrders = (status: string) => orderList.filter(o => o.status === status).length;
 
-    const statusConfig = {
+    const statusConfig: Record<string, { label: string; color: string; count: number }> = {
         all: { label: 'All Orders', color: 'bg-slate-100 text-slate-700', count: orderList.length },
         pending: { label: 'New Orders', color: 'bg-orange-100 text-orange-700', count: countOrders('pending') },
         preparing: { label: 'In Kitchen', color: 'bg-blue-100 text-blue-700', count: countOrders('preparing') },
@@ -157,8 +174,7 @@ const OrderManagement = () => {
                             exit={{ opacity: 0, scale: 0.95 }}
                             transition={{ delay: idx * 0.05 }}
                             whileHover={{ y: -8 }}
-                            className="bg-white rounded-[2.5rem] md:rounded-[3.5rem] border border-slate-100 overflow-hidden shadow-sm hover:shadow-2xl hover:shadow-slate-200/50 transition-all cursor-pointer group flex flex-col h-full"
-                            onClick={() => setSelectedOrder(order)}
+                            className="bg-white rounded-[2.5rem] md:rounded-[3.5rem] border border-slate-100 overflow-hidden shadow-sm hover:shadow-2xl hover:shadow-slate-200/50 transition-all group flex flex-col h-full"
                         >
                             {/* Order Header */}
                             <div className="p-6 md:p-8 border-b border-slate-100 relative overflow-hidden">
@@ -239,8 +255,8 @@ const OrderManagement = () => {
                                             <Button
                                                 variant="secondary"
                                                 className="flex-1 h-14 rounded-2xl font-semibold text-[9px] uppercase tracking-widest border-slate-100 text-rose-500 hover:bg-rose-50 hover:border-rose-100"
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
+                                                onClick={(e?: React.MouseEvent<HTMLButtonElement>) => {
+                                                    e?.stopPropagation();
                                                     handleStatusChange(order.id, 'cancelled');
                                                 }}
                                             >
@@ -249,8 +265,8 @@ const OrderManagement = () => {
                                             <Button
                                                 variant="primary"
                                                 className="flex-[2] h-14 rounded-2xl font-semibold text-[9px] uppercase tracking-widest shadow-lg shadow-primary/20"
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
+                                                onClick={(e?: React.MouseEvent<HTMLButtonElement>) => {
+                                                    e?.stopPropagation();
                                                     handleStatusChange(order.id, 'preparing');
                                                 }}
                                             >
@@ -263,8 +279,8 @@ const OrderManagement = () => {
                                             variant="primary"
                                             fullWidth
                                             className="h-16 rounded-2xl font-semibold text-[10px] uppercase tracking-widest shadow-xl shadow-emerald-500/20 bg-emerald-600 hover:bg-emerald-700 border-none flex items-center justify-center gap-3"
-                                            onClick={(e) => {
-                                                e.stopPropagation();
+                                            onClick={(e?: React.MouseEvent<HTMLButtonElement>) => {
+                                                e?.stopPropagation();
                                                 handleStatusChange(order.id, 'ready');
                                             }}
                                         >
@@ -277,8 +293,8 @@ const OrderManagement = () => {
                                             variant="secondary"
                                             fullWidth
                                             className="h-16 rounded-2xl font-semibold text-[10px] uppercase tracking-widest border-slate-100 shadow-sm flex items-center justify-center gap-3"
-                                            onClick={(e) => {
-                                                e.stopPropagation();
+                                            onClick={(e?: React.MouseEvent<HTMLButtonElement>) => {
+                                                e?.stopPropagation();
                                                 handleStatusChange(order.id, 'completed');
                                             }}
                                         >

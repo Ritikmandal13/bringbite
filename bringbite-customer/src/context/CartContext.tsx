@@ -2,9 +2,39 @@
 // Standard platform rule: You can only order from one restaurant at a time.
 // If someone tries to mix, we return false and let the UI handle the 'Clear Cart?' prompt.
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 
+<<<<<<< HEAD
 const CartContext = createContext<any>(null);
+=======
+interface CartItem {
+    id: string | number;
+    name: string;
+    price: number;
+    qty: number;
+    note: string;
+    restaurantId?: string | number;
+    [key: string]: any;
+}
+
+interface CartContextType {
+    cart: CartItem[];
+    addToCart: (item: CartItem, restaurantId?: string | number) => boolean;
+    updateQty: (itemId: string | number, delta: number) => void;
+    removeItem: (itemId: string | number) => void;
+    updateNote: (itemId: string | number, note: string) => void;
+    clearCart: () => void;
+    cartTotal: number;
+    cartCount: number;
+    currentRestaurantId: string | null;
+    amountToFreeDelivery: number;
+    freeDeliveryThreshold: number;
+    isCartOpen: boolean;
+    setIsCartOpen: (isOpen: boolean) => void;
+}
+
+const CartContext = createContext<CartContextType | undefined>(undefined);
+>>>>>>> 6c427034444b819aba0b8eb79c82df5f9dc35504
 
 export const useCart = () => {
     const context = useContext(CartContext);
@@ -14,15 +44,15 @@ export const useCart = () => {
     return context;
 };
 
-export const CartProvider = ({ children }) => {
+export const CartProvider = ({ children }: { children: ReactNode }) => {
     // Stick cart in localStorage so refreshing doesn't wipe out the user's hard work
-    const [cart, setCart] = useState(() => {
+    const [cart, setCart] = useState<CartItem[]>(() => {
         const savedCart = localStorage.getItem('bringbite_cart');
         return savedCart ? JSON.parse(savedCart) : [];
     });
 
     // Need to track this to prevent 'multi-restaurant' orders which would be a logistics nightmare
-    const [currentRestaurantId, setCurrentRestaurantId] = useState(() => {
+    const [currentRestaurantId, setCurrentRestaurantId] = useState<string | null>(() => {
         return localStorage.getItem('bringbite_restaurant_id') || null;
     });
 
@@ -39,7 +69,7 @@ export const CartProvider = ({ children }) => {
         }
     }, [cart, currentRestaurantId]);
 
-    const addToCart = (item, restaurantId) => {
+    const addToCart = (item: CartItem, restaurantId?: string | number): boolean => {
         const rid = String(restaurantId || item.restaurantId || '');
 
         // The locking logic: Check if we're already locked to a different shop
@@ -47,11 +77,11 @@ export const CartProvider = ({ children }) => {
             return false; // UI should catch this and show the "Clear cart?" modal
         }
 
-        setCart(prev => {
-            const existing = prev.find(i => i.id === item.id);
+        setCart((prev: CartItem[]) => {
+            const existing = prev.find((i: CartItem) => i.id === item.id);
             if (existing) {
                 // Just bump the quantity
-                return prev.map(i => i.id === item.id ? { ...i, qty: i.qty + (item.qty || 1) } : i);
+                return prev.map((i: CartItem) => i.id === item.id ? { ...i, qty: i.qty + (item.qty || 1) } : i);
             }
             if (!currentRestaurantId && rid) {
                 setCurrentRestaurantId(rid);
@@ -61,24 +91,24 @@ export const CartProvider = ({ children }) => {
         return true;
     };
 
-    const updateQty = (itemId, delta) => {
-        setCart(prev => {
-            return prev.map(i => {
+    const updateQty = (itemId: string | number, delta: number) => {
+        setCart((prev: CartItem[]) => {
+            return prev.map((i: CartItem) => {
                 if (i.id === itemId) {
                     const newQty = Math.max(0, i.qty + delta);
                     return { ...i, qty: newQty };
                 }
                 return i;
-            }).filter(i => i.qty > 0); // If qty hits 0, it's gone
+            }).filter((i: CartItem) => i.qty > 0); // If qty hits 0, it's gone
         });
     };
 
-    const removeItem = (itemId) => {
-        setCart(prev => prev.filter(i => i.id !== itemId));
+    const removeItem = (itemId: string | number) => {
+        setCart((prev: CartItem[]) => prev.filter((i: CartItem) => i.id !== itemId));
     };
 
-    const updateNote = (itemId, note) => {
-        setCart(prev => prev.map(i => i.id === itemId ? { ...i, note } : i));
+    const updateNote = (itemId: string | number, note: string) => {
+        setCart((prev: CartItem[]) => prev.map((i: CartItem) => i.id === itemId ? { ...i, note } : i));
     };
 
     const clearCart = () => {
@@ -87,8 +117,8 @@ export const CartProvider = ({ children }) => {
     };
 
     // Derived stats for the UI
-    const cartTotal = cart.reduce((acc, item) => acc + (item.price * item.qty), 0);
-    const cartCount = cart.reduce((acc, item) => acc + item.qty, 0);
+    const cartTotal = cart.reduce((acc: number, item: CartItem) => acc + (item.price * item.qty), 0);
+    const cartCount = cart.reduce((acc: number, item: CartItem) => acc + item.qty, 0);
 
     // Tweak these values based on business rules or promotions
     const freeDeliveryThreshold = 500;

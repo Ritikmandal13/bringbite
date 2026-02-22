@@ -1,13 +1,14 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import Navbar from './shared/Navbar';
 import Button from './shared/Button';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Routes, Route, useNavigate, useLocation, Link } from 'react-router-dom';
 import {
     LayoutDashboard, ShoppingBag, Utensils, Settings as SettingsIcon,
-    BarChart3, Users, Gift, HelpCircle, Menu, X, Wallet, LogOut, ExternalLink
+    BarChart3, HelpCircle, Menu, X, Wallet, LogOut
 } from 'lucide-react';
-import { useUser } from './context/UserContext';
+import { useAppDispatch, useAppSelector } from './store/hooks';
+import { logout } from './store/slices/authSlice';
 
 // Components
 import Dashboard from './components/Dashboard';
@@ -20,17 +21,22 @@ import Earnings from './components/Earnings';
 const RestaurantPlatform = () => {
     const location = useLocation();
     const navigate = useNavigate();
-    const { logout } = useUser();
+    const dispatch = useAppDispatch();
+    const { info: restaurantInfo } = useAppSelector(state => state.restaurant);
     const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
+    const handleLogout = () => {
+        dispatch(logout());
+        navigate('/auth');
+    };
+
     const menuItems = [
-        { name: 'Dashboard', path: '/restaurant', icon: LayoutDashboard },
-        { name: 'Orders', path: '/restaurant/orders', icon: ShoppingBag },
-        { name: 'Menu Editor', path: '/restaurant/menu', icon: Utensils },
-        { name: 'Earnings', path: '/restaurant/earnings', icon: Wallet },
-        { name: 'Analytics', path: '/restaurant/analytics', icon: BarChart3 },
-        { name: 'Settings', path: '/restaurant/settings', icon: SettingsIcon },
-        { name: 'Program Landing', path: '/partner-with-us', icon: ExternalLink }
+        { name: 'Dashboard', path: '/', icon: LayoutDashboard },
+        { name: 'Orders', path: '/orders', icon: ShoppingBag },
+        { name: 'Menu Editor', path: '/menu', icon: Utensils },
+        { name: 'Earnings', path: '/earnings', icon: Wallet },
+        { name: 'Analytics', path: '/analytics', icon: BarChart3 },
+        { name: 'Settings', path: '/settings', icon: SettingsIcon },
     ];
 
     const SidebarContent = () => (
@@ -40,7 +46,7 @@ const RestaurantPlatform = () => {
                 <div className="w-16 h-16 bg-primary rounded-2xl flex items-center justify-center mb-4 shadow-xl shadow-primary/20">
                     <Utensils size={32} className="text-white" />
                 </div>
-                <h3 className="font-semibold text-xl text-white mb-1">The Burger Hub</h3>
+                <h3 className="font-semibold text-xl text-white mb-1">{restaurantInfo?.name || 'Restaurant'}</h3>
                 <p className="text-slate-400 text-[10px] font-bold uppercase tracking-widest">Restaurant Dashboard</p>
             </div>
 
@@ -92,9 +98,8 @@ const RestaurantPlatform = () => {
             <div className="mt-auto pt-6 border-t border-slate-700/50 space-y-3">
                 <button
                     onClick={() => {
-                        logout();
+                        handleLogout();
                         setIsMobileSidebarOpen(false);
-                        navigate('/restaurant/auth');
                     }}
                     className="w-full flex items-center gap-3 p-4 rounded-2xl bg-rose-500/10 text-rose-400 hover:text-white hover:bg-rose-500 transition-all font-bold text-[10px] uppercase tracking-widest group"
                 >
@@ -107,7 +112,7 @@ const RestaurantPlatform = () => {
 
     return (
         <div className="min-h-screen bg-[#FDFCFB] flex flex-col">
-            <Navbar platform="restaurant" />
+            <Navbar platform="restaurant" hideLoginButton={true} />
 
             <div className="flex flex-1 relative">
                 {/* Mobile Menu Trigger - Floating on MD/SM */}

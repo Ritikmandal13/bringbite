@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Facebook, Instagram, ChevronDown, Send } from 'lucide-react';
 
@@ -9,7 +9,7 @@ const XIcon = () => (
 );
 
 const Footer = () => {
-    const [expandedSection, setExpandedSection] = useState(null);
+    const [expandedSection, setExpandedSection] = useState<string | null>(null);
 
     const legalLinks = ['Terms and conditions', 'Privacy', 'Cookies', 'Modern Slavery Statement'];
     const importantLinks = [
@@ -19,7 +19,7 @@ const Footer = () => {
         { name: 'Create a business account', path: '/business' }
     ];
 
-    const toggleSection = (section) => {
+    const toggleSection = (section: string) => {
         setExpandedSection(expandedSection === section ? null : section);
     };
 
