@@ -47,3 +47,7 @@ Thumbs.db
 
 # Local development
 *.local
+
+# Documentation files
+*.md
+**/*.md
