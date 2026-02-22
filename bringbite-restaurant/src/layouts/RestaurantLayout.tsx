@@ -1,24 +1,24 @@
 import { useState } from 'react';
-import Navbar from './shared/Navbar';
-import Button from './shared/Button';
+import Navbar from '../shared/Navbar';
+import Button from '../shared/Button';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Routes, Route, useNavigate, useLocation, Link } from 'react-router-dom';
 import {
     LayoutDashboard, ShoppingBag, Utensils, Settings as SettingsIcon,
     BarChart3, HelpCircle, Menu, X, Wallet, LogOut
 } from 'lucide-react';
-import { useAppDispatch, useAppSelector } from './store/hooks';
-import { logout } from './store/slices/authSlice';
+import { useAppDispatch, useAppSelector } from '../store/hooks';
+import { logout } from '../store/slices/authSlice';
 
 // Components
-import Dashboard from './components/Dashboard';
-import MenuManagement from './MenuManagement';
-import OrderManagement from './OrderManagement';
-import Analytics from './components/Analytics';
-import Settings from './components/Settings';
-import Earnings from './components/Earnings';
+import DashboardPage from '../features/dashboard/DashboardPage';
+import MenuPage from '../features/menu/MenuPage';
+import OrdersPage from '../features/orders/OrdersPage';
+import AnalyticsPage from '../features/analytics/AnalyticsPage';
+import SettingsPage from '../features/settings/SettingsPage';
+import EarningsPage from '../features/earnings/EarningsPage';
 
-const RestaurantPlatform = () => {
+const RestaurantLayout = () => {
     const location = useLocation();
     const navigate = useNavigate();
     const dispatch = useAppDispatch();
@@ -164,12 +164,12 @@ const RestaurantPlatform = () => {
                 <main className="flex-1 overflow-x-hidden">
                     <div className="p-4 md:p-6 lg:p-8 max-w-[1600px] mx-auto min-h-full">
                         <Routes>
-                            <Route path="/" element={<Dashboard />} />
-                            <Route path="/menu" element={<MenuManagement />} />
-                            <Route path="/orders" element={<OrderManagement />} />
-                            <Route path="/earnings" element={<Earnings />} />
-                            <Route path="/analytics" element={<Analytics />} />
-                            <Route path="/settings" element={<Settings />} />
+                            <Route path="/" element={<DashboardPage />} />
+                            <Route path="/menu" element={<MenuPage />} />
+                            <Route path="/orders" element={<OrdersPage />} />
+                            <Route path="/earnings" element={<EarningsPage />} />
+                            <Route path="/analytics" element={<AnalyticsPage />} />
+                            <Route path="/settings" element={<SettingsPage />} />
                         </Routes>
                     </div>
                 </main>
@@ -178,4 +178,4 @@ const RestaurantPlatform = () => {
     );
 };
 
-export default RestaurantPlatform;
+export default RestaurantLayout;

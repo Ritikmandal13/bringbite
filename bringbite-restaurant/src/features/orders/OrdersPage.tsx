@@ -4,7 +4,7 @@ import {
     CheckCircle2, Search,
     Download, RefreshCw, Phone, Package, FileText, Timer
 } from 'lucide-react';
-import Button from './shared/Button';
+import Button from '../../shared/Button';
 
 interface Order {
     id: string;
