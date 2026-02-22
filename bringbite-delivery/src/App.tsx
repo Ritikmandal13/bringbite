@@ -1,20 +1,22 @@
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { Provider } from 'react-redux';
+import { store } from './store/store';
 import DeliveryPlatform from './DeliveryPlatform';
-import RiderAuthView from './RiderAuthView';
-import RiderRegistrationView from './RiderRegistrationView';
-import { UserProvider } from './context/UserContext';
+import RiderAuthView from './features/auth/RiderAuthView';
+import RiderRegistrationView from './features/auth/RiderRegistrationView';
 
 function App() {
   return (
-    <UserProvider>
+    <Provider store={store}>
       <Router>
         <Routes>
+          <Route path="/" element={<Navigate to="/auth" replace />} />
           <Route path="/auth" element={<RiderAuthView />} />
           <Route path="/register" element={<RiderRegistrationView />} />
-          <Route path="/*" element={<DeliveryPlatform />} />
+          <Route path="/delivery/*" element={<DeliveryPlatform />} />
         </Routes>
       </Router>
-    </UserProvider>
+    </Provider>
   );
 }
 
