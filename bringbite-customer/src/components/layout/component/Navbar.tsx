@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { User, ShoppingBasket, MapPin, Star, ArrowDownCircle, Search, X, Menu, Home, UtensilsCrossed, Tag, Truck } from 'lucide-react';
-import { useCart } from '../context/CartContext';
+import { useCart } from "../../../hooks/useCart";
 
 interface NavbarProps {
     onChangeLocation?: () => void;

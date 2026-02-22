@@ -1,9 +1,9 @@
 import { useRef } from 'react';
 import { motion } from 'framer-motion';
-import { CategoryCard } from '../shared/Card';
-import { categories as defaultCategories } from '../data/mockData';
+import { CategoryCard } from "../../../components/ui/component/Card";
+import { categories as defaultCategories } from "../../../data/mockData";
 
-import { Category } from '../types';
+import { Category } from "../../../types";
 
 interface PopularCategoriesProps {
     categories?: Category[];

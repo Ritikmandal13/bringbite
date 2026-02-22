@@ -1,8 +1,8 @@
 import { motion } from 'framer-motion';
-import { RestaurantCard } from '../shared/Card';
-import { restaurants as defaultRestaurants } from '../data/mockData';
+import { RestaurantCard } from "../../../components/ui/component/Card";
+import { restaurants as defaultRestaurants } from "../../../data/mockData";
 
-import { Restaurant } from '../types';
+import { Restaurant } from "../../../types";
 
 interface PopularRestaurantsProps {
     restaurants?: Restaurant[];

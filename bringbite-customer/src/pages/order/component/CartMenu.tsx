@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, ShoppingBag, Trash2, ArrowRight, ChevronRight, Bike, Store, Clock, Gift, Tag, Sparkles, Plus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { useCart } from '../context/CartContext';
+import { useCart } from "../../../hooks/useCart";
 
 const CartMenu = () => {
     const {

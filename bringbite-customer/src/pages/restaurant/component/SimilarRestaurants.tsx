@@ -1,4 +1,4 @@
-import { RestaurantCard } from '../shared/Card';
+import { RestaurantCard } from "../../../components/ui/component/Card";
 
 interface SimilarRestaurantsProps {
     onRestaurantClick: (restaurant: any) => void;

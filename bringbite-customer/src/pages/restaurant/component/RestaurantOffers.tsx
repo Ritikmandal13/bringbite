@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { Plus, Clock, Sparkles, ChevronRight } from 'lucide-react';
-import { useCart } from '../context/CartContext';
+import { useCart } from "../../../hooks/useCart";
 
 interface RestaurantOffersProps {
     restaurant: any;

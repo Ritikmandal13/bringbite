@@ -1,17 +1,17 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Navbar from './components/Navbar';
-import HeroSection from './components/HeroSection';
-import DealsCarousel from './components/DealsCarousel';
-import PopularCategories from './components/PopularCategories';
-import PopularRestaurants from './components/PopularRestaurants';
-import AppDownloadSection from './components/AppDownloadSection';
-import PartnerCTAs from './components/PartnerCTAs';
-import KnowMoreSection from './components/KnowMoreSection';
-import StatsSection from './components/StatsSection';
-import DeliveryPopup from './modals/DeliveryPopup';
-import FloatingCart from './components/FloatingCart';
-import Footer from './components/Footer';
+import Navbar from "../../components/layout/component/Navbar";
+import HeroSection from "../../pages/home/component/HeroSection";
+import DealsCarousel from "../../pages/home/component/DealsCarousel";
+import PopularCategories from "../../pages/home/component/PopularCategories";
+import PopularRestaurants from "../../pages/home/component/PopularRestaurants";
+import AppDownloadSection from "../../pages/home/component/AppDownloadSection";
+import PartnerCTAs from "../../pages/home/component/PartnerCTAs";
+import KnowMoreSection from "../../pages/home/component/KnowMoreSection";
+import StatsSection from "../../pages/home/component/StatsSection";
+import DeliveryPopup from "../../modals/DeliveryPopup";
+import FloatingCart from "../../pages/order/component/FloatingCart";
+import Footer from "../../components/layout/component/Footer";
 
 const FoodPlatform = () => {
     const navigate = useNavigate();

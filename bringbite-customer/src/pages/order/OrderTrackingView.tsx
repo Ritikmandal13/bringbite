@@ -5,13 +5,13 @@ import {
     ChevronLeft, Phone, MessageSquare,
     ShieldCheck, Clock, Bike, Package, CheckCircle2
 } from 'lucide-react';
-import Navbar from './shared/Navbar';
-import { useUser } from './context/UserContext';
+import Navbar from "../../components/layout/component/Navbar";
+import { useAppSelector } from "../../store/hooks";
 
 const OrderTrackingView = () => {
     const { orderId } = useParams();
     const navigate = useNavigate();
-    const { user } = useUser();
+    const { user } = useAppSelector(state => state.user);
     const [status, setStatus] = useState('Accepted');
 
     const statuses = ['Accepted', 'Preparing', 'Out for Delivery', 'Arriving Soon'];
@@ -41,7 +41,7 @@ const OrderTrackingView = () => {
     return (
         <div className="min-h-screen bg-[#FAFAFA] flex flex-col">
             <div className="hidden md:block">
-                <Navbar platform="food" />
+                <Navbar />
             </div>
 
             {/* Mobile Header */}

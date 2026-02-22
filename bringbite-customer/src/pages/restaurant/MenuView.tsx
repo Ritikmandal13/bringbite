@@ -1,27 +1,27 @@
 import { useState, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import Navbar from './components/Navbar';
-import RestaurantHeader from './components/RestaurantHeader';
-import CategoryTabs from './components/CategoryTabs';
-import RestaurantOffers from './components/RestaurantOffers';
-import InformationSection from './components/InformationSection';
-import MapSection from './components/MapSection';
-import ReviewsSection from './components/ReviewsSection';
-import SimilarRestaurants from './components/SimilarRestaurants';
-import { MenuProductCard } from './shared/Card';
-import CustomizationModal from './modals/CustomizationModal';
-import MealDealModal from './modals/MealDealModal';
-import SpecialRequestModal from './modals/SpecialRequestModal';
-import DeliveryPopup from './modals/DeliveryPopup';
-import FloatingCart from './components/FloatingCart';
-import { useCart } from './context/CartContext';
-import Footer from './components/Footer';
+import Navbar from "../../components/layout/component/Navbar";
+import RestaurantHeader from "../../pages/restaurant/component/RestaurantHeader";
+import CategoryTabs from "../../pages/restaurant/component/CategoryTabs";
+import RestaurantOffers from "../../pages/restaurant/component/RestaurantOffers";
+import InformationSection from "../../pages/restaurant/component/InformationSection";
+import MapSection from "../../pages/restaurant/component/MapSection";
+import ReviewsSection from "../../pages/restaurant/component/ReviewsSection";
+import SimilarRestaurants from "../../pages/restaurant/component/SimilarRestaurants";
+import { MenuProductCard } from "../../components/ui/component/Card";
+import CustomizationModal from "../../modals/CustomizationModal";
+import MealDealModal from "../../modals/MealDealModal";
+import SpecialRequestModal from "../../modals/SpecialRequestModal";
+import DeliveryPopup from "../../modals/DeliveryPopup";
+import FloatingCart from "../../pages/order/component/FloatingCart";
+import { useCart } from "../../hooks/useCart";
+import Footer from "../../components/layout/component/Footer";
 import { Star, Search, ChevronRight, ChevronLeft, Filter, X, Plus, Minus, ReceiptText, Bike } from 'lucide-react';
 
-import { restaurants, getMenuByRestaurantId } from './data/mockData';
+import { restaurants, getMenuByRestaurantId } from "../../data/mockData";
 
-import { MenuItem } from './types';
+import { MenuItem } from "../../types";
 
 const MenuView = () => {
     const { id } = useParams<{ id: string }>();

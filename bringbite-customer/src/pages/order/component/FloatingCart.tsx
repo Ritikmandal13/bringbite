@@ -1,7 +1,7 @@
 
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronRight, ShoppingBag } from 'lucide-react';
-import { useCart } from '../context/CartContext';
+import { useCart } from "../../../hooks/useCart";
 
 const FloatingCart = () => {
     const { cartCount, cartTotal, setIsCartOpen } = useCart();

@@ -2,10 +2,10 @@ import { useState, useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Search, ChevronRight, Star, SlidersHorizontal } from 'lucide-react';
-import Navbar from './shared/Navbar';
-import Footer from './components/Footer';
-import FloatingCart from './components/FloatingCart';
-import { categories, restaurants as allRestaurants } from './data/mockData';
+import Navbar from "../../components/layout/component/Navbar";
+import Footer from "../../components/layout/component/Footer";
+import FloatingCart from "../../pages/order/component/FloatingCart";
+import { categories, restaurants as allRestaurants } from "../../data/mockData";
 
 const RestaurantListingView = () => {
     const navigate = useNavigate();

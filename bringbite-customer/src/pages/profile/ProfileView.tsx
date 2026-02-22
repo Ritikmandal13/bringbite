@@ -6,13 +6,15 @@ import {
     LogOut, Package, Heart,
     Plus, Edit2
 } from 'lucide-react';
-import Navbar from './shared/Navbar';
-import Button from './shared/Button';
-import { useUser } from './context/UserContext';
+import Navbar from "../../components/layout/component/Navbar";
+import Button from "../../components/ui/component/Button";
+import { useAppDispatch, useAppSelector } from "../../store/hooks";
+import { logout } from "../../store/slices/userSlice";
 
 const ProfileView = () => {
     const navigate = useNavigate();
-    const { user, logout } = useUser();
+    const dispatch = useAppDispatch();
+    const { user } = useAppSelector(state => state.user);
     const [activeTab, setActiveTab] = useState('Orders');
 
     if (!user) return null;
@@ -27,7 +29,7 @@ const ProfileView = () => {
 
     return (
         <div className="min-h-screen bg-[#FAFAFA]">
-            <Navbar platform="food" />
+            <Navbar />
 
             <main className="max-w-6xl mx-auto px-6 py-12">
                 <div className="flex flex-col lg:flex-row gap-12">
@@ -67,7 +69,7 @@ const ProfileView = () => {
                                 ))}
                                 <div className="h-px bg-slate-100 my-4" />
                                 <button
-                                    onClick={() => { logout(); navigate('/'); }}
+                                    onClick={() => { dispatch(logout()); navigate('/'); }}
                                     className="w-full flex items-center gap-4 p-4 rounded-2xl text-red-500 hover:bg-red-50 font-bold transition-all"
                                 >
                                     <LogOut size={20} />

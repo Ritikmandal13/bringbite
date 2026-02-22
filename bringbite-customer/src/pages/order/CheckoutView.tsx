@@ -2,10 +2,10 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { MapPin, CreditCard, Wallet, Smartphone, ChevronLeft, ChevronRight, Tag, ShieldCheck, Clock, IndianRupee, ShoppingBag } from 'lucide-react';
-import Navbar from './shared/Navbar';
-import Button from './shared/Button';
-import { useCart } from './context/CartContext';
-import { useUser } from './context/UserContext';
+import Navbar from "../../components/layout/component/Navbar";
+import Button from "../../components/ui/component/Button";
+import { useCart } from "../../hooks/useCart";
+import { useUser } from "../../hooks/useUser";
 
 const CheckoutView = () => {
     const navigate = useNavigate();
@@ -82,7 +82,7 @@ const CheckoutView = () => {
     if (isPlaced) {
         return (
             <div className="h-screen bg-[#F8F9FA] flex flex-col overflow-hidden">
-                <Navbar platform="food" />
+                <Navbar />
                 <main className="flex-1 flex items-center justify-center p-6 text-center">
                     <motion.div
                         initial={{ opacity: 0, scale: 0.9 }}
@@ -106,7 +106,7 @@ const CheckoutView = () => {
         <div className="min-h-screen bg-[#FAFAFA] flex flex-col">
             {/* Desktop Nav */}
             <div className="hidden md:block">
-                <Navbar platform="food" />
+                <Navbar />
             </div>
 
             {/* Mobile Header - keeping this clean and focused */}

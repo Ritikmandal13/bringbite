@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { DealCard } from '../shared/Card';
-import { Deal } from '../types';
+import { DealCard } from "../../../components/ui/component/Card";
+import { Deal } from "../../../types";
 
 interface DealsCarouselProps {
     deals?: Deal[];
