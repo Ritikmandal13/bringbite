@@ -6,8 +6,6 @@ import RestaurantListingView from './pages/restaurant/RestaurantListingView';
 import AuthView from './pages/auth/AuthView';
 import ProfileView from './pages/profile/ProfileView';
 import OrderTrackingView from './pages/order/OrderTrackingView';
-import { Provider } from 'react-redux';
-import { store } from './store/store';
 import ScrollToTop from "./utils/ScrollToTop";
 import CartMenu from "./pages/order/component/CartMenu";
 import { useEffect } from 'react';
@@ -50,23 +48,21 @@ const DeliveryRedirect = () => {
 
 function App() {
   return (
-    <Provider store={store}>
-      <Router>
-        <ScrollToTop />
-        <CartMenu />
-        <Routes>
-          <Route path="/" element={<FoodPlatform />} />
-          <Route path="/restaurants" element={<RestaurantListingView />} />
-          <Route path="/menu/:id" element={<MenuView />} />
-          <Route path="/checkout" element={<CheckoutView />} />
-          <Route path="/auth" element={<AuthView />} />
-          <Route path="/profile" element={<ProfileView />} />
-          <Route path="/order-tracking/:orderId" element={<OrderTrackingView />} />
-          <Route path="/partner-with-us" element={<PartnerRedirect />} />
-          <Route path="/drive-with-us" element={<DeliveryRedirect />} />
-        </Routes>
-      </Router>
-    </Provider>
+    <Router>
+      <ScrollToTop />
+      <CartMenu />
+      <Routes>
+        <Route path="/" element={<FoodPlatform />} />
+        <Route path="/restaurants" element={<RestaurantListingView />} />
+        <Route path="/menu/:id" element={<MenuView />} />
+        <Route path="/checkout" element={<CheckoutView />} />
+        <Route path="/auth" element={<AuthView />} />
+        <Route path="/profile" element={<ProfileView />} />
+        <Route path="/order-tracking/:orderId" element={<OrderTrackingView />} />
+        <Route path="/partner-with-us" element={<PartnerRedirect />} />
+        <Route path="/drive-with-us" element={<DeliveryRedirect />} />
+      </Routes>
+    </Router>
   );
 }
 
