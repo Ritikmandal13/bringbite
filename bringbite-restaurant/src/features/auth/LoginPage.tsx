@@ -1,16 +1,23 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, Mail, Lock, Eye, EyeOff, BarChart3, TrendingUp } from 'lucide-react';
-import { useAppDispatch } from '../../store/hooks';
+import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { loginSuccess } from '../../store/slices/authSlice';
 
 const RestaurantAuthView = () => {
     const navigate = useNavigate();
     const dispatch = useAppDispatch();
+    const { isAuthenticated } = useAppSelector(state => state.auth);
     const [mode, setMode] = useState('login'); // 'login' or 'signup'
     const [isLoading, setIsLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
+
+    useEffect(() => {
+        if (isAuthenticated) {
+            navigate('/manage');
+        }
+    }, [isAuthenticated, navigate]);
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
