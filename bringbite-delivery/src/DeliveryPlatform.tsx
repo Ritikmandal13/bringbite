@@ -7,21 +7,21 @@ import {
 } from 'lucide-react';
 
 // Components
-import DeliveryDashboard from './components/DeliveryDashboard';
-import DeliveryTasks from './DeliveryTasks';
-import DeliveryEarnings from './DeliveryEarnings';
-import DeliveryStats from './DeliveryStats';
-import DeliveryProfile from './DeliveryProfile';
+import DeliveryDashboard from './features/dashboard/DeliveryDashboard';
+import DeliveryTasks from './features/tasks/DeliveryTasks';
+import DeliveryEarnings from './features/earnings/DeliveryEarnings';
+import DeliveryStats from './features/stats/DeliveryStats';
+import DeliveryProfile from './features/profile/DeliveryProfile';
 
 const DeliveryPlatform = () => {
     const location = useLocation();
 
     const navItems = [
-        { name: 'Home', path: '/', icon: Home },
-        { name: 'Tasks', path: '/tasks', icon: Package },
-        { name: 'Earnings', path: '/earnings', icon: IndianRupee },
-        { name: 'Stats', path: '/stats', icon: BarChart3 },
-        { name: 'Profile', path: '/profile', icon: User }
+        { name: 'Home', path: '/delivery', icon: Home },
+        { name: 'Tasks', path: '/delivery/tasks', icon: Package },
+        { name: 'Earnings', path: '/delivery/earnings', icon: IndianRupee },
+        { name: 'Stats', path: '/delivery/stats', icon: BarChart3 },
+        { name: 'Profile', path: '/delivery/profile', icon: User }
     ];
 
     return (

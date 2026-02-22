@@ -111,7 +111,7 @@ const AddFood = () => {
                             </div>
                             <div className="space-y-2 col-span-1 md:col-span-2">
                                 <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Short Description</label>
-                                <textarea rows="3" placeholder="Tell the customers something delicious about this dish..." className="w-full bg-slate-50 border-none rounded-3xl py-4 px-6 text-sm font-medium focus:ring-2 focus:ring-primary/20 resize-none"></textarea>
+                                <textarea rows={3} placeholder="Tell the customers something delicious about this dish..." className="w-full bg-slate-50 border-none rounded-3xl py-4 px-6 text-sm font-medium focus:ring-2 focus:ring-primary/20 resize-none"></textarea>
                             </div>
                         </section>
 

@@ -25,7 +25,7 @@ const Button: React.FC<ButtonProps> = ({
     className = '',
     type = 'button',
     ...props
-}) => {
+}: any) => {
     const baseStyles = 'font-bold rounded-xl transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed';
 
     const variants = {

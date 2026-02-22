@@ -22,7 +22,11 @@ const Button = ({
     disabled = false,
     className = '',
     ...props
+<<<<<<< HEAD:bringbite-customer/src/components/ui/component/Button.tsx
 }: ButtonProps) => {
+=======
+}: any) => {
+>>>>>>> ed4735328dd754c6e8c905d78cfe6e4b8f8005f2:bringbite-customer/src/shared/Button.tsx
     const baseStyles = 'font-bold rounded-xl transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed';
 
     const variants = {

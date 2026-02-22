@@ -32,3 +32,6 @@ dist-ssr
 
 # TypeScript
 *.tsbuildinfo
+
+# Documentation files
+*.md
