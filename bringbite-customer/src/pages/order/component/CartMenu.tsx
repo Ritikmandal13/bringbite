@@ -107,7 +107,7 @@ const CartMenu = () => {
 
                                                 <button
                                                     onClick={() => removeItem(item.id)}
-                                                    className="w-8 h-8 rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all hover:bg-red-50 text-red-400"
+                                                    className="w-8 h-8 rounded-lg flex items-center justify-center opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-all bg-red-50 lg:bg-transparent hover:bg-red-100 text-red-500"
                                                 >
                                                     <Trash2 size={16} />
                                                 </button>

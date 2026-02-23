@@ -61,13 +61,16 @@ const Navbar = ({ onChangeLocation }: NavbarProps) => {
                                     </span>
                                 )}
                             </button>
-                            <Link to={user ? "/profile" : "/auth"} className="w-10 h-10 flex items-center justify-center rounded-full bg-[#03081F] overflow-hidden">
+                            <Link to={user ? "/profile" : "/auth"} className={`h-10 flex items-center justify-center rounded-full transition-all ${user ? 'w-10 bg-[#03081F] overflow-hidden' : 'px-4 bg-[#FF8A00] text-white shadow-md'}`}>
                                 {user ? (
                                     <span className="text-white text-xs font-black uppercase italic">
                                         {user.name[0]}
                                     </span>
                                 ) : (
-                                    <User size={16} className="text-white" />
+                                    <>
+                                        <User size={14} className="text-white mr-1.5" />
+                                        <span className="text-xs font-bold uppercase tracking-wide">Sign In</span>
+                                    </>
                                 )}
                             </Link>
                         </div>

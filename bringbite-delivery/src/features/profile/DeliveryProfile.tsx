@@ -25,9 +25,9 @@ const DeliveryProfile = () => {
     const menuItems = [
         { label: 'Bank Account & Payouts', icon: CreditCard, color: 'emerald', path: '#' },
         { label: 'Identity & Documents', icon: FileText, color: 'blue', path: '#' },
-        { label: 'Rider Onboarding Page', icon: ExternalLink, color: 'orange', path: '/drive-with-us' },
+        { label: 'Rider Onboarding Page', icon: ExternalLink, color: 'orange', path: '/register' },
         { label: 'Notification Settings', icon: Bell, color: 'orange', path: '#' },
-        { label: 'Security & PIN', icon: ShieldCheck, color: 'purple', path: '#' },
+        { label: 'Security & Password', icon: ShieldCheck, color: 'purple', path: '#' },
         { label: 'Support & Help Center', icon: HelpCircle, color: 'slate', path: '#' }
     ];
 

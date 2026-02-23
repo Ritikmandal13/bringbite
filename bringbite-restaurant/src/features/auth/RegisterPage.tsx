@@ -16,18 +16,60 @@ const RestaurantRegistrationView = () => {
         restaurantName: '',
         ownerName: '',
         email: '',
-        phone: '',
+        phone: '+91 ',
         cuisine: '',
         address: ''
     });
 
+    const [errors, setErrors] = useState<Record<string, string>>({});
     const [isSubmitted, setIsSubmitted] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const { scrollYProgress } = useScroll();
     useTransform(scrollYProgress, [0, 0.2], [1, 0]);
 
+    const validateForm = () => {
+        const newErrors: Record<string, string> = {};
+        if (!formData.restaurantName.trim()) {
+            newErrors.restaurantName = `${formData.partnerType === 'restaurant' ? 'Restaurant' : 'Tiffin Service'} name is required`;
+        } else if (formData.restaurantName.length < 3) {
+            newErrors.restaurantName = 'Name must be at least 3 characters long';
+        }
+
+        if (!formData.ownerName.trim()) {
+            newErrors.ownerName = 'Owner name is required';
+        } else if (formData.ownerName.length < 3) {
+            newErrors.ownerName = 'Owner name must be at least 3 characters long';
+        }
+
+        if (!formData.email.trim()) {
+            newErrors.email = 'Email is required';
+        } else if (!/^\S+@\S+\.\S+$/.test(formData.email)) {
+            newErrors.email = 'Please enter a valid email address';
+        }
+
+        if (!formData.phone.replace(/^\+91\s*/, '').trim()) {
+            newErrors.phone = 'Phone number is required';
+        } else if (!/^\+91\s[0-9]{10}$/.test(formData.phone)) {
+            newErrors.phone = 'Please enter a valid 10-digit phone number';
+        }
+
+        if (!formData.address.trim()) {
+            newErrors.address = 'Location address is required';
+        } else if (formData.address.length < 10) {
+            newErrors.address = 'Please provide a detailed address';
+        }
+
+        setErrors(newErrors);
+        return Object.keys(newErrors).length === 0;
+    };
+
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+
+        if (!validateForm()) {
+            return;
+        }
+
         setIsLoading(true);
         setTimeout(() => {
             setIsSubmitted(true);
@@ -86,7 +128,7 @@ const RestaurantRegistrationView = () => {
             <Navbar platform="restaurant-landing" />
 
             {/* Hero Section - The "WOW" Part */}
-            <section className="relative min-h-[calc(100vh-56px)] lg:h-[calc(100vh-56px)] flex items-center pt-14 pb-10 lg:pt-32 lg:pb-16 overflow-hidden">
+            <section className="relative min-h-[calc(100vh-56px)] flex py-8 lg:py-12 overflow-hidden">
                 {/* Background Video/Image with Parallax */}
                 <div className="absolute inset-0 z-0">
                     <img
@@ -98,8 +140,8 @@ const RestaurantRegistrationView = () => {
                     <div className="absolute inset-0 bg-gradient-to-t from-white via-transparent to-transparent" />
                 </div>
 
-                <div className="max-w-7xl mx-auto px-6 relative z-10 w-full">
-                    <div className="grid lg:grid-cols-2 gap-6 lg:gap-10 items-center">
+                <div className="max-w-7xl mx-auto px-6 relative z-10 w-full mt-4 lg:mt-8 mb-auto">
+                    <div className="grid lg:grid-cols-2 gap-8 lg:gap-12 items-center">
                         <motion.div
                             initial={{ opacity: 0, x: -50 }}
                             animate={{ opacity: 1, x: 0 }}
@@ -132,13 +174,13 @@ const RestaurantRegistrationView = () => {
                         >
                             {!isSubmitted ? (
                                 <>
-                                    <div className="absolute -top-6 -right-6 w-24 h-24 bg-white rounded-3xl flex flex-col items-center justify-center text-primary shadow-2xl rotate-12 border border-slate-50">
-                                        <span className="text-2xl font-semibold mb-0">FREE</span>
-                                        <span className="text-[8px] font-bold uppercase tracking-widest">Sign Up</span>
+                                    <div className="absolute -top-4 -right-2 sm:-top-6 sm:-right-6 w-16 h-16 sm:w-24 sm:h-24 bg-white rounded-2xl sm:rounded-3xl flex flex-col items-center justify-center text-primary shadow-xl sm:shadow-2xl rotate-12 border border-slate-50 z-10">
+                                        <span className="text-sm sm:text-2xl font-bold mb-0 leading-tight">FREE</span>
+                                        <span className="text-[6px] sm:text-[8px] font-bold uppercase tracking-widest">Sign Up</span>
                                     </div>
 
-                                    <h2 className="text-3xl font-semibold text-slate-900 mb-2 uppercase tracking-tight">Become a Partner</h2>
-                                    <p className="text-slate-400 text-[10px] font-semibold uppercase tracking-widest mb-6">Start Selling in under 48 hours</p>
+                                    <h2 className="text-2xl sm:text-3xl font-semibold text-slate-900 mb-1.5 sm:mb-2 uppercase tracking-tight pr-12 sm:pr-0">Become a Partner</h2>
+                                    <p className="text-slate-400 text-[10px] font-semibold uppercase tracking-widest mb-5 sm:mb-6">Start Selling in under 48 hours</p>
 
                                     {/* Partner Type Selection */}
                                     <div className="grid grid-cols-2 gap-3 mb-6 lg:mb-8">
@@ -166,7 +208,7 @@ const RestaurantRegistrationView = () => {
                                         </button>
                                     </div>
 
-                                    <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4">
+                                    <form onSubmit={handleSubmit} noValidate className="space-y-3 sm:space-y-4">
                                         <div className="grid md:grid-cols-2 gap-3 sm:gap-4">
                                             <div className="space-y-1.5 group">
                                                 <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-900 ml-1 mb-1 block">
@@ -179,26 +221,34 @@ const RestaurantRegistrationView = () => {
                                                         <ChefHat className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-primary transition-colors" size={18} />
                                                     )}
                                                     <input
-                                                        type="text" required
-                                                        className="w-full pl-12 pr-4 py-3.5 sm:py-4 rounded-2xl bg-white border-2 border-slate-100 focus:border-primary focus:outline-none transition-all font-bold text-sm text-slate-900 placeholder:text-slate-400 shadow-sm"
+                                                        type="text"
+                                                        className={`w-full pl-12 pr-4 py-3.5 sm:py-4 rounded-2xl bg-white border-2 focus:outline-none transition-all font-bold text-sm text-slate-900 placeholder:text-slate-400 shadow-sm ${errors.restaurantName ? 'border-red-500 focus:border-red-500' : 'border-slate-100 focus:border-primary'}`}
                                                         placeholder={formData.partnerType === 'restaurant' ? "e.g. Spice Hub" : "e.g. Mom's Kitchen Tiffin"}
                                                         value={formData.restaurantName}
-                                                        onChange={(e) => setFormData({ ...formData, restaurantName: e.target.value })}
+                                                        onChange={(e) => {
+                                                            setFormData({ ...formData, restaurantName: e.target.value });
+                                                            if (errors.restaurantName) setErrors({ ...errors, restaurantName: '' });
+                                                        }}
                                                     />
                                                 </div>
+                                                {errors.restaurantName && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.restaurantName}</p>}
                                             </div>
                                             <div className="space-y-1.5 group">
                                                 <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-900 ml-1 mb-1 block">Owner Name</label>
                                                 <div className="relative">
                                                     <FileText className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-primary transition-colors" size={18} />
                                                     <input
-                                                        type="text" required
-                                                        className="w-full pl-12 pr-4 py-3.5 sm:py-4 rounded-2xl bg-white border-2 border-slate-100 focus:border-primary focus:outline-none transition-all font-bold text-sm text-slate-900 placeholder:text-slate-400 shadow-sm"
+                                                        type="text"
+                                                        className={`w-full pl-12 pr-4 py-3.5 sm:py-4 rounded-2xl bg-white border-2 focus:outline-none transition-all font-bold text-sm text-slate-900 placeholder:text-slate-400 shadow-sm ${errors.ownerName ? 'border-red-500 focus:border-red-500' : 'border-slate-100 focus:border-primary'}`}
                                                         placeholder="Full Name"
                                                         value={formData.ownerName}
-                                                        onChange={(e) => setFormData({ ...formData, ownerName: e.target.value })}
+                                                        onChange={(e) => {
+                                                            setFormData({ ...formData, ownerName: e.target.value });
+                                                            if (errors.ownerName) setErrors({ ...errors, ownerName: '' });
+                                                        }}
                                                     />
                                                 </div>
+                                                {errors.ownerName && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.ownerName}</p>}
                                             </div>
                                         </div>
 
@@ -207,27 +257,37 @@ const RestaurantRegistrationView = () => {
                                                 <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-900 ml-1 mb-1 block">Phone</label>
                                                 <div className="relative">
                                                     <Phone className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-primary transition-colors" size={18} />
+                                                    <span className="absolute left-11 top-1/2 -translate-y-1/2 text-slate-900 font-bold text-sm select-none pointer-events-none">+91</span>
                                                     <input
-                                                        type="tel" required
-                                                        className="w-full pl-12 pr-4 py-3.5 sm:py-4 rounded-2xl bg-white border-2 border-slate-100 focus:border-primary focus:outline-none transition-all font-bold text-sm text-slate-900 placeholder:text-slate-400 shadow-sm"
-                                                        placeholder="+91"
-                                                        value={formData.phone}
-                                                        onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                                                        type="tel"
+                                                        className={`w-full pl-[74px] pr-4 py-3.5 sm:py-4 rounded-2xl bg-white border-2 focus:outline-none transition-all font-bold text-sm text-slate-900 placeholder:text-slate-300 shadow-sm ${errors.phone ? 'border-red-500 focus:border-red-500' : 'border-slate-100 focus:border-primary'}`}
+                                                        placeholder="Enter phone number"
+                                                        value={formData.phone.replace(/^\+91\s*/, '')}
+                                                        onChange={(e) => {
+                                                            const rawInput = e.target.value.replace(/^\+91\s*/, '');
+                                                            setFormData({ ...formData, phone: '+91 ' + rawInput });
+                                                            if (errors.phone) setErrors({ ...errors, phone: '' });
+                                                        }}
                                                     />
                                                 </div>
+                                                {errors.phone && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.phone}</p>}
                                             </div>
                                             <div className="space-y-1.5 group">
                                                 <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-900 ml-1 mb-1 block">Email</label>
                                                 <div className="relative">
                                                     <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-primary transition-colors" size={18} />
                                                     <input
-                                                        type="email" required
-                                                        className="w-full pl-12 pr-4 py-3.5 sm:py-4 rounded-2xl bg-white border-2 border-slate-100 focus:border-primary focus:outline-none transition-all font-bold text-sm text-slate-900 placeholder:text-slate-400 shadow-sm"
+                                                        type="email"
+                                                        className={`w-full pl-12 pr-4 py-3.5 sm:py-4 rounded-2xl bg-white border-2 focus:outline-none transition-all font-bold text-sm text-slate-900 placeholder:text-slate-400 shadow-sm ${errors.email ? 'border-red-500 focus:border-red-500' : 'border-slate-100 focus:border-primary'}`}
                                                         placeholder="hello@restaurant.com"
                                                         value={formData.email}
-                                                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                                                        onChange={(e) => {
+                                                            setFormData({ ...formData, email: e.target.value });
+                                                            if (errors.email) setErrors({ ...errors, email: '' });
+                                                        }}
                                                     />
                                                 </div>
+                                                {errors.email && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.email}</p>}
                                             </div>
                                         </div>
 
@@ -238,14 +298,20 @@ const RestaurantRegistrationView = () => {
                                             <div className="relative">
                                                 <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-primary transition-colors" size={18} />
                                                 <input
-                                                    type="text" required
-                                                    className="w-full pl-12 pr-4 py-3.5 sm:py-4 rounded-2xl bg-white border-2 border-slate-100 focus:border-primary focus:outline-none transition-all font-bold text-sm text-slate-900 placeholder:text-slate-400 shadow-sm"
+                                                    type="text"
+                                                    className={`w-full pl-12 pr-4 py-3.5 sm:py-4 rounded-2xl bg-white border-2 focus:outline-none transition-all font-bold text-sm text-slate-900 placeholder:text-slate-400 shadow-sm ${errors.address ? 'border-red-500 focus:border-red-500' : 'border-slate-100 focus:border-primary'}`}
                                                     placeholder={formData.partnerType === 'restaurant' ? "Area, City" : "Your kitchen location"}
                                                     value={formData.address}
-                                                    onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                                                    onChange={(e) => {
+                                                        setFormData({ ...formData, address: e.target.value });
+                                                        if (errors.address) setErrors({ ...errors, address: '' });
+                                                    }}
                                                 />
                                             </div>
+                                            {errors.address && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.address}</p>}
                                         </div>
+
+
 
                                         <Button
                                             variant="primary"
