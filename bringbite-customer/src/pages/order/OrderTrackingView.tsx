@@ -36,6 +36,12 @@ const OrderTrackingView = () => {
         { id: 4, label: 'Delivered', icon: CheckCircle2, done: false }
     ];
 
+    useEffect(() => {
+        if (!user) {
+            navigate('/auth');
+        }
+    }, [user, navigate]);
+
     if (!user) return null;
 
     return (

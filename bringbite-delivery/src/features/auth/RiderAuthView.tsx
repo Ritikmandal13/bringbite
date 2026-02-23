@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Mail, Lock, Bike, Eye, EyeOff, IndianRupee, Zap } from 'lucide-react';
+import { ArrowLeft, Mail, Lock, Bike, Eye, EyeOff, IndianRupee, Zap, User } from 'lucide-react';
 import { useAppDispatch } from '../../store/hooks';
 import { loginSuccess } from '../../store/slices/authSlice';
 
@@ -11,11 +11,37 @@ const RiderAuthView = () => {
     const [mode, setMode] = useState('login');
     const [isLoading, setIsLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
+    const [loginId, setLoginId] = useState('');
+    const [password, setPassword] = useState('');
+    const [errors, setErrors] = useState<{ loginId?: string; password?: string }>({});
 
-    const handleSubmit = (e: any) => {
+    const validateForm = () => {
+        const newErrors: { loginId?: string; password?: string } = {};
+        if (!loginId.trim()) {
+            newErrors.loginId = 'Email or Phone is required';
+        } else {
+            const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(loginId);
+            const isPhone = /^\+?[0-9]{10,12}$/.test(loginId.replace(/\s/g, ''));
+            if (!isEmail && !isPhone) {
+                newErrors.loginId = 'Please enter a valid email or phone number';
+            }
+        }
+
+        if (!password) {
+            newErrors.password = 'Password is required';
+        } else if (password.length < 8) {
+            newErrors.password = 'Password must be at least 8 characters';
+        }
+
+        setErrors(newErrors);
+        return Object.keys(newErrors).length === 0;
+    };
+
+    const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+        if (!validateForm()) return;
         setIsLoading(true);
-        
+
         // Simulate auth
         setTimeout(() => {
             dispatch(loginSuccess({
@@ -102,7 +128,7 @@ const RiderAuthView = () => {
                     className="bg-white rounded-[2rem] md:rounded-[3rem] p-6 sm:p-10 md:p-14 shadow-2xl shadow-black relative w-full"
                 >
                     <button
-                        onClick={() => navigate('/drive-with-us')}
+                        onClick={() => navigate('/register')}
                         className="flex items-center gap-2 text-slate-500 hover:text-primary transition-all text-[10px] font-semibold uppercase tracking-widest mb-6 md:mb-10"
                     >
                         <ArrowLeft size={14} />
@@ -118,27 +144,32 @@ const RiderAuthView = () => {
                         </p>
                     </div>
 
-                    <form onSubmit={handleSubmit} className="space-y-6">
+                    <form onSubmit={handleSubmit} noValidate className="space-y-6">
                         <div className="space-y-2">
                             <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-500 ml-1">Registered Phone/Email</label>
                             <div className="relative group">
                                 <div className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-colors">
-                                    <Mail size={18} />
+                                    <User size={18} />
                                 </div>
                                 <input
                                     type="text"
-                                    required
-                                    placeholder="Rider ID or Email"
-                                    className="w-full bg-slate-50 border-2 border-slate-200 pl-12 sm:pl-14 pr-4 sm:pr-6 py-3.5 sm:py-4 rounded-2xl focus:outline-none focus:border-primary focus:bg-white transition-all text-slate-900 font-bold placeholder:text-slate-400 text-sm"
+                                    placeholder="Email or phone number"
+                                    value={loginId}
+                                    onChange={(e) => {
+                                        setLoginId(e.target.value);
+                                        if (errors.loginId) setErrors({ ...errors, loginId: undefined });
+                                    }}
+                                    className={`w-full bg-slate-50 border-2 pl-12 sm:pl-14 pr-4 sm:pr-6 py-3.5 sm:py-4 rounded-2xl focus:outline-none focus:bg-white transition-all text-slate-900 font-bold placeholder:text-slate-400 text-sm ${errors.loginId ? 'border-red-500 focus:border-red-500' : 'border-slate-200 focus:border-primary'}`}
                                 />
                             </div>
+                            {errors.loginId && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.loginId}</p>}
                         </div>
 
                         <div className="space-y-2">
                             <div className="flex justify-between items-center ml-1">
-                                <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-500">Security PIN</label>
+                                <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-500">Password</label>
                                 {mode === 'login' && (
-                                    <button type="button" className="text-[10px] font-semibold text-primary uppercase tracking-widest hover:underline">Forgot PIN?</button>
+                                    <button type="button" className="text-[10px] font-semibold text-primary uppercase tracking-widest hover:underline">Forgot Password?</button>
                                 )}
                             </div>
                             <div className="relative group">
@@ -147,9 +178,13 @@ const RiderAuthView = () => {
                                 </div>
                                 <input
                                     type={showPassword ? "text" : "password"}
-                                    required
                                     placeholder="••••••••"
-                                    className="w-full bg-slate-50 border-2 border-slate-200 pl-12 sm:pl-14 pr-10 sm:pr-12 py-3.5 sm:py-4 rounded-2xl focus:outline-none focus:border-primary focus:bg-white transition-all text-slate-900 font-bold placeholder:text-slate-400 text-sm"
+                                    value={password}
+                                    onChange={(e) => {
+                                        setPassword(e.target.value);
+                                        if (errors.password) setErrors({ ...errors, password: undefined });
+                                    }}
+                                    className={`w-full bg-slate-50 border-2 pl-12 sm:pl-14 pr-10 sm:pr-12 py-3.5 sm:py-4 rounded-2xl focus:outline-none focus:bg-white transition-all text-slate-900 font-bold placeholder:text-slate-400 text-sm ${errors.password ? 'border-red-500 focus:border-red-500' : 'border-slate-200 focus:border-primary'}`}
                                 />
                                 <button
                                     type="button"
@@ -159,6 +194,7 @@ const RiderAuthView = () => {
                                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                                 </button>
                             </div>
+                            {errors.password && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.password}</p>}
                         </div>
 
                         <button
@@ -182,7 +218,7 @@ const RiderAuthView = () => {
                             {mode === 'login' ? "Don't have a rider account?" : "Already a partner?"}
                         </p>
                         <Link
-                            to={mode === 'login' ? "/drive-with-us" : "#"}
+                            to={mode === 'login' ? "/register" : "#"}
                             onClick={() => mode === 'signup' && setMode('login')}
                             className="text-primary font-semibold uppercase text-[10px] tracking-widest hover:underline"
                         >

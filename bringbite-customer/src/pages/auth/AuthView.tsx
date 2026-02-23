@@ -1,19 +1,79 @@
 import { useState, FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Mail, Lock, User, Eye, EyeOff } from 'lucide-react';
+import { ArrowLeft, Mail, Lock, User, Eye, EyeOff, Sparkles } from 'lucide-react';
+import { useAppDispatch } from '../../store/hooks';
+import { login } from '../../store/slices/userSlice';
 
 const AuthView = () => {
     const navigate = useNavigate();
+    const dispatch = useAppDispatch();
     const [mode, setMode] = useState('login'); // 'login' or 'signup'
     const [isLoading, setIsLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
 
+    // Dynamic greeting based on time
+    const hour = new Date().getHours();
+    const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+
+    const [formData, setFormData] = useState({ name: '', email: '', password: '' });
+    const [errors, setErrors] = useState({ name: '', email: '', password: '' });
+
+    const validateForm = () => {
+        let isValid = true;
+        const newErrors = { name: '', email: '', password: '' };
+
+        if (mode === 'signup') {
+            const nameRegex = /^[A-Za-z\s]+$/;
+            if (formData.name.trim().length < 2) {
+                newErrors.name = 'Name must be at least 2 characters';
+                isValid = false;
+            } else if (!nameRegex.test(formData.name)) {
+                newErrors.name = 'Name can only contain letters and spaces';
+                isValid = false;
+            }
+        }
+
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(formData.email)) {
+            newErrors.email = 'Please enter a valid email address';
+            isValid = false;
+        }
+
+        const passwordRegex = /^(?=.*[A-Z])(?=.*\d).{8,}$/;
+        if (formData.password.length < 8) {
+            newErrors.password = 'Password must be at least 8 characters';
+            isValid = false;
+        } else if (!passwordRegex.test(formData.password)) {
+            newErrors.password = 'Password must contain at least one uppercase letter and one number';
+            isValid = false;
+        }
+
+        setErrors(newErrors);
+        return isValid;
+    };
+
+    const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const { name, value } = e.target;
+        setFormData(prev => ({ ...prev, [name]: value }));
+        // Clear error when user starts typing
+        if (errors[name as keyof typeof errors]) {
+            setErrors(prev => ({ ...prev, [name]: '' }));
+        }
+    };
+
     const handleSubmit = (e: FormEvent) => {
         e.preventDefault();
+
+        if (!validateForm()) return;
+
         setIsLoading(true);
         // Simulate auth
         setTimeout(() => {
+            dispatch(login({
+                name: mode === 'signup' ? formData.name : 'Ritik',
+                email: formData.email
+            }));
             setIsLoading(false);
             navigate('/');
         }, 1500);
@@ -86,16 +146,75 @@ const AuthView = () => {
             </div>
 
             {/* Right: Auth Form Side - Clean, Warm, Premium UI */}
-            <div className="flex-1 flex flex-col justify-center px-6 sm:px-12 md:px-16 lg:px-20 bg-[#FDFCFB] relative overflow-hidden h-screen">
-                {/* Decorative background circle */}
-                <div className="absolute top-10 right-10 w-48 h-48 bg-[#FF8A00]/5 rounded-full blur-[80px] pointer-events-none" />
+            <div className="flex-1 flex flex-col justify-start sm:justify-center px-0 sm:px-12 md:px-16 lg:px-20 bg-[#FDFCFB] relative overflow-y-auto min-h-[100dvh] pt-0 sm:py-10 no-scrollbar">
+                {/* Decorative background circle (Desktop only) */}
+                <div className="hidden sm:block absolute top-10 right-10 w-48 h-48 bg-[#FF8A00]/5 rounded-full blur-[80px] pointer-events-none" />
 
-                <div className="max-w-[400px] w-full mx-auto relative z-10">
+                {/* Mobile Hero Header - Elevated & Dynamic */}
+                <div className="block lg:hidden relative w-full h-[260px] shrink-0 mb-8 rounded-b-[2.5rem] shadow-xl overflow-hidden z-20 bg-[#03081F]">
+                    <motion.img
+                        initial={{ scale: 1.1 }}
+                        animate={{ scale: 1 }}
+                        transition={{ duration: 1.5, ease: "easeOut" }}
+                        src="/auth_food_bg_1768127050877.png"
+                        alt="Gourmet Food"
+                        className="w-full h-full object-cover opacity-80"
+                    />
+
+                    {/* Rich, premium gradients */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#03081F] via-[#03081F]/40 to-transparent"></div>
+                    <div className="absolute inset-0 bg-gradient-to-r from-[#03081F]/80 to-transparent"></div>
+
+                    {/* Subtle dot pattern */}
+                    <div className="absolute inset-0 opacity-[0.1]" style={{ backgroundImage: 'radial-gradient(white 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
+
+                    <motion.button
+                        initial={{ opacity: 0, x: -10 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        onClick={() => navigate('/')}
+                        className="absolute top-6 left-5 inline-flex items-center gap-2.5 text-white/90 hover:text-white transition-all text-xs font-bold uppercase tracking-widest z-50 group drop-shadow-md"
+                    >
+                        <div className="w-8 h-8 rounded-full border border-white/20 bg-black/30 backdrop-blur-md flex items-center justify-center group-hover:bg-white/20 transition-all">
+                            <ArrowLeft size={14} />
+                        </div>
+                        Back
+                    </motion.button>
+
+                    {/* Dynamic Greeting & Branding Box */}
+                    <div className="absolute bottom-6 left-6 right-6 z-10">
+                        <motion.div
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ delay: 0.2 }}
+                        >
+                            <img src="/logo.svg" alt="BringBite" className="h-8 w-auto brightness-0 invert mb-3" />
+                            <h2 className="text-white text-2xl font-black tracking-tight leading-tight">
+                                {greeting}, <br />
+                                <span className="text-[#FF8A00]">foodie.</span>
+                            </h2>
+                        </motion.div>
+                    </div>
+
+                    {/* Floating promo badge */}
+                    <motion.div
+                        initial={{ opacity: 0, scale: 0.9 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{ delay: 0.4 }}
+                        className="absolute top-6 right-5 bg-white/10 backdrop-blur-md border border-white/20 rounded-full pl-2 pr-4 py-1.5 flex items-center gap-2"
+                    >
+                        <div className="bg-[#FF8A00] rounded-full p-1">
+                            <Sparkles size={10} className="text-white" />
+                        </div>
+                        <span className="text-white text-[9px] font-bold uppercase tracking-widest">Free Delivery</span>
+                    </motion.div>
+                </div>
+
+                <div className="max-w-[400px] w-full mx-auto relative z-10 px-6 sm:px-0 pt-0">
                     <motion.button
                         initial={{ opacity: 0, scale: 0.9 }}
                         animate={{ opacity: 1, scale: 1 }}
                         onClick={() => navigate('/')}
-                        className="inline-flex items-center gap-2.5 text-gray-400 hover:text-[#03081F] transition-all text-[11px] font-semibold uppercase tracking-widest mb-6 group"
+                        className="hidden sm:inline-flex items-center gap-2.5 text-gray-400 hover:text-[#03081F] transition-all text-[11px] font-semibold uppercase tracking-widest mb-10 group z-50"
                     >
                         <div className="w-7 h-7 rounded-full border border-gray-100 flex items-center justify-center group-hover:bg-white group-hover:shadow-sm transition-all">
                             <ArrowLeft size={12} />
@@ -112,7 +231,7 @@ const AuthView = () => {
                                 exit={{ opacity: 0, y: -5 }}
                                 transition={{ duration: 0.3, ease: "easeOut" }}
                             >
-                                <h2 className="text-[32px] md:text-[38px] font-bold text-[#03081F] tracking-tighter leading-tight mb-1">
+                                <h2 className="text-[28px] sm:text-[32px] md:text-[38px] font-bold text-[#03081F] tracking-tighter leading-tight mb-1">
                                     {mode === 'login' ? 'Welcome back' : 'Start your journey'}
                                 </h2>
                                 <p className="text-gray-500 font-semibold text-sm">
@@ -122,7 +241,7 @@ const AuthView = () => {
                         </AnimatePresence>
                     </div>
 
-                    <form onSubmit={handleSubmit} className="space-y-4">
+                    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
                         <AnimatePresence mode="wait">
                             {mode === 'signup' && (
                                 <motion.div
@@ -138,11 +257,29 @@ const AuthView = () => {
                                         </div>
                                         <input
                                             type="text"
+                                            name="name"
+                                            value={formData.name}
+                                            onChange={handleInputChange}
                                             required={mode === 'signup'}
                                             placeholder="Enter your name"
-                                            className="w-full bg-[#F8F9FA] border-2 border-gray-200 pl-12 pr-6 py-3.5 rounded-xl focus:outline-none focus:bg-white focus:border-[#FF8A00]/50 focus:shadow-[0_0_20px_rgba(255,138,0,0.1)] transition-all text-[#03081F] font-semibold placeholder:text-gray-400 placeholder:font-medium"
+                                            className={`w-full bg-[#F8F9FA] border-2 pl-12 pr-6 py-3.5 rounded-xl focus:outline-none focus:bg-white transition-all text-[#03081F] font-semibold placeholder:text-gray-400 placeholder:font-medium ${errors.name
+                                                ? 'border-red-400 focus:border-red-500 focus:shadow-[0_0_20px_rgba(248,113,113,0.1)]'
+                                                : 'border-gray-200 focus:border-[#FF8A00]/50 focus:shadow-[0_0_20px_rgba(255,138,0,0.1)]'
+                                                }`}
                                         />
                                     </div>
+                                    <AnimatePresence>
+                                        {errors.name && (
+                                            <motion.p
+                                                initial={{ opacity: 0, height: 0 }}
+                                                animate={{ opacity: 1, height: 'auto' }}
+                                                exit={{ opacity: 0, height: 0 }}
+                                                className="text-red-500 text-[10px] font-bold mt-1 ml-1"
+                                            >
+                                                {errors.name}
+                                            </motion.p>
+                                        )}
+                                    </AnimatePresence>
                                 </motion.div>
                             )}
                         </AnimatePresence>
@@ -155,11 +292,29 @@ const AuthView = () => {
                                 </div>
                                 <input
                                     type="email"
+                                    name="email"
+                                    value={formData.email}
+                                    onChange={handleInputChange}
                                     required
                                     placeholder="name@example.com"
-                                    className="w-full bg-[#F8F9FA] border-2 border-gray-200 pl-12 pr-6 py-3.5 rounded-xl focus:outline-none focus:bg-white focus:border-[#FF8A00]/50 focus:shadow-[0_0_20px_rgba(255,138,0,0.1)] transition-all text-[#03081F] font-semibold placeholder:text-gray-400 placeholder:font-medium"
+                                    className={`w-full bg-[#F8F9FA] border-2 pl-12 pr-6 py-3.5 rounded-xl focus:outline-none focus:bg-white transition-all text-[#03081F] font-semibold placeholder:text-gray-400 placeholder:font-medium ${errors.email
+                                        ? 'border-red-400 focus:border-red-500 focus:shadow-[0_0_20px_rgba(248,113,113,0.1)]'
+                                        : 'border-gray-200 focus:border-[#FF8A00]/50 focus:shadow-[0_0_20px_rgba(255,138,0,0.1)]'
+                                        }`}
                                 />
                             </div>
+                            <AnimatePresence>
+                                {errors.email && (
+                                    <motion.p
+                                        initial={{ opacity: 0, height: 0 }}
+                                        animate={{ opacity: 1, height: 'auto' }}
+                                        exit={{ opacity: 0, height: 0 }}
+                                        className="text-red-500 text-[10px] font-bold mt-1 ml-1"
+                                    >
+                                        {errors.email}
+                                    </motion.p>
+                                )}
+                            </AnimatePresence>
                         </div>
 
                         <div className="space-y-1.5">
@@ -175,9 +330,15 @@ const AuthView = () => {
                                 </div>
                                 <input
                                     type={showPassword ? "text" : "password"}
+                                    name="password"
+                                    value={formData.password}
+                                    onChange={handleInputChange}
                                     required
                                     placeholder="••••••••"
-                                    className="w-full bg-[#F8F9FA] border-2 border-gray-200 pl-12 pr-12 py-3.5 rounded-xl focus:outline-none focus:bg-white focus:border-[#FF8A00]/50 focus:shadow-[0_0_20px_rgba(255,138,0,0.1)] transition-all text-[#03081F] font-semibold placeholder:text-gray-400"
+                                    className={`w-full bg-[#F8F9FA] border-2 pl-12 pr-12 py-3.5 rounded-xl focus:outline-none focus:bg-white transition-all text-[#03081F] font-semibold placeholder:text-gray-400 ${errors.password
+                                        ? 'border-red-400 focus:border-red-500 focus:shadow-[0_0_20px_rgba(248,113,113,0.1)]'
+                                        : 'border-gray-200 focus:border-[#FF8A00]/50 focus:shadow-[0_0_20px_rgba(255,138,0,0.1)]'
+                                        }`}
                                 />
                                 <button
                                     type="button"
@@ -187,6 +348,18 @@ const AuthView = () => {
                                     {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                                 </button>
                             </div>
+                            <AnimatePresence>
+                                {errors.password && (
+                                    <motion.p
+                                        initial={{ opacity: 0, height: 0 }}
+                                        animate={{ opacity: 1, height: 'auto' }}
+                                        exit={{ opacity: 0, height: 0 }}
+                                        className="text-red-500 text-[10px] font-bold mt-1 ml-1"
+                                    >
+                                        {errors.password}
+                                    </motion.p>
+                                )}
+                            </AnimatePresence>
                         </div>
 
                         <button
@@ -235,7 +408,11 @@ const AuthView = () => {
                             {mode === 'login' ? "Don't have an account?" : "Already have an account?"}{' '}
                             <button
                                 type="button"
-                                onClick={() => setMode(mode === 'login' ? 'signup' : 'login')}
+                                onClick={() => {
+                                    setMode(mode === 'login' ? 'signup' : 'login');
+                                    setErrors({ name: '', email: '', password: '' });
+                                    setFormData({ name: '', email: '', password: '' });
+                                }}
                                 className="text-[#FF8A00] font-bold hover:underline ml-1"
                             >
                                 {mode === 'login' ? 'Sign up now' : 'Sign in here'}

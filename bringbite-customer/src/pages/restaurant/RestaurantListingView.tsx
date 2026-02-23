@@ -30,7 +30,7 @@ const RestaurantListingView = () => {
         <div className="min-h-screen bg-white">
             <Navbar />
 
-            <main className="max-w-[1400px] mx-auto px-4 md:px-6 pt-4 md:pt-6 pb-20">
+            <main className="max-w-[1400px] mx-auto px-4 md:px-6 pt-24 md:pt-[160px] pb-20">
                 {/* Header Section */}
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
                     <div>

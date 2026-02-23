@@ -5,9 +5,12 @@ import {
     Package, CheckCircle2, XCircle, AlertCircle
 } from 'lucide-react';
 import Button from '../../shared/Button';
+import SuccessModal from '../../shared/SuccessModal';
 
 const DeliveryTasks = () => {
     const [activeTab, setActiveTab] = useState('available'); // available, active, completed
+    const [showSuccessModal, setShowSuccessModal] = useState(false);
+    const [lastEarnedAmount, setLastEarnedAmount] = useState<number | undefined>(undefined);
 
     const [availableTasks, setAvailableTasks] = useState([
         {
@@ -79,7 +82,8 @@ const DeliveryTasks = () => {
         const task = activeTasks.find(t => t.id === taskId);
         setActiveTasks(activeTasks.filter(t => t.id !== taskId));
         // Add to completed (simulated)
-        alert(`Success! ₹${task.earning} has been added to your balance.`);
+        setLastEarnedAmount(task.earning);
+        setShowSuccessModal(true);
     };
 
     return (
@@ -308,6 +312,14 @@ const DeliveryTasks = () => {
                     ))}
                 </div>
             )}
+
+            <SuccessModal
+                isOpen={showSuccessModal}
+                onClose={() => setShowSuccessModal(false)}
+                title="Delivery Success"
+                message="Your earnings have been added to your balance."
+                amount={lastEarnedAmount}
+            />
         </div>
     );
 };

@@ -119,17 +119,9 @@ const RestaurantLayout = () => {
 
     return (
         <div className="min-h-screen bg-[#FDFCFB] flex flex-col">
-            <Navbar platform="restaurant" hideLoginButton={true} />
+            <Navbar platform="restaurant" hideLoginButton={true} onMenuClick={() => setIsMobileSidebarOpen(true)} />
 
             <div className="flex flex-1 relative">
-                {/* Mobile Menu Trigger - Floating on MD/SM */}
-                <button
-                    onClick={() => setIsMobileSidebarOpen(true)}
-                    className="lg:hidden fixed bottom-6 right-6 z-40 w-14 h-14 bg-slate-900 text-white rounded-full flex items-center justify-center shadow-2xl shadow-slate-900/40 border border-white/10 active:scale-95 transition-transform"
-                >
-                    <Menu size={24} />
-                </button>
-
                 {/* Sidebar - Desktop */}
                 <aside className="w-80 bg-slate-900 text-white hidden lg:flex flex-col sticky top-[49px] h-[calc(100vh-49px)] overflow-y-auto no-scrollbar scroll-smooth">
                     <SidebarContent />

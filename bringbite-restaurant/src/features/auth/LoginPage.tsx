@@ -10,17 +10,37 @@ const RestaurantAuthView = () => {
     const dispatch = useAppDispatch();
     const { isAuthenticated } = useAppSelector(state => state.auth);
     const [mode, setMode] = useState('login'); // 'login' or 'signup'
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
     const [isLoading, setIsLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
 
-    useEffect(() => {
-        if (isAuthenticated) {
-            navigate('/manage');
+    const validateForm = () => {
+        const newErrors: { email?: string; password?: string } = {};
+        if (!email.trim()) {
+            newErrors.email = 'Email is required';
+        } else if (!/^\S+@\S+\.\S+$/.test(email)) {
+            newErrors.email = 'Please enter a valid email address';
         }
-    }, [isAuthenticated, navigate]);
+
+        if (!password) {
+            newErrors.password = 'Password is required';
+        } else if (password.length < 8) {
+            newErrors.password = 'Password must be at least 8 characters';
+        }
+
+        setErrors(newErrors);
+        return Object.keys(newErrors).length === 0;
+    };
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+
+        if (!validateForm()) {
+            return;
+        }
+
         setIsLoading(true);
         // Simulate auth
         setTimeout(() => {
@@ -150,7 +170,7 @@ const RestaurantAuthView = () => {
                         </AnimatePresence>
                     </div>
 
-                    <form onSubmit={handleSubmit} className="space-y-5">
+                    <form onSubmit={handleSubmit} noValidate className="space-y-5">
                         <div className="space-y-2">
                             <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-400 ml-1">Email Address</label>
                             <div className="relative group">
@@ -159,11 +179,16 @@ const RestaurantAuthView = () => {
                                 </div>
                                 <input
                                     type="email"
-                                    required
                                     placeholder="partnership@bringbite.com"
-                                    className="w-full bg-white border-2 border-slate-100 pl-12 pr-6 py-4 rounded-2xl focus:outline-none focus:border-primary/50 focus:shadow-2xl focus:shadow-primary/5 transition-all text-slate-900 font-bold placeholder:text-slate-300 placeholder:font-bold"
+                                    className={`w-full bg-white border-2 pl-12 pr-6 py-4 rounded-2xl focus:outline-none transition-all text-slate-900 font-bold placeholder:text-slate-300 placeholder:font-bold ${errors.email ? 'border-red-500 focus:border-red-500 shadow-sm' : 'border-slate-100 focus:border-primary/50 focus:shadow-2xl focus:shadow-primary/5'}`}
+                                    value={email}
+                                    onChange={(e) => {
+                                        setEmail(e.target.value);
+                                        if (errors.email) setErrors({ ...errors, email: '' });
+                                    }}
                                 />
                             </div>
+                            {errors.email && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.email}</p>}
                         </div>
 
                         <div className="space-y-2">
@@ -179,9 +204,13 @@ const RestaurantAuthView = () => {
                                 </div>
                                 <input
                                     type={showPassword ? "text" : "password"}
-                                    required
                                     placeholder="••••••••"
-                                    className="w-full bg-white border-2 border-slate-100 pl-12 pr-12 py-4 rounded-2xl focus:outline-none focus:border-primary/50 focus:shadow-2xl focus:shadow-primary/5 transition-all text-slate-900 font-bold placeholder:text-slate-300"
+                                    className={`w-full bg-white border-2 pl-12 pr-12 py-4 rounded-2xl focus:outline-none transition-all text-slate-900 font-bold placeholder:text-slate-300 ${errors.password ? 'border-red-500 focus:border-red-500 shadow-sm' : 'border-slate-100 focus:border-primary/50 focus:shadow-2xl focus:shadow-primary/5'}`}
+                                    value={password}
+                                    onChange={(e) => {
+                                        setPassword(e.target.value);
+                                        if (errors.password) setErrors({ ...errors, password: '' });
+                                    }}
                                 />
                                 <button
                                     type="button"
@@ -191,6 +220,7 @@ const RestaurantAuthView = () => {
                                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                                 </button>
                             </div>
+                            {errors.password && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.password}</p>}
                         </div>
 
                         <button
