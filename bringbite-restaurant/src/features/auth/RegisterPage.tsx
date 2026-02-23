@@ -1,16 +1,22 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import {
     Utensils, TrendingUp, Users, ShieldCheck,
     CheckCircle2, Store,
     MapPin, Phone, Mail, FileText, Star,
-    ArrowRight, Award, Zap, ChefHat
+    ArrowRight, Award, Zap, ChefHat, AlertCircle, Lock
 } from 'lucide-react';
 import Navbar from '../../shared/Navbar';
 import Footer from '../../components/Footer';
 import Button from '../../shared/Button';
+import { useAppDispatch } from '../../store/hooks';
+import { loginSuccess } from '../../store/slices/authSlice';
+import authService from '../../services/auth.service';
 
 const RestaurantRegistrationView = () => {
+    const navigate = useNavigate();
+    const dispatch = useAppDispatch();
     const [formData, setFormData] = useState({
         partnerType: 'restaurant', // 'restaurant' or 'tiffin'
         restaurantName: '',
@@ -18,21 +24,76 @@ const RestaurantRegistrationView = () => {
         email: '',
         phone: '',
         cuisine: '',
-        address: ''
+        address: '',
+        password: '',
+        city: '',
+        state: '',
+        pincode: ''
     });
 
     const [isSubmitted, setIsSubmitted] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
+    const [validationErrors, setValidationErrors] = useState<string[]>([]);
     const { scrollYProgress } = useScroll();
     useTransform(scrollYProgress, [0, 0.2], [1, 0]);
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        console.log('🚀 Form Submit Started');
+        console.log('📋 Form Data:', formData);
+        setValidationErrors([]);
         setIsLoading(true);
-        setTimeout(() => {
+
+        try {
+            // Map form data to API format
+            const apiData = {
+                email: formData.email.trim().toLowerCase(),
+                password: formData.password,
+                businessName: formData.restaurantName.trim(),
+                ownerName: formData.ownerName.trim(),
+                phone: formData.phone.replace(/\s+/g, ''),
+                type: formData.partnerType === 'restaurant' ? 'RESTAURANT' as const : 'TIFFIN' as const,
+                address: formData.address.trim(),
+                city: formData.city.trim() || 'Mumbai',
+                state: formData.state.trim() || 'Maharashtra',
+                pincode: formData.pincode.trim() || '400001',
+            };
+
+            console.log('📤 API Request Data:', apiData);
+
+            const response = await authService.register(apiData);
+            console.log('✅ API Response:', response);
+            
+            dispatch(loginSuccess({
+                restaurant: response.data.restaurant,
+                token: response.data.token,
+            }));
+            
+            console.log('✅ Redux Updated, showing success message');
             setIsSubmitted(true);
             setIsLoading(false);
-        }, 1500);
+            
+            // Redirect to dashboard after 2 seconds
+            setTimeout(() => {
+                console.log('🔄 Redirecting to dashboard...');
+                navigate('/manage');
+            }, 2000);
+        } catch (err: any) {
+            console.error('❌ API Error:', err);
+            console.error('❌ Error Response:', err.response?.data);
+            
+            const errorMessage = err.response?.data?.message || 'Registration failed. Please try again.';
+            const errors = err.response?.data?.errors || [];
+            
+            if (errors.length > 0) {
+                console.log('❌ Backend Validation Errors:', errors);
+                setValidationErrors(errors.map((e: any) => e.msg));
+            } else {
+                console.log('❌ General Error:', errorMessage);
+                setValidationErrors([errorMessage]);
+            }
+            setIsLoading(false);
+        }
     };
 
     const stats = [
@@ -140,6 +201,26 @@ const RestaurantRegistrationView = () => {
                                     <h2 className="text-3xl font-semibold text-slate-900 mb-2 uppercase tracking-tight">Become a Partner</h2>
                                     <p className="text-slate-400 text-[10px] font-semibold uppercase tracking-widest mb-6">Start Selling in under 48 hours</p>
 
+                                    {/* Error Messages */}
+                                    {validationErrors.length > 0 && (
+                                        <motion.div
+                                            initial={{ opacity: 0, y: -10 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            className="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl max-h-48 overflow-y-auto"
+                                        >
+                                            <div className="flex items-start gap-3">
+                                                <AlertCircle size={18} className="text-red-500 mt-0.5 flex-shrink-0" />
+                                                <div className="flex-1">
+                                                    {validationErrors.map((err, idx) => (
+                                                        <p key={idx} className="text-sm text-red-700 font-medium mb-1">
+                                                            • {err}
+                                                        </p>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        </motion.div>
+                                    )}
+
                                     {/* Partner Type Selection */}
                                     <div className="grid grid-cols-2 gap-3 mb-6 lg:mb-8">
                                         <button
@@ -228,6 +309,20 @@ const RestaurantRegistrationView = () => {
                                                         onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                                                     />
                                                 </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="space-y-1.5 group">
+                                            <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-900 ml-1 mb-1 block">Password</label>
+                                            <div className="relative">
+                                                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-primary transition-colors" size={18} />
+                                                <input
+                                                    type="password" required
+                                                    className="w-full pl-12 pr-4 py-3.5 sm:py-4 rounded-2xl bg-white border-2 border-slate-100 focus:border-primary focus:outline-none transition-all font-bold text-sm text-slate-900 placeholder:text-slate-400 shadow-sm"
+                                                    placeholder="Min 8 chars with uppercase, number & special char"
+                                                    value={formData.password}
+                                                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                                                />
                                             </div>
                                         </div>
 

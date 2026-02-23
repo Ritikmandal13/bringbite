@@ -4,14 +4,57 @@ generator client {
 
 datasource db {
   provider = "mysql"
+  url      = env("DATABASE_URL")
 }
 
-// Temporary model - you can add your actual models later
-model User {
-  id        String   @id @default(uuid())
-  email     String   @unique
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+enum RestaurantType {
+  RESTAURANT
+  TIFFIN
+}
 
+enum RestaurantStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+model Restaurant {
+  id              String            @id @default(uuid())
+  email           String            @unique
+  password        String
+  
+  // Business Details
+  businessName    String
+  ownerName       String
+  phone           String            @unique
+  type            RestaurantType    @default(RESTAURANT)
+  
+  // Address
+  address         String            @db.Text
+  city            String
+  state           String
+  pincode         String
+  latitude        Float?
+  longitude       Float?
+  
+  // Business Documents
+  gstNumber       String?           @unique
+  fssaiNumber     String?           @unique
+  panNumber       String?           @unique
+  
+  // Status & Verification
+  status          RestaurantStatus  @default(PENDING)
+  isEmailVerified Boolean           @default(false)
+  isActive        Boolean           @default(true)
+  
+  // Timestamps
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  
   @@index([email])
+  @@index([phone])
+  @@index([status])
+  @@index([type])
+  @@map("restaurants")
 }
