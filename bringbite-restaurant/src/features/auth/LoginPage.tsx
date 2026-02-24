@@ -1,18 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Mail, Lock, Eye, EyeOff, BarChart3, TrendingUp } from 'lucide-react';
-import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { loginSuccess } from '../../store/slices/authSlice';
+import { motion } from 'framer-motion';
+import { ArrowLeft, Mail, Lock, Eye, EyeOff, BarChart3, TrendingUp, AlertCircle } from 'lucide-react';
+import { useAppDispatch } from '../../store/hooks';
+import { loginSuccess, loginFailure } from '../../store/slices/authSlice';
+import authService from '../../services/auth.service';
 
 const RestaurantAuthView = () => {
     const navigate = useNavigate();
     const dispatch = useAppDispatch();
-    const { isAuthenticated } = useAppSelector(state => state.auth);
-    const [mode, setMode] = useState('login'); // 'login' or 'signup'
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+    const [validationErrors, setValidationErrors] = useState<string[]>([]);
     const [isLoading, setIsLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
 
@@ -24,37 +24,59 @@ const RestaurantAuthView = () => {
             newErrors.email = 'Please enter a valid email address';
         }
 
-        if (!password) {
-            newErrors.password = 'Password is required';
-        } else if (password.length < 8) {
-            newErrors.password = 'Password must be at least 8 characters';
-        }
-
         setErrors(newErrors);
         return Object.keys(newErrors).length === 0;
     };
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        console.log('🔐 Login Form Submit Started');
+        console.log('📋 Form Data:', { email, password: '***' });
 
         if (!validateForm()) {
             return;
         }
 
+        setValidationErrors([]);
         setIsLoading(true);
-        // Simulate auth
-        setTimeout(() => {
-            setIsLoading(false);
+
+        try {
+            const response = await authService.login({
+                email: email.trim().toLowerCase(),
+                password: password,
+            });
+            
+            console.log('✅ Login Response:', response);
+            
             dispatch(loginSuccess({
-                id: '1',
-                name: 'Arjun Malhotra',
-                email: 'arjun@spicegarden.com',
-                phone: '+91 9876543210',
-                restaurantName: 'Spice Garden',
-                restaurantId: 'rest_001'
+                restaurant: response.data.restaurant,
+                token: response.data.token,
             }));
+            
+            console.log('✅ Login Successful, redirecting to dashboard...');
             navigate('/manage');
-        }, 1500);
+        } catch (err: any) {
+            console.error('❌ Login Error:', err);
+            console.error('❌ Error Response:', err.response?.data);
+            console.error('❌ Full Error Object:', JSON.stringify(err, null, 2));
+            
+            const errorMessage = err.response?.data?.message || 'Login failed. Please try again.';
+            const backendErrors = err.response?.data?.errors || [];
+            
+            console.log('📋 Extracted Error Message:', errorMessage);
+            console.log('📋 Backend Errors Array:', backendErrors);
+            
+            if (backendErrors.length > 0) {
+                console.log('❌ Backend Validation Errors:', backendErrors);
+                setValidationErrors(backendErrors.map((e: any) => e.msg));
+            } else {
+                console.log('❌ General Error:', errorMessage);
+                setValidationErrors([errorMessage]);
+            }
+            
+            dispatch(loginFailure(errorMessage));
+            setIsLoading(false);
+        }
     };
 
     return (
@@ -63,8 +85,7 @@ const RestaurantAuthView = () => {
             <div className="hidden lg:flex w-1/2 relative items-center justify-center overflow-hidden">
                 <div className="absolute inset-0 z-0">
                     <img
-                        src="https://images.unsplash.com/photo-1552566626-52f8b828add9?q=80&w=2070&auto=format&fit=crop"
-                        alt="Professional Restaurant"
+                        src="httfessional Restaurant"
                         className="w-full h-full object-cover scale-105"
                     />
                     {/* Dark gradient overlay for text readability */}
@@ -152,23 +173,33 @@ const RestaurantAuthView = () => {
                     </motion.button>
 
                     <div className="mb-8">
-                        <AnimatePresence mode="wait">
-                            <motion.div
-                                key={mode}
-                                initial={{ opacity: 0, y: 5 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                exit={{ opacity: 0, y: -5 }}
-                                transition={{ duration: 0.3, ease: "easeOut" }}
-                            >
-                                <h2 className="text-3xl md:text-4xl font-semibold text-slate-900 tracking-tighter mb-2 uppercase">
-                                    {mode === 'login' ? 'Partner Login' : 'Join the Network'}
-                                </h2>
-                                <p className="text-slate-500 font-bold text-sm">
-                                    {mode === 'login' ? "Manage your culinary operations efficiently." : "Apply to become a BringBite food partner."}
-                                </p>
-                            </motion.div>
-                        </AnimatePresence>
+                        <h2 className="text-3xl md:text-4xl font-semibold text-slate-900 tracking-tighter mb-2 uppercase">
+                            Partner Login
+                        </h2>
+                        <p className="text-slate-500 font-bold text-sm">
+                            Manage your culinary operations efficiently.
+                        </p>
                     </div>
+
+                    {/* Error Messages */}
+                    {validationErrors.length > 0 && (
+                        <motion.div
+                            initial={{ opacity: 0, y: -10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            className="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl"
+                        >
+                            <div className="flex items-start gap-3">
+                                <AlertCircle size={18} className="text-red-500 mt-0.5 flex-shrink-0" />
+                                <div className="flex-1">
+                                    {validationErrors.map((err, idx) => (
+                                        <p key={idx} className="text-sm text-red-700 font-medium">
+                                            {err}
+                                        </p>
+                                    ))}
+                                </div>
+                            </div>
+                        </motion.div>
+                    )}
 
                     <form onSubmit={handleSubmit} noValidate className="space-y-5">
                         <div className="space-y-2">
@@ -179,6 +210,7 @@ const RestaurantAuthView = () => {
                                 </div>
                                 <input
                                     type="email"
+                                    required
                                     placeholder="partnership@bringbite.com"
                                     className={`w-full bg-white border-2 pl-12 pr-6 py-4 rounded-2xl focus:outline-none transition-all text-slate-900 font-bold placeholder:text-slate-300 placeholder:font-bold ${errors.email ? 'border-red-500 focus:border-red-500 shadow-sm' : 'border-slate-100 focus:border-primary/50 focus:shadow-2xl focus:shadow-primary/5'}`}
                                     value={email}
@@ -194,9 +226,7 @@ const RestaurantAuthView = () => {
                         <div className="space-y-2">
                             <div className="flex justify-between items-center ml-1">
                                 <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">Security Password</label>
-                                {mode === 'login' && (
-                                    <button type="button" className="text-[10px] font-semibold text-primary uppercase tracking-widest hover:underline">Forgot Access?</button>
-                                )}
+                                <button type="button" className="text-[10px] font-semibold text-primary uppercase tracking-widest hover:underline">Forgot Access?</button>
                             </div>
                             <div className="relative group">
                                 <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-colors">
@@ -204,6 +234,7 @@ const RestaurantAuthView = () => {
                                 </div>
                                 <input
                                     type={showPassword ? "text" : "password"}
+                                    required
                                     placeholder="••••••••"
                                     className={`w-full bg-white border-2 pl-12 pr-12 py-4 rounded-2xl focus:outline-none transition-all text-slate-900 font-bold placeholder:text-slate-300 ${errors.password ? 'border-red-500 focus:border-red-500 shadow-sm' : 'border-slate-100 focus:border-primary/50 focus:shadow-2xl focus:shadow-primary/5'}`}
                                     value={password}
@@ -226,16 +257,13 @@ const RestaurantAuthView = () => {
                         <button
                             type="submit"
                             disabled={isLoading}
-                            className={`w-full py-5 rounded-2xl font-semibold text-[11px] uppercase tracking-[0.2em] shadow-2xl transition-all relative overflow-hidden flex justify-center items-center gap-3 group mt-4 h-16 ${mode === 'login'
-                                ? 'bg-slate-900 text-white hover:bg-slate-800 shadow-slate-900/10'
-                                : 'bg-primary text-white hover:bg-primary/90 shadow-primary/20'
-                                }`}
+                            className="w-full py-5 rounded-2xl font-semibold text-[11px] uppercase tracking-[0.2em] shadow-2xl transition-all relative overflow-hidden flex justify-center items-center gap-3 group mt-4 h-16 bg-slate-900 text-white hover:bg-slate-800 shadow-slate-900/10 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             {isLoading ? (
                                 <div className="w-5 h-5 border-3 border-white/30 border-t-white rounded-full animate-spin"></div>
                             ) : (
                                 <>
-                                    {mode === 'login' ? 'Enter Dashboard' : 'Apply Now'}
+                                    Enter Dashboard
                                     <ArrowLeft size={16} className="rotate-180 group-hover:translate-x-1 transition-transform" />
                                 </>
                             )}
@@ -245,14 +273,13 @@ const RestaurantAuthView = () => {
                     <div className="mt-10 border-t border-slate-100 pt-8">
                         <div className="flex flex-col gap-4">
                             <p className="text-[13px] font-bold text-slate-400 text-center">
-                                {mode === 'login' ? "Not a partner yet?" : "Already have an account?"}
+                                Not a partner yet?
                             </p>
                             <Link
-                                to={mode === 'login' ? "/register" : "#"}
-                                onClick={() => mode === 'signup' && setMode('login')}
+                                to="/register"
                                 className="w-full py-4 border-2 border-slate-200 rounded-2xl font-semibold text-[10px] uppercase tracking-widest text-slate-600 hover:bg-slate-50 hover:border-slate-300 transition-all text-center"
                             >
-                                {mode === 'login' ? 'Learn More & Register' : 'Back to Login'}
+                                Learn More & Register
                             </Link>
                         </div>
                     </div>

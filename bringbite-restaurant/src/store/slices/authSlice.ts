@@ -1,58 +1,57 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
-
-interface RestaurantUser {
-  id: string;
-  name: string;
-  email: string;
-  phone: string;
-  restaurantName: string;
-  restaurantId: string;
-}
+import type { Restaurant } from '../../services/auth.service';
 
 interface AuthState {
-  user: RestaurantUser | null;
   isAuthenticated: boolean;
+  restaurant: Restaurant | null;
+  token: string | null;
   loading: boolean;
+  error: string | null;
 }
 
 const initialState: AuthState = {
-  user: (() => {
-    const savedUser = localStorage.getItem('bringbite_restaurant_user');
-    if (savedUser) {
-      return JSON.parse(savedUser);
-    }
-    return null;
+  isAuthenticated: !!localStorage.getItem('restaurant_token'),
+  restaurant: (() => {
+    const data = localStorage.getItem('restaurant_data');
+    return data ? JSON.parse(data) : null;
   })(),
-  isAuthenticated: !!localStorage.getItem('bringbite_restaurant_user'),
+  token: localStorage.getItem('restaurant_token'),
   loading: false,
+  error: null,
 };
 
 const authSlice = createSlice({
   name: 'auth',
   initialState,
   reducers: {
-    loginSuccess: (state, action: PayloadAction<RestaurantUser>) => {
-      state.user = action.payload;
+    loginStart: (state) => {
+      state.loading = true;
+      state.error = null;
+    },
+    loginSuccess: (state, action: PayloadAction<{ restaurant: Restaurant; token: string }>) => {
       state.isAuthenticated = true;
+      state.restaurant = action.payload.restaurant;
+      state.token = action.payload.token;
       state.loading = false;
-      localStorage.setItem('bringbite_restaurant_user', JSON.stringify(action.payload));
+      state.error = null;
+    },
+    loginFailure: (state, action: PayloadAction<string>) => {
+      state.isAuthenticated = false;
+      state.loading = false;
+      state.error = action.payload;
     },
     logout: (state) => {
-      state.user = null;
       state.isAuthenticated = false;
-      localStorage.removeItem('bringbite_restaurant_user');
+      state.restaurant = null;
+      state.token = null;
+      state.loading = false;
+      state.error = null;
     },
-    updateProfile: (state, action: PayloadAction<Partial<RestaurantUser>>) => {
-      if (state.user) {
-        state.user = { ...state.user, ...action.payload };
-        localStorage.setItem('bringbite_restaurant_user', JSON.stringify(state.user));
-      }
-    },
-    setLoading: (state, action: PayloadAction<boolean>) => {
-      state.loading = action.payload;
+    updateRestaurant: (state, action: PayloadAction<Restaurant>) => {
+      state.restaurant = action.payload;
     },
   },
 });
 
-export const { loginSuccess, logout, updateProfile, setLoading } = authSlice.actions;
+export const { loginStart, loginSuccess, loginFailure, logout, updateRestaurant } = authSlice.actions;
 export default authSlice.reducer;

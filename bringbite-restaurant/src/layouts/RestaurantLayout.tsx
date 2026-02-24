@@ -32,6 +32,11 @@ const RestaurantLayout = () => {
         }
     }, [isAuthenticated, navigate]);
 
+    // Safety check - if not authenticated, don't render
+    if (!isAuthenticated) {
+        return null;
+    }
+
     const handleLogout = () => {
         dispatch(logout());
         navigate('/auth');
