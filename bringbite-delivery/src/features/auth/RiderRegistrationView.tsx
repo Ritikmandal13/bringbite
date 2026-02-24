@@ -6,7 +6,7 @@ import {
     ChevronRight, CheckCircle2, Shield, Heart,
     Smartphone, CreditCard, Clock, MapPin,
     SmartphoneIcon, User, Star, ArrowRight,
-    TrendingUp, ShieldCheck, Coffee
+    TrendingUp, ShieldCheck, Coffee, Lock, Eye, EyeOff
 } from 'lucide-react';
 import Navbar from '../../shared/Navbar';
 import Footer from '../../components/Footer';
@@ -16,16 +16,69 @@ const RiderRegistrationView = () => {
     const [formData, setFormData] = useState({
         fullName: '',
         email: '',
-        phone: '',
+        phone: '+91 ',
         city: '',
-        vehicleType: 'Bike'
+        vehicleType: 'Bike',
+        password: '',
+        confirmPassword: ''
     });
 
-    const [isSubmitted, setIsSubmitted] = useState(false);
+    const [showPassword, setShowPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-    const handleSubmit = (e) => {
+    const [isSubmitted, setIsSubmitted] = useState(false);
+    const [errors, setErrors] = useState<Record<string, string>>({});
+
+    const validateForm = () => {
+        const newErrors: Record<string, string> = {};
+        if (!formData.fullName.trim()) {
+            newErrors.fullName = 'Full name is required';
+        } else if (formData.fullName.length < 3) {
+            newErrors.fullName = 'Name must be at least 3 characters long';
+        }
+
+        if (!formData.phone.replace(/^\+91\s*/, '').trim()) {
+            newErrors.phone = 'Phone number is required';
+        } else if (!/^\+91\s[0-9]{10}$/.test(formData.phone)) {
+            newErrors.phone = 'Please enter a valid 10-digit phone number';
+        }
+
+        if (!formData.city.trim()) {
+            newErrors.city = 'City is required';
+        } else if (formData.city.length < 2) {
+            newErrors.city = 'Please enter a valid city name';
+        }
+
+        if (!formData.password) {
+            newErrors.password = 'Password is required';
+        } else {
+            const missing = [];
+            if (formData.password.length < 8) missing.push('8+ chars');
+            if (!/[A-Z]/.test(formData.password)) missing.push('uppercase');
+            if (!/[a-z]/.test(formData.password)) missing.push('lowercase');
+            if (!/[0-9]/.test(formData.password)) missing.push('number');
+            if (!/[!@#$%^&*(),.?":{}|<>]/.test(formData.password)) missing.push('special char');
+
+            if (missing.length > 0) {
+                newErrors.password = `Must include: ${missing.join(', ')}`;
+            }
+        }
+
+        if (!formData.confirmPassword) {
+            newErrors.confirmPassword = 'Confirm Password is required';
+        } else if (formData.password !== formData.confirmPassword) {
+            newErrors.confirmPassword = 'Passwords do not match';
+        }
+
+        setErrors(newErrors);
+        return Object.keys(newErrors).length === 0;
+    };
+
+    const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        setIsSubmitted(true);
+        if (validateForm()) {
+            setIsSubmitted(true);
+        }
     };
 
     const benefits = [
@@ -153,19 +206,23 @@ const RiderRegistrationView = () => {
                                             </div>
                                         </div>
 
-                                        <form onSubmit={handleSubmit} className="grid gap-5">
+                                        <form onSubmit={handleSubmit} noValidate className="grid gap-5">
                                             <div className="space-y-1.5">
-                                                <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-500 ml-1">Full Identity Name</label>
+                                                <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-500 ml-1">Full Name</label>
                                                 <div className="relative group">
                                                     <User className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-colors" size={18} />
                                                     <input
-                                                        type="text" required
-                                                        className="w-full pl-12 pr-4 py-4 rounded-2xl bg-white/50 border-2 border-slate-100 focus:border-primary focus:bg-white focus:outline-none transition-all font-bold text-sm shadow-sm"
-                                                        placeholder="e.g. Michael Chen"
+                                                        type="text"
+                                                        className={`w-full pl-12 pr-4 py-4 rounded-2xl bg-white/50 border-2 focus:outline-none transition-all font-bold text-sm shadow-sm ${errors.fullName ? 'border-red-500 focus:border-red-500' : 'border-slate-100 focus:border-primary focus:bg-white'}`}
+                                                        placeholder="Name"
                                                         value={formData.fullName}
-                                                        onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
+                                                        onChange={(e) => {
+                                                            setFormData({ ...formData, fullName: e.target.value });
+                                                            if (errors.fullName) setErrors({ ...errors, fullName: '' });
+                                                        }}
                                                     />
                                                 </div>
+                                                {errors.fullName && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.fullName}</p>}
                                             </div>
 
                                             <div className="grid md:grid-cols-2 gap-4">
@@ -173,27 +230,88 @@ const RiderRegistrationView = () => {
                                                     <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-500 ml-1">Phone Line</label>
                                                     <div className="relative group">
                                                         <Smartphone className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-colors" size={18} />
+                                                        <span className="absolute left-11 top-1/2 -translate-y-1/2 text-slate-900 font-bold text-sm select-none pointer-events-none">+91</span>
                                                         <input
-                                                            type="tel" required
-                                                            className="w-full pl-12 pr-4 py-4 rounded-2xl bg-white/50 border-2 border-slate-100 focus:border-primary focus:bg-white focus:outline-none transition-all font-bold text-sm shadow-sm"
-                                                            placeholder="+91..."
-                                                            value={formData.phone}
-                                                            onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                                                            type="tel"
+                                                            className={`w-full pl-[74px] pr-4 py-4 rounded-2xl bg-white/50 border-2 focus:outline-none transition-all font-bold text-sm shadow-sm ${errors.phone ? 'border-red-500 focus:border-red-500' : 'border-slate-100 focus:border-primary focus:bg-white'}`}
+                                                            placeholder="Enter phone number"
+                                                            value={formData.phone.replace(/^\+91\s*/, '')}
+                                                            onChange={(e) => {
+                                                                const rawInput = e.target.value.replace(/^\+91\s*/, '');
+                                                                setFormData({ ...formData, phone: '+91 ' + rawInput });
+                                                                if (errors.phone) setErrors({ ...errors, phone: '' });
+                                                            }}
                                                         />
                                                     </div>
+                                                    {errors.phone && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.phone}</p>}
                                                 </div>
                                                 <div className="space-y-1.5">
                                                     <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-500 ml-1">Work City</label>
                                                     <div className="relative group">
                                                         <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-colors" size={18} />
                                                         <input
-                                                            type="text" required
-                                                            className="w-full pl-12 pr-4 py-4 rounded-2xl bg-white/50 border-2 border-slate-100 focus:border-primary focus:bg-white focus:outline-none transition-all font-bold text-sm shadow-sm"
+                                                            type="text"
+                                                            className={`w-full pl-12 pr-4 py-4 rounded-2xl bg-white/50 border-2 focus:outline-none transition-all font-bold text-sm shadow-sm ${errors.city ? 'border-red-500 focus:border-red-500' : 'border-slate-100 focus:border-primary focus:bg-white'}`}
                                                             placeholder="City Name"
                                                             value={formData.city}
-                                                            onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                                                            onChange={(e) => {
+                                                                setFormData({ ...formData, city: e.target.value });
+                                                                if (errors.city) setErrors({ ...errors, city: '' });
+                                                            }}
                                                         />
                                                     </div>
+                                                    {errors.city && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.city}</p>}
+                                                </div>
+                                            </div>
+
+                                            <div className="grid md:grid-cols-2 gap-4">
+                                                <div className="space-y-1.5">
+                                                    <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-500 ml-1">Create Password</label>
+                                                    <div className="relative group">
+                                                        <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-colors" size={18} />
+                                                        <input
+                                                            type={showPassword ? "text" : "password"}
+                                                            className={`w-full pl-12 pr-10 py-4 rounded-2xl bg-white/50 border-2 focus:outline-none transition-all font-bold text-sm shadow-sm ${errors.password ? 'border-red-500 focus:border-red-500' : 'border-slate-100 focus:border-primary focus:bg-white'}`}
+                                                            placeholder="••••••••"
+                                                            value={formData.password}
+                                                            onChange={(e) => {
+                                                                setFormData({ ...formData, password: e.target.value });
+                                                                if (errors.password) setErrors({ ...errors, password: '' });
+                                                            }}
+                                                        />
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setShowPassword(!showPassword)}
+                                                            className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-primary transition-colors cursor-pointer p-1"
+                                                        >
+                                                            {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                                                        </button>
+                                                    </div>
+                                                    {errors.password && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.password}</p>}
+                                                </div>
+                                                <div className="space-y-1.5">
+                                                    <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-500 ml-1">Confirm Password</label>
+                                                    <div className="relative group">
+                                                        <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-colors" size={18} />
+                                                        <input
+                                                            type={showConfirmPassword ? "text" : "password"}
+                                                            className={`w-full pl-12 pr-10 py-4 rounded-2xl bg-white/50 border-2 focus:outline-none transition-all font-bold text-sm shadow-sm ${errors.confirmPassword ? 'border-red-500 focus:border-red-500' : 'border-slate-100 focus:border-primary focus:bg-white'}`}
+                                                            placeholder="••••••••"
+                                                            value={formData.confirmPassword}
+                                                            onChange={(e) => {
+                                                                setFormData({ ...formData, confirmPassword: e.target.value });
+                                                                if (errors.confirmPassword) setErrors({ ...errors, confirmPassword: '' });
+                                                            }}
+                                                        />
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                                            className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-primary transition-colors cursor-pointer p-1"
+                                                        >
+                                                            {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                                                        </button>
+                                                    </div>
+                                                    {errors.confirmPassword && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.confirmPassword}</p>}
                                                 </div>
                                             </div>
 

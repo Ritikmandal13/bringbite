@@ -36,6 +36,7 @@ const authSlice = createSlice({
       state.error = null;
     },
     loginFailure: (state, action: PayloadAction<string>) => {
+      state.isAuthenticated = false;
       state.loading = false;
       state.error = action.payload;
     },

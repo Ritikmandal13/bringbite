@@ -143,53 +143,59 @@ const MenuView = () => {
                 <Navbar onChangeLocation={() => setShowDeliveryPopup(true)} />
             </div>
 
-            {/* Mobile Restaurant Hero */}
-            <div className="md:hidden pt-4">
-                <div className="bg-gradient-to-br from-[#028643] to-[#015c2d] px-4 py-5 relative overflow-hidden">
-                    {/* Background pattern */}
-                    <div className="absolute inset-0 opacity-10">
-                        <div className="absolute top-0 right-0 w-40 h-40 bg-white rounded-full -translate-y-1/2 translate-x-1/2" />
-                        <div className="absolute bottom-0 left-0 w-32 h-32 bg-white rounded-full translate-y-1/2 -translate-x-1/2" />
-                    </div>
+            {/* Mobile Restaurant Hero - Premium Immersive Design */}
+            <div className="md:hidden pt-[56px]">
+                <div className="relative h-[280px] w-full bg-[#03081F]">
+                    {/* Immersive Background */}
+                    <img
+                        src={restaurant.featuredMeal || restaurant.bannerImage}
+                        alt={restaurant.name}
+                        className="absolute inset-0 w-full h-full object-cover opacity-80"
+                    />
 
-                    <div className="relative">
-                        {/* Open badge */}
-                        <div className="inline-flex items-center gap-2 bg-white/20 backdrop-blur-sm rounded-full px-3 py-1.5 mb-3">
-                            <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
-                            <span className="text-white text-xs font-semibold">OPEN NOW</span>
+                    {/* Dark gradient overlays for text readability */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#03081F] via-[#03081F]/50 to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-r from-[#03081F]/60 to-transparent" />
+
+                    {/* Content Layer */}
+                    <div className="absolute bottom-0 left-0 right-0 p-5 flex items-end gap-4 z-10">
+                        {/* Elegant Logo Box */}
+                        <div className="w-[84px] h-[84px] bg-white rounded-2xl p-1.5 shadow-2xl shrink-0 border border-white/20 transform translate-y-2">
+                            <div className="w-full h-full bg-slate-50 rounded-xl overflow-hidden flex items-center justify-center">
+                                <img src={restaurant.logo} alt="Logo" className="w-full h-full object-contain" />
+                            </div>
                         </div>
 
-                        <div className="flex items-start justify-between gap-4">
-                            <div className="flex-1">
-                                <h1 className="text-2xl font-black text-white mb-2">{restaurant.name}</h1>
-                                <p className="text-white/70 text-sm mb-3">
-                                    {restaurant.cuisines?.join(' • ')}
-                                </p>
-
-                                {/* Info badges */}
-                                <div className="flex gap-2">
-                                    <div className="bg-white/20 backdrop-blur-sm rounded-xl px-3 py-2 flex items-center gap-2">
-                                        <ReceiptText size={14} className="text-white" />
-                                        <span className="text-white text-xs font-semibold">{restaurant.minOrder}</span>
-                                    </div>
-                                    <div className="bg-white/20 backdrop-blur-sm rounded-xl px-3 py-2 flex items-center gap-2">
-                                        <Bike size={14} className="text-white" />
-                                        <span className="text-white text-xs font-semibold">{restaurant.deliveryTime} mins</span>
-                                    </div>
+                        {/* Text Content */}
+                        <div className="flex-1 pb-1">
+                            <div className="flex items-center gap-2 mb-1.5">
+                                <h1 className="text-[26px] font-black text-white leading-none drop-shadow-md tracking-tight">{restaurant.name}</h1>
+                                <div className="bg-emerald-500/20 backdrop-blur-md border border-emerald-500/30 px-2 py-0.5 rounded flex items-center gap-1">
+                                    <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                                    <span className="text-white text-[9px] font-black uppercase tracking-widest hidden sm:inline-block">Open</span>
                                 </div>
                             </div>
 
-                            {/* Restaurant image */}
-                            <div className="w-24 h-24 rounded-2xl overflow-hidden border-4 border-white/20 shadow-xl">
-                                <img src={restaurant.featuredMeal} alt={restaurant.name} className="w-full h-full object-cover" />
-                            </div>
-                        </div>
+                            <p className="text-white/80 text-xs font-semibold mb-3 truncate pr-2">
+                                {restaurant.cuisines?.join(' • ')}
+                            </p>
 
-                        {/* Rating badge */}
-                        <div className="absolute -bottom-3 right-4 bg-white rounded-xl px-3 py-2 shadow-lg flex items-center gap-2">
-                            <Star size={14} className="fill-[#FF8A00] text-[#FF8A00]" />
-                            <span className="font-bold text-[#03081F]">{restaurant.rating}</span>
-                            <span className="text-gray-400 text-xs">({restaurant.reviews})</span>
+                            {/* Floating Information Badges */}
+                            <div className="flex items-center gap-2 flex-wrap">
+                                <div className="flex items-center gap-1.5 bg-white/10 backdrop-blur-md rounded-lg px-2.5 py-1.5 border border-white/10 shadow-sm">
+                                    <Star size={12} className="fill-[#FF8A00] text-[#FF8A00]" />
+                                    <span className="text-white text-xs font-bold leading-none mt-0.5">{restaurant.rating}</span>
+                                    <span className="text-white/60 text-[10px] uppercase font-bold tracking-wider leading-none mt-0.5">({restaurant.reviews})</span>
+                                </div>
+                                <div className="flex items-center gap-1.5 bg-white/10 backdrop-blur-md rounded-lg px-2.5 py-1.5 border border-white/10 shadow-sm">
+                                    <Bike size={12} className="text-white/90" />
+                                    <span className="text-white text-xs font-bold leading-none mt-0.5">{restaurant.deliveryTime}m</span>
+                                </div>
+                                <div className="flex items-center gap-1.5 bg-white/10 backdrop-blur-md rounded-lg px-2.5 py-1.5 border border-white/10 shadow-sm">
+                                    <ReceiptText size={12} className="text-white/90" />
+                                    <span className="text-white text-xs font-bold leading-none mt-0.5">{restaurant.minOrder}</span>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>

@@ -28,9 +28,13 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      localStorage.removeItem('restaurant_token');
-      localStorage.removeItem('restaurant_data');
-      window.location.href = '/login';
+      // Only redirect if not already on auth pages
+      const currentPath = window.location.pathname;
+      if (currentPath !== '/auth' && currentPath !== '/login' && currentPath !== '/register') {
+        localStorage.removeItem('restaurant_token');
+        localStorage.removeItem('restaurant_data');
+        window.location.href = '/auth';
+      }
     }
     return Promise.reject(error);
   }

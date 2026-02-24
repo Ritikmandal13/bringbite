@@ -2,7 +2,7 @@ import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { Address, Order, User } from '../../types';
 
 interface UserState {
-    user: User;
+    user: User | null;
     orders: Order[];
 }
 
@@ -31,21 +31,21 @@ const defaultOrders: Order[] = [
     }
 ];
 
-const loadUser = (): User => {
+const loadUser = (): User | null => {
     const savedUser = localStorage.getItem('bringbite_user');
     if (savedUser) {
         try {
             const parsed = JSON.parse(savedUser) as User;
             if (parsed.name === 'Arjun Malhotra') {
                 localStorage.removeItem('bringbite_user');
-                return defaultUser;
+                return null;
             }
             return parsed;
         } catch (e) {
             console.error('Error parsing saved user:', e);
         }
     }
-    return defaultUser;
+    return null;
 };
 
 const loadOrders = (): Order[] => {
@@ -77,8 +77,10 @@ const userSlice = createSlice({
             localStorage.setItem('bringbite_user', JSON.stringify(state.user));
         },
         addAddress: (state, action: PayloadAction<Omit<Address, 'id'>>) => {
-            state.user.addresses.push({ ...action.payload, id: Date.now() });
-            localStorage.setItem('bringbite_user', JSON.stringify(state.user));
+            if (state.user) {
+                state.user.addresses.push({ ...action.payload, id: Date.now() });
+                localStorage.setItem('bringbite_user', JSON.stringify(state.user));
+            }
         },
         placeOrder: (state, action: PayloadAction<Omit<Order, 'id' | 'date' | 'status'> & { assignedId: string }>) => {
             const { assignedId, ...orderDetails } = action.payload;
@@ -99,9 +101,9 @@ const userSlice = createSlice({
             }
         },
         logout: (state) => {
-            state.user = defaultUser;
+            state.user = null;
             state.orders = [];
-            localStorage.setItem('bringbite_user', JSON.stringify(defaultUser));
+            localStorage.removeItem('bringbite_user');
             localStorage.removeItem('bringbite_orders');
         }
     }

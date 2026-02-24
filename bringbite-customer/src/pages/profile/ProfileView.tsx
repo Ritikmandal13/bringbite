@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -21,6 +21,12 @@ const ProfileView = () => {
     const [activeTab, setActiveTab] = useState('Orders');
     const [isEditing, setIsEditing] = useState(false);
 
+    useEffect(() => {
+        if (!user) {
+            navigate('/auth');
+        }
+    }, [user, navigate]);
+
     if (!user) return null;
 
     const menuItems = [
@@ -37,15 +43,15 @@ const ProfileView = () => {
     };
 
     return (
-        <div className="min-h-screen bg-[#F8FAFC]">
+        <div className="min-h-screen bg-[#F8FAFC] overflow-x-hidden">
             <Navbar />
 
             <div className="max-w-[1200px] mx-auto px-4 pt-32 lg:pt-44 pb-20">
                 <div className="grid lg:grid-cols-12 gap-8">
 
                     {/* LEFT SIDEBAR - PROFILE OVERVIEW */}
-                    <div className="lg:col-span-4 space-y-6">
-                        <div className="bg-white rounded-3xl p-8 shadow-sm border border-slate-100 flex flex-col items-center">
+                    <div className="lg:col-span-4 space-y-6 w-full min-w-0">
+                        <div className="bg-white rounded-3xl p-5 sm:p-8 shadow-sm border border-slate-100 flex flex-col items-center w-full overflow-hidden">
                             <div className="relative group">
                                 <div className="w-28 h-28 bg-gradient-to-br from-[#03081F] to-[#1e293b] rounded-3xl flex items-center justify-center shadow-xl shadow-slate-200">
                                     <span className="text-4xl font-black text-white italic">
@@ -57,10 +63,10 @@ const ProfileView = () => {
                                 </button>
                             </div>
 
-                            <div className="mt-6 text-center">
-                                <h2 className="text-2xl font-black text-[#03081F] tracking-tight">{user.name}</h2>
-                                <p className="text-slate-400 font-bold text-sm mt-1">{user.email}</p>
-                                <div className="mt-4 inline-flex items-center gap-2 bg-[#FF8A00]/10 px-4 py-1.5 rounded-full text-[#FF8A00] font-black text-[10px] uppercase tracking-widest">
+                            <div className="mt-6 text-center w-full min-w-0 px-2">
+                                <h2 className="text-2xl font-black text-[#03081F] tracking-tight truncate">{user.name}</h2>
+                                <p className="text-slate-400 font-bold text-sm mt-1 truncate">{user.email}</p>
+                                <div className="mt-4 inline-flex items-center gap-2 bg-[#FF8A00]/10 px-4 py-1.5 rounded-full text-[#FF8A00] font-black text-[10px] uppercase tracking-widest whitespace-nowrap">
                                     <Star size={12} fill="currentColor" /> Premium Member
                                 </div>
                             </div>
@@ -102,7 +108,7 @@ const ProfileView = () => {
                         </div>
 
                         {/* MOBILE NAVIGATION - SCROLLABLE CHIPS */}
-                        <div className="lg:hidden flex overflow-x-auto gap-3 pb-4 scrollbar-hide pt-2">
+                        <div className="lg:hidden flex overflow-x-auto gap-3 pb-4 scrollbar-hide pt-2 w-full px-1">
                             {menuItems.map((item) => (
                                 <button
                                     key={item.id}
@@ -119,7 +125,7 @@ const ProfileView = () => {
                     </div>
 
                     {/* MAIN CONTENT AREA */}
-                    <div className="lg:col-span-8">
+                    <div className="lg:col-span-8 w-full min-w-0">
                         <AnimatePresence mode="wait">
                             <motion.div
                                 key={activeTab}
@@ -137,9 +143,9 @@ const ProfileView = () => {
                                                 return Icon ? <Icon size={24} /> : null;
                                             })()}
                                         </div>
-                                        <div>
-                                            <h1 className="text-3xl font-black text-[#03081F] tracking-tighter uppercase">{activeTab}</h1>
-                                            <p className="text-slate-400 text-xs font-bold uppercase tracking-widest">Manage your profile & activity</p>
+                                        <div className="min-w-0 flex-1">
+                                            <h1 className="text-2xl sm:text-3xl font-black text-[#03081F] tracking-tighter uppercase truncate">{activeTab}</h1>
+                                            <p className="text-slate-400 text-[10px] sm:text-xs font-bold uppercase tracking-widest truncate">Manage your profile & activity</p>
                                         </div>
                                     </div>
 
@@ -176,7 +182,7 @@ const ProfileView = () => {
                                                         </div>
                                                     </div>
 
-                                                    <div className="bg-slate-50/50 rounded-2xl p-4 flex flex-wrap gap-4 items-center justify-between border border-slate-50">
+                                                    <div className="bg-slate-50/50 rounded-2xl p-4 flex flex-col sm:flex-row gap-4 sm:items-center justify-between border border-slate-50">
                                                         <div className="flex items-center gap-2 text-xs font-bold text-slate-600">
                                                             <span>{order.items.length} items</span>
                                                             <span className="text-slate-200">|</span>

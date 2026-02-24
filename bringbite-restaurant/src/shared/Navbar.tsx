@@ -1,12 +1,13 @@
 import { Link, useLocation } from 'react-router-dom';
-import { LogIn } from 'lucide-react';
+import { LogIn, Menu } from 'lucide-react';
 
 interface NavbarProps {
     platform?: string;
     hideLoginButton?: boolean;
+    onMenuClick?: () => void;
 }
 
-const Navbar: React.FC<NavbarProps> = ({ platform = 'restaurant', hideLoginButton = false }) => {
+const Navbar: React.FC<NavbarProps> = ({ platform = 'restaurant', hideLoginButton = false, onMenuClick }) => {
     const location = useLocation();
     const isAuthPage = location.pathname === '/auth';
 
@@ -42,6 +43,14 @@ const Navbar: React.FC<NavbarProps> = ({ platform = 'restaurant', hideLoginButto
                                 <LogIn size={14} className="group-hover:translate-x-0.5 transition-transform" />
                                 <span>Rider Login</span>
                             </Link>
+                        )}
+                        {onMenuClick && (
+                            <button
+                                onClick={onMenuClick}
+                                className="lg:hidden p-2 text-slate-800 hover:text-primary transition-colors ml-2"
+                            >
+                                <Menu size={28} />
+                            </button>
                         )}
                     </div>
                 </div>

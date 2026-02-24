@@ -1,51 +1,51 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { ArrowLeft, Mail, Lock, Eye, EyeOff, BarChart3, TrendingUp, AlertCircle } from 'lucide-react';
-import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { loginStart, loginSuccess, loginFailure } from '../../store/slices/authSlice';
+import { useAppDispatch } from '../../store/hooks';
+import { loginSuccess, loginFailure } from '../../store/slices/authSlice';
 import authService from '../../services/auth.service';
 
 const RestaurantAuthView = () => {
     const navigate = useNavigate();
     const dispatch = useAppDispatch();
-    const { isAuthenticated, loading, error } = useAppSelector(state => state.auth);
-    const [showPassword, setShowPassword] = useState(false);
-    const [formData, setFormData] = useState({
-        email: '',
-        password: '',
-    });
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
     const [validationErrors, setValidationErrors] = useState<string[]>([]);
+    const [isLoading, setIsLoading] = useState(false);
+    const [showPassword, setShowPassword] = useState(false);
 
-    useEffect(() => {
-        if (isAuthenticated) {
-            navigate('/manage');
+    const validateForm = () => {
+        const newErrors: { email?: string; password?: string } = {};
+        if (!email.trim()) {
+            newErrors.email = 'Email is required';
+        } else if (!/^\S+@\S+\.\S+$/.test(email)) {
+            newErrors.email = 'Please enter a valid email address';
         }
-    }, [isAuthenticated, navigate]);
 
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        setFormData({
-            ...formData,
-            [e.target.name]: e.target.value,
-        });
-        setValidationErrors([]);
+        setErrors(newErrors);
+        return Object.keys(newErrors).length === 0;
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        console.log('🔐 Login Submit Started');
-        console.log('📋 Login Data:', { email: formData.email, password: '***' });
+        console.log('🔐 Login Form Submit Started');
+        console.log('📋 Form Data:', { email, password: '***' });
+
+        if (!validateForm()) {
+            return;
+        }
+
         setValidationErrors([]);
-        dispatch(loginStart());
+        setIsLoading(true);
 
         try {
-            const loginData = {
-                email: formData.email.trim().toLowerCase(),
-                password: formData.password,
-            };
-            console.log('📤 Login Request:', { email: loginData.email, password: '***' });
-
-            const response = await authService.login(loginData);
+            const response = await authService.login({
+                email: email.trim().toLowerCase(),
+                password: password,
+            });
+            
             console.log('✅ Login Response:', response);
             
             dispatch(loginSuccess({
@@ -58,19 +58,24 @@ const RestaurantAuthView = () => {
         } catch (err: any) {
             console.error('❌ Login Error:', err);
             console.error('❌ Error Response:', err.response?.data);
+            console.error('❌ Full Error Object:', JSON.stringify(err, null, 2));
             
             const errorMessage = err.response?.data?.message || 'Login failed. Please try again.';
-            const errors = err.response?.data?.errors || [];
+            const backendErrors = err.response?.data?.errors || [];
             
-            if (errors.length > 0) {
-                console.log('❌ Backend Validation Errors:', errors);
-                setValidationErrors(errors.map((e: any) => e.msg));
+            console.log('📋 Extracted Error Message:', errorMessage);
+            console.log('📋 Backend Errors Array:', backendErrors);
+            
+            if (backendErrors.length > 0) {
+                console.log('❌ Backend Validation Errors:', backendErrors);
+                setValidationErrors(backendErrors.map((e: any) => e.msg));
             } else {
                 console.log('❌ General Error:', errorMessage);
                 setValidationErrors([errorMessage]);
             }
             
             dispatch(loginFailure(errorMessage));
+            setIsLoading(false);
         }
     };
 
@@ -80,8 +85,7 @@ const RestaurantAuthView = () => {
             <div className="hidden lg:flex w-1/2 relative items-center justify-center overflow-hidden">
                 <div className="absolute inset-0 z-0">
                     <img
-                        src="https://images.unsplash.com/photo-1552566626-52f8b828add9?q=80&w=2070&auto=format&fit=crop"
-                        alt="Professional Restaurant"
+                        src="httfessional Restaurant"
                         className="w-full h-full object-cover scale-105"
                     />
                     {/* Dark gradient overlay for text readability */}
@@ -197,7 +201,7 @@ const RestaurantAuthView = () => {
                         </motion.div>
                     )}
 
-                    <form onSubmit={handleSubmit} className="space-y-5">
+                    <form onSubmit={handleSubmit} noValidate className="space-y-5">
                         <div className="space-y-2">
                             <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-400 ml-1">Email Address</label>
                             <div className="relative group">
@@ -206,14 +210,17 @@ const RestaurantAuthView = () => {
                                 </div>
                                 <input
                                     type="email"
-                                    name="email"
-                                    value={formData.email}
-                                    onChange={handleChange}
                                     required
                                     placeholder="partnership@bringbite.com"
-                                    className="w-full bg-white border-2 border-slate-100 pl-12 pr-6 py-4 rounded-2xl focus:outline-none focus:border-primary/50 focus:shadow-2xl focus:shadow-primary/5 transition-all text-slate-900 font-bold placeholder:text-slate-300 placeholder:font-bold"
+                                    className={`w-full bg-white border-2 pl-12 pr-6 py-4 rounded-2xl focus:outline-none transition-all text-slate-900 font-bold placeholder:text-slate-300 placeholder:font-bold ${errors.email ? 'border-red-500 focus:border-red-500 shadow-sm' : 'border-slate-100 focus:border-primary/50 focus:shadow-2xl focus:shadow-primary/5'}`}
+                                    value={email}
+                                    onChange={(e) => {
+                                        setEmail(e.target.value);
+                                        if (errors.email) setErrors({ ...errors, email: '' });
+                                    }}
                                 />
                             </div>
+                            {errors.email && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.email}</p>}
                         </div>
 
                         <div className="space-y-2">
@@ -227,12 +234,14 @@ const RestaurantAuthView = () => {
                                 </div>
                                 <input
                                     type={showPassword ? "text" : "password"}
-                                    name="password"
-                                    value={formData.password}
-                                    onChange={handleChange}
                                     required
                                     placeholder="••••••••"
-                                    className="w-full bg-white border-2 border-slate-100 pl-12 pr-12 py-4 rounded-2xl focus:outline-none focus:border-primary/50 focus:shadow-2xl focus:shadow-primary/5 transition-all text-slate-900 font-bold placeholder:text-slate-300"
+                                    className={`w-full bg-white border-2 pl-12 pr-12 py-4 rounded-2xl focus:outline-none transition-all text-slate-900 font-bold placeholder:text-slate-300 ${errors.password ? 'border-red-500 focus:border-red-500 shadow-sm' : 'border-slate-100 focus:border-primary/50 focus:shadow-2xl focus:shadow-primary/5'}`}
+                                    value={password}
+                                    onChange={(e) => {
+                                        setPassword(e.target.value);
+                                        if (errors.password) setErrors({ ...errors, password: '' });
+                                    }}
                                 />
                                 <button
                                     type="button"
@@ -242,14 +251,15 @@ const RestaurantAuthView = () => {
                                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                                 </button>
                             </div>
+                            {errors.password && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.password}</p>}
                         </div>
 
                         <button
                             type="submit"
-                            disabled={loading}
+                            disabled={isLoading}
                             className="w-full py-5 rounded-2xl font-semibold text-[11px] uppercase tracking-[0.2em] shadow-2xl transition-all relative overflow-hidden flex justify-center items-center gap-3 group mt-4 h-16 bg-slate-900 text-white hover:bg-slate-800 shadow-slate-900/10 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                            {loading ? (
+                            {isLoading ? (
                                 <div className="w-5 h-5 border-3 border-white/30 border-t-white rounded-full animate-spin"></div>
                             ) : (
                                 <>

@@ -28,53 +28,88 @@ const HeroSection = ({ onPostcodeSubmit }: HeroSectionProps) => {
     return (
         <section className="bg-white px-4 pb-2">
             {/* Mobile Hero */}
-            <div className="md:hidden">
-                <div className="rounded-[16px] bg-gradient-to-b from-gray-50 to-white border border-gray-200 overflow-hidden">
-                    {/* Mobile Content */}
-                    <div className="px-5 pt-6 pb-4 text-center">
-                        <p className="text-[#1E1E1E] text-xs font-medium mb-2">Order Restaurant food, takeaway and groceries.</p>
-                        <h1 className="text-[28px] font-black leading-[1.1] text-[#03081F] mb-4 tracking-tight">
-                            Feast Your Senses,<br />
-                            <span className="text-[#FF8A00]">Fast and Fresh</span>
-                        </h1>
+            <div className="block md:hidden pb-4">
+                <div className="rounded-[24px] bg-[#03081F] relative overflow-hidden shadow-xl">
+                    {/* Decorative Background */}
+                    <div className="absolute inset-0 opacity-[0.03] pointer-events-none"
+                        style={{ backgroundImage: 'radial-gradient(#FF8A00 0.5px, transparent 0.5px)', backgroundSize: '24px 24px' }}
+                    />
+                    <div className="absolute -top-24 -right-24 w-60 h-60 bg-[#FF8A00]/20 rounded-full blur-[60px]" />
+                    <div className="absolute top-1/2 -left-12 w-40 h-40 bg-emerald-500/15 rounded-full blur-[50px]" />
+
+                    {/* Mobile Content (Pushed down to prevent navbar overlap) */}
+                    <div className="px-6 pt-[100px] pb-4 relative z-10 text-center">
+                        <motion.div
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.5 }}
+                        >
+                            <span className="inline-block px-3 py-1 bg-white/10 backdrop-blur-md rounded-full text-white/80 text-[9px] font-black uppercase tracking-widest mb-5 border border-white/10 shadow-sm">
+                                Premium Food Delivery
+                            </span>
+                            <h1 className="text-[36px] sm:text-[42px] font-black leading-[1.05] text-white mb-4 tracking-[-0.02em]">
+                                Feast Your Senses,<br />
+                                <span className="text-[#FF8A00] pr-2">Fast</span><span className="text-white">and Fresh</span>
+                            </h1>
+                            <p className="text-white/60 text-[13px] font-semibold mb-8 max-w-[280px] mx-auto leading-relaxed">
+                                Curated restaurant meals, takeaway, and fresh groceries.
+                            </p>
+                        </motion.div>
 
                         {/* Mobile Postcode Input */}
-                        <form onSubmit={handleSubmit} className="flex items-center bg-white border border-gray-300 rounded-full p-1 shadow-sm mb-4">
+                        <motion.form
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.5, delay: 0.2 }}
+                            onSubmit={handleSubmit}
+                            className="flex items-center bg-white/10 backdrop-blur-xl border border-white/20 rounded-full p-1.5 shadow-2xl relative z-20 w-full max-w-[340px] mx-auto"
+                        >
                             <input
                                 type="text"
-                                placeholder="Enter your postcode"
-                                className="flex-1 px-4 py-2 bg-transparent outline-none text-[#1E1E1E] font-medium placeholder-gray-400 text-sm"
+                                placeholder="Enter your postcode..."
+                                className="flex-1 px-4 py-2.5 bg-transparent outline-none text-white font-bold placeholder-white/40 text-sm"
                                 value={postcode}
                                 onChange={(e) => setPostcode(e.target.value.toUpperCase())}
                             />
                             <button
                                 type="submit"
-                                className="bg-[#FF8A00] text-white px-5 py-2 rounded-full font-bold text-sm hover:bg-[#E67700] transition-all"
+                                className="bg-[#FF8A00] text-white px-6 py-3 rounded-full font-black text-xs uppercase tracking-widest hover:bg-[#E67700] transition-all shadow-[0_4px_14px_rgba(255,138,0,0.4)] active:scale-95"
                             >
                                 Search
                             </button>
-                        </form>
+                        </motion.form>
                     </div>
 
-                    {/* Mobile Food Collage Grid */}
-                    <div className="px-3 pb-4">
-                        <div className="grid grid-cols-3 gap-2">
-                            {foodImages.map((img, index) => (
-                                <motion.div
-                                    key={index}
-                                    initial={{ opacity: 0, scale: 0.9 }}
-                                    animate={{ opacity: 1, scale: 1 }}
-                                    transition={{ duration: 0.4, delay: index * 0.1 }}
-                                    className={`rounded-xl overflow-hidden shadow-md ${index === 2 || index === 5 ? 'row-span-1' : ''}`}
-                                >
-                                    <img
-                                        src={img.src}
-                                        alt={img.alt}
-                                        className="w-full h-24 object-cover"
-                                    />
-                                </motion.div>
-                            ))}
-                        </div>
+                    {/* Dynamic Mobile Food Graphic */}
+                    <div className="px-4 pb-6 pt-4 relative z-10 w-full overflow-hidden flex justify-center">
+                        <motion.div
+                            initial={{ y: 20, opacity: 0 }}
+                            animate={{ y: 0, opacity: 1 }}
+                            transition={{ delay: 0.3 }}
+                            className="relative"
+                        >
+                            <img
+                                src="/bringbite_hero2.png"
+                                alt="Delicious gourmet noodles"
+                                className="w-[280px] h-auto max-h-[250px] object-cover rounded-[28px] shadow-2xl border-2 border-white/5"
+                            />
+
+                            {/* Floating Badge */}
+                            <motion.div
+                                initial={{ scale: 0.8, opacity: 0 }}
+                                animate={{ scale: 1, opacity: 1 }}
+                                transition={{ delay: 0.6 }}
+                                className="absolute -right-2 top-8 bg-white/10 backdrop-blur-md rounded-full shadow-[0_10px_30px_rgba(0,0,0,0.3)] z-20 border border-white/10"
+                            >
+                                <div className="bg-emerald-500 text-white text-[10px] sm:text-xs font-black uppercase tracking-widest px-4 py-2 rounded-full whitespace-nowrap shadow-inner flex items-center gap-2">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+                                    30 Min Delivery
+                                </div>
+                            </motion.div>
+
+                            {/* Decorative blur blob behind image */}
+                            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[200px] h-[200px] bg-[#FF8A00]/20 rounded-full blur-[40px] -z-10" />
+                        </motion.div>
                     </div>
                 </div>
             </div>
