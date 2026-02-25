@@ -3,9 +3,9 @@ import { Package } from 'lucide-react';
 import MenuItemCard from './MenuItemCard';
 
 interface MenuItem {
-    id: number;
+    id: string;
     name: string;
-    category: string;
+    category?: { id: string; name: string };
     price: number;
     description: string;
     image: string;
@@ -16,9 +16,9 @@ interface MenuItem {
 
 interface MenuItemsGridProps {
     items: MenuItem[];
-    onToggleAvailability: (id: number) => void;
+    onToggleAvailability: (id: string) => void;
     onEdit: (item: MenuItem) => void;
-    onDelete: (id: number) => void;
+    onDelete: (id: string) => void;
 }
 
 const MenuItemsGrid = ({
