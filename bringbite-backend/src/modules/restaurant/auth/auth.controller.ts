@@ -8,7 +8,7 @@ import { AppError } from '../../../middlewares/error.middleware';
 export class AuthController {
   async register(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      console.log('📝 Register Request Body:', req.body);
+      console.log('Register Request Body:', req.body);
       
       const {
         email,
@@ -26,7 +26,7 @@ export class AuthController {
         panNumber,
       } = req.body;
 
-      console.log('🔍 Checking for existing restaurant...');
+      console.log(' Checking for existing restaurant...');
       // Check if restaurant already exists
       const existingRestaurant = await prisma.restaurant.findFirst({
         where: {
@@ -41,7 +41,7 @@ export class AuthController {
       });
 
       if (existingRestaurant) {
-        console.log('❌ Restaurant already exists:', {
+        console.log(' Restaurant already exists:', {
           email: existingRestaurant.email === email,
           phone: existingRestaurant.phone === phone,
           gstNumber: gstNumber && existingRestaurant.gstNumber === gstNumber,
@@ -64,11 +64,11 @@ export class AuthController {
         }
       }
 
-      console.log('🔐 Hashing password...');
+      console.log(' Hashing password...');
       // Hash password
       const hashedPassword = await bcrypt.hash(password, 12);
 
-      console.log('💾 Creating restaurant in database...');
+      console.log(' Creating restaurant in database...');
       // Create restaurant
       const restaurant = await prisma.restaurant.create({
         data: {
@@ -99,8 +99,8 @@ export class AuthController {
         },
       });
 
-      console.log('✅ Restaurant created:', restaurant.id);
-      console.log('🔑 Generating JWT token...');
+      console.log(' Restaurant created:', restaurant.id);
+      console.log(' Generating JWT token...');
 
       // Generate JWT token
       const token = jwt.sign(
@@ -114,7 +114,7 @@ export class AuthController {
         { expiresIn: config.jwtExpire }
       );
 
-      console.log('✅ Registration successful!');
+      console.log(' Registration successful!');
       res.status(201).json({
         status: 'success',
         message: 'Restaurant registered successfully',
@@ -124,47 +124,47 @@ export class AuthController {
         },
       });
     } catch (error) {
-      console.error('❌ Registration Error:', error);
+      console.error(' Registration Error:', error);
       next(error);
     }
   }
 
   async login(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      console.log('🔐 Login Request:', { email: req.body.email, password: '***' });
+      console.log(' Login Request:', { email: req.body.email, password: '***' });
       
       const { email, password } = req.body;
 
-      console.log('🔍 Finding restaurant by email...');
+      console.log(' Finding restaurant by email...');
       // Find restaurant
       const restaurant = await prisma.restaurant.findUnique({
         where: { email },
       });
 
       if (!restaurant) {
-        console.log('❌ Restaurant not found');
+        console.log(' Restaurant not found');
         throw new AppError('Invalid email or password', 401);
       }
 
-      console.log('✅ Restaurant found:', restaurant.id);
-      console.log('🔍 Checking account status...');
+      console.log(' Restaurant found:', restaurant.id);
+      console.log(' Checking account status...');
 
       // Check if restaurant is active
       if (!restaurant.isActive) {
-        console.log('❌ Account suspended');
+        console.log(' Account suspended');
         throw new AppError('Account is suspended. Please contact support', 403);
       }
 
-      console.log('🔐 Verifying password...');
+      console.log(' Verifying password...');
       // Verify password
       const isPasswordValid = await bcrypt.compare(password, restaurant.password);
 
       if (!isPasswordValid) {
-        console.log('❌ Invalid password');
+        console.log(' Invalid password');
         throw new AppError('Invalid email or password', 401);
       }
 
-      console.log('✅ Password verified');
+      console.log(' Password verified');
       console.log('🔑 Generating JWT token...');
 
       // Generate JWT token
