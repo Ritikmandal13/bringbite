@@ -1,0 +1,82 @@
+name : Ci pipeline 
+
+on:
+  pull_request:
+   branches: [main]
+  push:
+   branches: [main]
+
+
+jobs:
+
+   backend:
+     name: Backend
+     runs-on: ubuntu-latest
+
+     defaults:
+      run:
+       working-directory: backend
+
+     steps:
+      - name: Checkout
+        uses: actions/checkout@v3
+
+      - name: Setup Node
+        uses: actions/setup-node@v3
+        with:
+          node-version: 18
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Lint Check
+        run: npm run lint
+      
+      - name: Type Check
+        run: npx tsc --noEmit
+
+      - name: Build Check
+        run: npm run build
+
+      - name: Run Tests
+        run: npm test    
+
+      - name: Security Audit  
+        run: npm audit --audit-level=high
+
+  frontend:
+    name: Frontend 
+    runs-on: ubuntu-latest
+
+    strategy:
+     matrix:
+       app: [bringbite-admin, bringbite-customer, bringbite-delivery, bringbite-restaurant]
+
+    defaults:
+     run:
+      working-directory: ${{ matrix.app }}   
+
+    steps: 
+     - name: Checkout Code
+       uses: actions/checkout@v3
+
+     - name: Setup Node
+       uses: actions/setup-node@v3
+       with:
+         node-version: 18
+         cache: 'npm'
+
+     - name: Install Dependencies
+       run: npm ci
+
+     - name: Lint Check
+       run: npm run lint
+
+     - name: Type Check
+       run: npx tsc --noEmit
+
+     - name: Build Check
+       run: npm run build    
+
+        
