@@ -24,6 +24,8 @@ export class AuthController {
         gstNumber,
         fssaiNumber,
         panNumber,
+        latitude,
+        longitude,
       } = req.body;
 
       console.log(' Checking for existing restaurant...');
@@ -85,6 +87,8 @@ export class AuthController {
           gstNumber: gstNumber || null,
           fssaiNumber: fssaiNumber || null,
           panNumber: panNumber || null,
+          latitude: latitude || null,
+          longitude: longitude || null,
         },
         select: {
           id: true,

@@ -70,6 +70,24 @@ const RestaurantRegistrationView = () => {
             newErrors.address = 'Please provide a detailed address';
         }
 
+        if (!formData.city.trim()) {
+            newErrors.city = 'City is required';
+        } else if (formData.city.length < 2) {
+            newErrors.city = 'City name must be at least 2 characters';
+        }
+
+        if (!formData.state.trim()) {
+            newErrors.state = 'State is required';
+        } else if (formData.state.length < 2) {
+            newErrors.state = 'State name must be at least 2 characters';
+        }
+
+        if (!formData.pincode.trim()) {
+            newErrors.pincode = 'Pincode is required';
+        } else if (!/^\d{6}$/.test(formData.pincode)) {
+            newErrors.pincode = 'Pincode must be 6 digits';
+        }
+
         setErrors(newErrors);
         return Object.keys(newErrors).length === 0;
     };
@@ -93,9 +111,9 @@ const RestaurantRegistrationView = () => {
                 phone: formData.phone.replace(/^\+91\s*/, '').replace(/\D/g, ''),
                 type: formData.partnerType === 'restaurant' ? 'RESTAURANT' as const : 'TIFFIN' as const,
                 address: formData.address.trim(),
-                city: formData.city.trim() || 'Mumbai',
-                state: formData.state.trim() || 'Maharashtra',
-                pincode: formData.pincode.trim() || '400001',
+                city: formData.city.trim(),
+                state: formData.state.trim(),
+                pincode: formData.pincode.trim(),
             };
 
             console.log('📤 API Request Data:', apiData);
@@ -118,17 +136,17 @@ const RestaurantRegistrationView = () => {
                 navigate('/manage');
             }, 2000);
         } catch (err: any) {
-            console.error('❌ API Error:', err);
-            console.error('❌ Error Response:', err.response?.data);
+            console.error('API Error:', err);
+            console.error('Error Response:', err.response?.data);
             
             const errorMessage = err.response?.data?.message || 'Registration failed. Please try again.';
             const errors = err.response?.data?.errors || [];
             
             if (errors.length > 0) {
-                console.log('❌ Backend Validation Errors:', errors);
+                console.log('Backend Validation Errors:', errors);
                 setValidationErrors(errors.map((e: any) => e.msg));
             } else {
-                console.log('❌ General Error:', errorMessage);
+                console.log('General Error:', errorMessage);
                 setValidationErrors([errorMessage]);
             }
             setIsLoading(false);
@@ -393,7 +411,7 @@ const RestaurantRegistrationView = () => {
                                                 <input
                                                     type="text"
                                                     className={`w-full pl-12 pr-4 py-3.5 sm:py-4 rounded-2xl bg-white border-2 focus:outline-none transition-all font-bold text-sm text-slate-900 placeholder:text-slate-400 shadow-sm ${errors.address ? 'border-red-500 focus:border-red-500' : 'border-slate-100 focus:border-primary'}`}
-                                                    placeholder={formData.partnerType === 'restaurant' ? "Area, City" : "Your kitchen location"}
+                                                    placeholder={formData.partnerType === 'restaurant' ? "Area" : "Your kitchen location"}
                                                     value={formData.address}
                                                     onChange={(e) => {
                                                         setFormData({ ...formData, address: e.target.value });
@@ -404,7 +422,61 @@ const RestaurantRegistrationView = () => {
                                             {errors.address && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.address}</p>}
                                         </div>
 
-
+                                        <div className="grid md:grid-cols-3 gap-3 sm:gap-4">
+                                            <div className="space-y-1.5 group">
+                                                <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-900 ml-1 mb-1 block">City</label>
+                                                <div className="relative">
+                                                    <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-primary transition-colors" size={18} />
+                                                    <input
+                                                        type="text"
+                                                        className={`w-full pl-12 pr-4 py-3.5 sm:py-4 rounded-2xl bg-white border-2 focus:outline-none transition-all font-bold text-sm text-slate-900 placeholder:text-slate-400 shadow-sm ${errors.city ? 'border-red-500 focus:border-red-500' : 'border-slate-100 focus:border-primary'}`}
+                                                        placeholder="e.g. Mumbai"
+                                                        value={formData.city}
+                                                        onChange={(e) => {
+                                                            setFormData({ ...formData, city: e.target.value });
+                                                            if (errors.city) setErrors({ ...errors, city: '' });
+                                                        }}
+                                                    />
+                                                </div>
+                                                {errors.city && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.city}</p>}
+                                            </div>
+                                            <div className="space-y-1.5 group">
+                                                <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-900 ml-1 mb-1 block">State</label>
+                                                <div className="relative">
+                                                    <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-primary transition-colors" size={18} />
+                                                    <input
+                                                        type="text"
+                                                        className={`w-full pl-12 pr-4 py-3.5 sm:py-4 rounded-2xl bg-white border-2 focus:outline-none transition-all font-bold text-sm text-slate-900 placeholder:text-slate-400 shadow-sm ${errors.state ? 'border-red-500 focus:border-red-500' : 'border-slate-100 focus:border-primary'}`}
+                                                        placeholder="e.g. Maharashtra"
+                                                        value={formData.state}
+                                                        onChange={(e) => {
+                                                            setFormData({ ...formData, state: e.target.value });
+                                                            if (errors.state) setErrors({ ...errors, state: '' });
+                                                        }}
+                                                    />
+                                                </div>
+                                                {errors.state && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.state}</p>}
+                                            </div>
+                                            <div className="space-y-1.5 group">
+                                                <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-900 ml-1 mb-1 block">Pincode</label>
+                                                <div className="relative">
+                                                    <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-primary transition-colors" size={18} />
+                                                    <input
+                                                        type="text"
+                                                        maxLength={6}
+                                                        className={`w-full pl-12 pr-4 py-3.5 sm:py-4 rounded-2xl bg-white border-2 focus:outline-none transition-all font-bold text-sm text-slate-900 placeholder:text-slate-400 shadow-sm ${errors.pincode ? 'border-red-500 focus:border-red-500' : 'border-slate-100 focus:border-primary'}`}
+                                                        placeholder="e.g. 400001"
+                                                        value={formData.pincode}
+                                                        onChange={(e) => {
+                                                            const rawInput = e.target.value.replace(/\D/g, '').slice(0, 6);
+                                                            setFormData({ ...formData, pincode: rawInput });
+                                                            if (errors.pincode) setErrors({ ...errors, pincode: '' });
+                                                        }}
+                                                    />
+                                                </div>
+                                                {errors.pincode && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.pincode}</p>}
+                                            </div>
+                                        </div>
 
                                         <Button
                                             variant="primary"
