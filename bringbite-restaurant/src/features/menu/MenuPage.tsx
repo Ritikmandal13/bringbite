@@ -1,16 +1,30 @@
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
 import {
-    Plus, Search, Edit2, Trash2, Eye, EyeOff, Upload,
-    X, Save, Package, Tag, Image as ImageIcon,
-    Layers, GripVertical, TrendingUp, RefreshCw
+    Plus, Layers, X, GripVertical, Upload, Save, Package, Tag, 
+    TrendingUp, Eye, RefreshCw, Image as ImageIcon
 } from 'lucide-react';
 import Button from '../../shared/Button';
+import { useAppDispatch, useAppSelector } from '../../store/hooks';
+import {
+    fetchMenuItems,
+    fetchCategories,
+    createMenuItem,
+    updateMenuItem,
+    deleteMenuItem as deleteMenuItemAction,
+    toggleMenuItemAvailability,
+    createCategory,
+    uploadImage,
+} from '../../store/slices/menuSlice';
+import MenuStats from './components/MenuStats';
+import MenuFilters from './components/MenuFilters';
+import MenuItemsGrid from './components/MenuItemsGrid';
 
 interface MenuItem {
-    id: number;
+    id: string;
     name: string;
-    category: string;
+    category?: { id: string; name: string };
+    categoryId: string;
     price: number;
     description: string;
     image: string;
@@ -18,96 +32,54 @@ interface MenuItem {
     veg: boolean;
     popular: boolean;
     isTiffin?: boolean;
-    mealType?: 'Lunch' | 'Dinner' | 'Both';
-    planType?: 'Daily' | 'Weekly' | 'Monthly';
+    mealType?: 'LUNCH' | 'DINNER' | 'BOTH';
+    planType?: 'DAILY' | 'WEEKLY' | 'MONTHLY';
     customizations?: Array<{ name: string; price: number }>;
 }
 
 const MenuManagement = () => {
+    const dispatch = useAppDispatch();
+    const { items, categories, loading, error } = useAppSelector(state => state.menu);
+    
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('all');
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
-
-    // Mock menu data
-    const [menuItems, setMenuItems] = useState<MenuItem[]>([
-        {
-            id: 1,
-            name: 'Cheese Burger',
-            category: 'Burgers',
-            price: 180,
-            description: 'Juicy beef patty with melted cheese',
-            image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?q=80&w=800&auto=format&fit=crop',
-            available: true,
-            veg: false,
-            popular: true
-        },
-        {
-            id: 2,
-            name: 'Margherita Pizza',
-            category: 'Pizza',
-            price: 450,
-            description: 'Classic tomato and mozzarella',
-            image: 'https://images.unsplash.com/photo-1604382355076-af4b0eb60143?q=80&w=800&auto=format&fit=crop',
-            available: true,
-            veg: true,
-            popular: true
-        },
-        {
-            id: 3,
-            name: 'Paneer Tikka',
-            category: 'Starters',
-            price: 320,
-            description: 'Grilled cottage cheese with spices',
-            image: 'https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?q=80&w=800&auto=format&fit=crop',
-            available: true,
-            veg: true,
-            popular: false
-        },
-        {
-            id: 4,
-            name: 'Chicken Biryani',
-            category: 'Main Course',
-            price: 300,
-            description: 'Aromatic rice with tender chicken',
-            image: 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?q=80&w=800&auto=format&fit=crop',
-            available: false,
-            veg: false,
-            popular: true
-        },
-        {
-            id: 5,
-            name: 'Garlic Bread',
-            category: 'Sides',
-            price: 120,
-            description: 'Toasted bread with garlic butter',
-            image: 'https://images.unsplash.com/photo-1619535860434-cf9b902a0a14?q=80&w=800&auto=format&fit=crop',
-            available: true,
-            veg: true,
-            popular: false
-        }
-    ]);
-
-    const [categories] = useState(['Burgers', 'Pizza', 'Starters', 'Main Course', 'Tiffin Plans', 'Sides', 'Beverages', 'Desserts']);
     const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
+    const [isAddCategoryModalOpen, setIsAddCategoryModalOpen] = useState(false);
+    const [newCategoryName, setNewCategoryName] = useState('');
 
-    const filteredItems = menuItems.filter(item => {
-        const matchesCategory = selectedCategory === 'all' || item.category === selectedCategory;
+    // Fetch data on mount
+    useEffect(() => {
+        dispatch(fetchMenuItems());
+        dispatch(fetchCategories());
+    }, [dispatch]);
+
+    const filteredItems = items.filter(item => {
+        const matchesCategory = selectedCategory === 'all' || item.category?.name === selectedCategory;
         const matchesSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase());
         return matchesCategory && matchesSearch;
     });
 
-    const toggleAvailability = (id: number) => {
-        setMenuItems(items =>
-            items.map(item =>
-                item.id === id ? { ...item, available: !item.available } : item
-            )
-        );
+    const toggleAvailability = async (id: string) => {
+        await dispatch(toggleMenuItemAvailability(id));
     };
 
-    const deleteItem = (id: number) => {
+    const deleteItem = async (id: string) => {
         if (confirm('Are you sure you want to delete this item?')) {
-            setMenuItems(items => items.filter(item => item.id !== id));
+            await dispatch(deleteMenuItemAction(id));
+        }
+    };
+
+    const handleAddCategory = async () => {
+        if (newCategoryName.trim()) {
+            const result = await dispatch(createCategory({ name: newCategoryName.trim() }));
+            
+            if (result.meta.requestStatus === 'fulfilled') {
+                setNewCategoryName('');
+                setIsAddCategoryModalOpen(false);
+                dispatch(fetchCategories());
+            }
         }
     };
 
@@ -140,148 +112,58 @@ const MenuManagement = () => {
             </header>
 
             {/* Stats */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
-                {[
-                    { label: 'Total Items', value: menuItems.length, color: 'text-slate-900', bg: 'bg-white' },
-                    { label: 'Available', value: menuItems.filter(i => i.available).length, color: 'text-emerald-600', bg: 'bg-emerald-50/30' },
-                    { label: 'Out of Stock', value: menuItems.filter(i => !i.available).length, color: 'text-orange-600', bg: 'bg-orange-50/30' },
-                    { label: 'Popular', value: menuItems.filter(i => i.popular).length, color: 'text-primary', bg: 'bg-primary/5' }
-                ].map((stat, idx) => (
-                    <motion.div
-                        key={idx}
-                        initial={{ opacity: 0, scale: 0.95 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        transition={{ delay: idx * 0.1 }}
-                        className={`${stat.bg} rounded-2xl p-4 md:p-5 border border-slate-100 shadow-sm transition-all hover:shadow-md group`}
-                    >
-                        <p className="text-slate-500 text-[8px] font-semibold uppercase tracking-widest mb-2 opacity-70">{stat.label}</p>
-                        <p className={`text-2xl md:text-3xl font-semibold tracking-tight ${stat.color}`}>{stat.value}</p>
-                    </motion.div>
-                ))}
-            </div>
+            <MenuStats stats={[
+                { label: 'Total Items', value: items.length, color: 'text-slate-900', bg: 'bg-white' },
+                { label: 'Available', value: items.filter(i => i.available).length, color: 'text-emerald-600', bg: 'bg-emerald-50/30' },
+                { label: 'Out of Stock', value: items.filter(i => !i.available).length, color: 'text-orange-600', bg: 'bg-orange-50/30' },
+                { label: 'Categories', value: categories.length, color: 'text-primary', bg: 'bg-primary/5' }
+            ]} />
 
             {/* Filters */}
-            <div className="flex flex-col gap-6">
-                {/* Search */}
-                <div className="relative group">
-                    <Search className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-colors" size={20} />
-                    <input
-                        type="text"
-                        placeholder="Search menu items..."
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full pl-14 pr-6 py-5 bg-white border border-slate-100 rounded-[2rem] focus:outline-none focus:ring-4 focus:ring-primary/5 focus:border-primary font-semibold text-xs uppercase tracking-widest placeholder:text-slate-300 shadow-sm"
-                    />
-                </div>
+            <MenuFilters
+                searchQuery={searchQuery}
+                onSearchChange={setSearchQuery}
+                selectedCategory={selectedCategory}
+                onCategoryChange={setSelectedCategory}
+                categories={categories.map(c => c.name)}
+            />
 
-                {/* Category Filter */}
-                <div className="flex gap-3 overflow-x-auto pb-4 no-scrollbar -mx-4 px-4 mask-fade-right">
-                    {['all', ...categories].map((category) => (
-                        <button
-                            key={category}
-                            onClick={() => setSelectedCategory(category)}
-                            className={`px-8 py-3.5 rounded-2xl text-[9px] font-semibold uppercase tracking-[0.2em] whitespace-nowrap transition-all border ${selectedCategory === category
-                                ? 'bg-slate-900 text-white border-slate-900 shadow-xl shadow-slate-900/20'
-                                : 'bg-white text-slate-500 border-slate-100 hover:text-slate-900 hover:border-slate-300'
-                                }`}
-                        >
-                            {category}
-                        </button>
-                    ))}
+            {/* Loading State */}
+            {loading && (
+                <div className="text-center py-12">
+                    <div className="inline-block w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin"></div>
+                    <p className="mt-4 text-slate-500 text-sm font-semibold">Loading menu...</p>
                 </div>
-            </div>
+            )}
+
+            {/* Error State */}
+            {error && (
+                <div className="bg-red-50 border border-red-200 rounded-2xl p-6 text-center">
+                    <p className="text-red-600 font-semibold">{error}</p>
+                </div>
+            )}
 
             {/* Menu Items Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-10">
-                <AnimatePresence mode="popLayout">
-                    {filteredItems.map((item, idx) => (
-                        <motion.div
-                            key={item.id}
-                            layout
-                            initial={{ opacity: 0, scale: 0.95 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            exit={{ opacity: 0, scale: 0.95 }}
-                            transition={{ delay: idx * 0.05 }}
-                            whileHover={{ y: -8 }}
-                            className="bg-white rounded-[2.5rem] md:rounded-[3rem] border border-slate-100 overflow-hidden shadow-sm hover:shadow-2xl hover:shadow-slate-200/50 transition-all group"
-                        >
-                            {/* Image */}
-                            <div className="relative h-56 md:h-64 bg-slate-100 overflow-hidden">
-                                <img
-                                    src={item.image}
-                                    alt={item.name}
-                                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
-                                />
-                                <div className="absolute top-5 left-5 flex gap-2.5">
-                                    {item.popular && (
-                                        <span className="px-4 py-1.5 bg-primary text-white text-[9px] font-semibold uppercase tracking-[0.2em] rounded-xl shadow-lg shadow-primary/30">
-                                            Popular
-                                        </span>
-                                    )}
-                                    <span className={`px-4 py-1.5 text-[9px] font-semibold uppercase tracking-[0.2em] rounded-xl shadow-lg ${item.veg ? 'bg-emerald-500 text-white shadow-emerald-500/20' : 'bg-rose-500 text-white shadow-rose-500/20'
-                                        }`}>
-                                        {item.veg ? 'Veg' : 'Meat'}
-                                    </span>
-                                </div>
-                                {!item.available && (
-                                    <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-[2px] flex items-center justify-center p-6 text-center">
-                                        <span className="px-6 py-3 bg-white text-slate-900 font-semibold text-xs uppercase tracking-[0.2em] rounded-2xl shadow-2xl">
-                                            Temporarily <br /> Unavailable
-                                        </span>
-                                    </div>
-                                )}
-                            </div>
-
-                            {/* Content */}
-                            <div className="p-8 md:p-10">
-                                <div className="flex items-start justify-between gap-6 mb-4">
-                                    <div className="flex-1 min-w-0">
-                                        <h3 className="font-semibold text-slate-900 text-xl uppercase tracking-tighter truncate group-hover:text-primary transition-colors leading-tight">{item.name}</h3>
-                                        <p className="text-slate-400 text-[10px] font-semibold uppercase tracking-[0.3em] mt-1 opacity-60">{item.category}</p>
-                                    </div>
-                                    <p className="text-3xl font-semibold text-slate-900 tracking-tighter">₹{item.price}</p>
-                                </div>
-                                <p className="text-slate-500 text-xs font-medium leading-relaxed mb-8 line-clamp-2">{item.description}</p>
-
-                                {/* Actions */}
-                                <div className="flex gap-3">
-                                    <button
-                                        onClick={() => toggleAvailability(item.id)}
-                                        className={`flex-1 flex items-center justify-center gap-3 px-6 py-4 rounded-2xl text-[10px] font-semibold uppercase tracking-widest transition-all shadow-sm ${item.available
-                                            ? 'bg-emerald-50 text-emerald-600 hover:bg-emerald-500 hover:text-white ring-1 ring-inset ring-emerald-500/10'
-                                            : 'bg-rose-50 text-rose-600 hover:bg-rose-500 hover:text-white ring-1 ring-inset ring-rose-500/10'
-                                            }`}
-                                    >
-                                        {item.available ? <Eye size={16} /> : <EyeOff size={16} />}
-                                        {item.available ? 'In Stock' : 'Out of Stock'}
-                                    </button>
-                                    <button
-                                        onClick={() => setEditingItem(item)}
-                                        className="w-14 h-14 flex items-center justify-center bg-slate-50 text-slate-400 rounded-2xl hover:bg-slate-900 hover:text-white transition-all ring-1 ring-inset ring-slate-200/50"
-                                    >
-                                        <Edit2 size={18} />
-                                    </button>
-                                    <button
-                                        onClick={() => deleteItem(item.id)}
-                                        className="w-14 h-14 flex items-center justify-center bg-rose-50 text-rose-400 rounded-2xl hover:bg-rose-500 hover:text-white transition-all ring-1 ring-inset ring-rose-500/10"
-                                    >
-                                        <Trash2 size={18} />
-                                    </button>
-                                </div>
-                            </div>
-                        </motion.div>
-                    ))}
-                </AnimatePresence>
-            </div>
-
-            {filteredItems.length === 0 && (
-                <div className="bg-white rounded-[3rem] p-16 text-center border border-slate-100 shadow-sm">
-                    <div className="w-20 h-20 bg-slate-50 rounded-3xl flex items-center justify-center mx-auto mb-6">
-                        <Package className="text-slate-300" size={32} />
-                    </div>
-                    <h3 className="text-2xl font-semibold text-slate-900 uppercase tracking-tight mb-2">No items found</h3>
-                    <p className="text-slate-500 text-[10px] font-semibold uppercase tracking-widest max-w-xs mx-auto">Try adjusting your filters or add a new item to the menu.</p>
-                </div>
+            {!loading && !error && (
+                <MenuItemsGrid
+                    items={filteredItems.map(item => ({
+                        id: item.id,
+                        name: item.name,
+                        category: item.category,
+                        price: item.price,
+                        description: item.description,
+                        image: item.image,
+                        available: item.available,
+                        veg: item.veg,
+                        popular: item.popular
+                    }))}
+                    onToggleAvailability={toggleAvailability}
+                    onEdit={(item) => {
+                        const fullItem = filteredItems.find(i => i.id === item.id);
+                        if (fullItem) setEditingItem(fullItem);
+                    }}
+                    onDelete={deleteItem}
+                />
             )}
 
             {/* Add/Edit Modal */}
@@ -292,16 +174,18 @@ const MenuManagement = () => {
                     setEditingItem(null);
                 }}
                 item={editingItem}
-                onSave={(item) => {
+                onSave={async (item) => {
+                    console.log('🔍 Saving item:', item);
                     if (editingItem) {
-                        setMenuItems(items =>
-                            items.map(i => i.id === item.id ? item : i)
-                        );
+                        const result = await dispatch(updateMenuItem({ id: item.id, data: item as any }));
+                        console.log('✅ Update result:', result);
                     } else {
-                        setMenuItems(items => [...items, { ...item, id: Date.now() }]);
+                        const result = await dispatch(createMenuItem(item as any));
+                        console.log('✅ Create result:', result);
                     }
                     setIsAddModalOpen(false);
                     setEditingItem(null);
+                    dispatch(fetchMenuItems());
                 }}
                 categories={categories}
             />
@@ -320,19 +204,80 @@ const MenuManagement = () => {
                                 <X size={20} />
                             </button>
                         </div>
-                        <div className="p-8 space-y-4">
+                        <div className="p-8 space-y-4 max-h-[60vh] overflow-y-auto">
                             {categories.map((cat) => (
-                                <div key={cat} className="flex items-center gap-3 p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                                <div key={cat.id} className="flex items-center gap-3 p-4 bg-slate-50 rounded-2xl border border-slate-100">
                                     <GripVertical size={16} className="text-slate-300 cursor-move" />
-                                    <span className="flex-1 text-xs font-semibold uppercase tracking-widest">{cat}</span>
-                                    <button className="text-slate-400 hover:text-red-500 transition-colors">
-                                        <Trash2 size={16} />
-                                    </button>
+                                    <span className="flex-1 text-xs font-semibold uppercase tracking-widest">{cat.name}</span>
                                 </div>
                             ))}
-                            <Button variant="ghost" className="w-full h-12 rounded-xl text-[10px] uppercase font-semibold tracking-widest border-2 border-dashed border-slate-200 hover:border-primary hover:text-primary">
+                            <Button 
+                                variant="ghost" 
+                                className="w-full h-12 rounded-xl text-[10px] uppercase font-semibold tracking-widest border-2 border-dashed border-slate-200 hover:border-primary hover:text-primary"
+                                onClick={() => setIsAddCategoryModalOpen(true)}
+                            >
                                 <Plus size={16} className="mr-2" /> Add New Category
                             </Button>
+                        </div>
+                    </motion.div>
+                </div>
+            )}
+
+            {/* Add Category Modal */}
+            {isAddCategoryModalOpen && (
+                <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md z-[110] flex items-center justify-center p-4">
+                    <motion.div
+                        initial={{ opacity: 0, scale: 0.9 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        className="bg-white rounded-[2.5rem] max-w-md w-full shadow-2xl overflow-hidden"
+                    >
+                        <div className="p-8 border-b border-slate-50 flex items-center justify-between">
+                            <h2 className="text-xl font-bold uppercase tracking-tight">Add Category</h2>
+                            <button onClick={() => {
+                                setIsAddCategoryModalOpen(false);
+                                setNewCategoryName('');
+                            }} className="p-2 hover:bg-slate-50 rounded-xl">
+                                <X size={20} />
+                            </button>
+                        </div>
+                        <div className="p-8 space-y-6">
+                            <div className="space-y-2">
+                                <label className="block text-[10px] font-semibold text-slate-400 uppercase tracking-widest ml-1">
+                                    Category Name *
+                                </label>
+                                <input
+                                    type="text"
+                                    value={newCategoryName}
+                                    onChange={(e) => setNewCategoryName(e.target.value)}
+                                    placeholder="e.g., Desserts, Beverages"
+                                    className="w-full px-6 py-4 bg-slate-50 border border-slate-100 rounded-2xl focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary font-semibold text-sm placeholder:text-slate-300 transition-all"
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Enter') {
+                                            handleAddCategory();
+                                        }
+                                    }}
+                                />
+                            </div>
+                            <div className="flex gap-3">
+                                <Button
+                                    variant="secondary"
+                                    className="flex-1 h-12 rounded-xl"
+                                    onClick={() => {
+                                        setIsAddCategoryModalOpen(false);
+                                        setNewCategoryName('');
+                                    }}
+                                >
+                                    Cancel
+                                </Button>
+                                <Button
+                                    variant="primary"
+                                    className="flex-1 h-12 rounded-xl"
+                                    onClick={handleAddCategory}
+                                    disabled={!newCategoryName.trim()}
+                                >
+                                    Add Category
+                                </Button>
+                            </div>
                         </div>
                     </motion.div>
                 </div>
@@ -347,13 +292,15 @@ interface AddEditModalProps {
     onClose: () => void;
     item: MenuItem | null;
     onSave: (item: MenuItem) => void;
-    categories: string[];
+    categories: Array<{ id: string; name: string }>;
 }
 
 const AddEditModal: React.FC<AddEditModalProps> = ({ isOpen, onClose, item, onSave, categories }) => {
-    const [formData, setFormData] = useState<Partial<MenuItem>>(item || {
+    const dispatch = useAppDispatch();
+    const [uploading, setUploading] = useState(false);
+    const [formData, setFormData] = useState<any>(item || {
         name: '',
-        category: 'Burgers',
+        categoryId: '',
         price: 0,
         description: '',
         image: '',
@@ -361,32 +308,58 @@ const AddEditModal: React.FC<AddEditModalProps> = ({ isOpen, onClose, item, onSa
         veg: true,
         popular: false,
         isTiffin: false,
-        mealType: 'Lunch',
-        planType: 'Daily',
+        mealType: 'LUNCH',
+        planType: 'DAILY',
         customizations: []
     });
 
     React.useEffect(() => {
-        if (item) setFormData({ ...item, customizations: item.customizations || [] });
-        else setFormData({
-            name: '',
-            category: 'Burgers',
-            price: 0,
-            description: '',
-            image: '',
-            available: true,
-            veg: true,
-            popular: false,
-            isTiffin: false,
-            mealType: 'Lunch',
-            planType: 'Daily',
-            customizations: []
-        });
-    }, [item, isOpen]);
+        if (item) {
+            setFormData({ 
+                ...item, 
+                categoryId: item.categoryId || item.category?.id || '',
+                customizations: item.customizations || [] 
+            });
+        } else {
+            setFormData({
+                name: '',
+                categoryId: '',
+                price: 0,
+                description: '',
+                image: '',
+                available: true,
+                veg: true,
+                popular: false,
+                isTiffin: false,
+                mealType: 'LUNCH',
+                planType: 'DAILY',
+                customizations: []
+            });
+        }
+    }, [item, isOpen, categories]);
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         onSave(formData as MenuItem);
+    };
+
+    const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        setUploading(true);
+        try {
+            const result = await dispatch(uploadImage(file) as any);
+            if (result.payload?.url) {
+                const imageUrl = `http://localhost:5000${result.payload.url}`;
+                setFormData({ ...formData, image: imageUrl });
+            }
+        } catch (error) {
+            console.error('Image upload failed:', error);
+            alert('Failed to upload image');
+        } finally {
+            setUploading(false);
+        }
     };
 
     if (!isOpen) return null;
@@ -433,12 +406,14 @@ const AddEditModal: React.FC<AddEditModalProps> = ({ isOpen, onClose, item, onSa
                         <div className="space-y-2">
                             <label className="block text-[10px] font-semibold text-slate-400 uppercase tracking-widest ml-1">Category *</label>
                             <select
-                                value={formData.category}
-                                onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                                required
+                                value={formData.categoryId}
+                                onChange={(e) => setFormData({ ...formData, categoryId: e.target.value })}
                                 className="w-full px-6 py-4 bg-slate-50 border border-slate-100 rounded-2xl focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary font-semibold text-sm appearance-none transition-all"
                             >
-                                {categories.map((cat: string) => (
-                                    <option key={cat} value={cat}>{cat}</option>
+                                <option value="">Select Category</option>
+                                {categories.map((cat) => (
+                                    <option key={cat.id} value={cat.id}>{cat.name}</option>
                                 ))}
                             </select>
                         </div>
@@ -470,14 +445,27 @@ const AddEditModal: React.FC<AddEditModalProps> = ({ isOpen, onClose, item, onSa
                         />
                     </div>
 
-                    {/* Image Upload Mock */}
+                    {/* Image Upload */}
                     <div className="space-y-4">
                         <label className="block text-[10px] font-semibold text-slate-400 uppercase tracking-widest ml-1">Item Image</label>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                            <div className="relative group/img h-32 bg-slate-50 border-2 border-dashed border-slate-200 rounded-3xl flex flex-col items-center justify-center gap-2 hover:border-primary hover:bg-primary/5 transition-all cursor-pointer overflow-hidden">
-                                {formData.image ? (
+                            <label htmlFor="image-upload" className="relative group/img h-32 bg-slate-50 border-2 border-dashed border-slate-200 rounded-3xl flex flex-col items-center justify-center gap-2 hover:border-primary hover:bg-primary/5 transition-all cursor-pointer overflow-hidden">
+                                <input
+                                    id="image-upload"
+                                    type="file"
+                                    accept="image/*"
+                                    onChange={handleImageUpload}
+                                    className="hidden"
+                                    disabled={uploading}
+                                />
+                                {uploading ? (
+                                    <div className="flex flex-col items-center gap-2">
+                                        <div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin"></div>
+                                        <span className="text-[9px] font-semibold uppercase tracking-widest text-slate-400">Uploading...</span>
+                                    </div>
+                                ) : formData.image ? (
                                     <>
-                                        <img src={formData.image} className="absolute inset-0 w-full h-full object-cover group-hover/img:scale-110 transition-transform opacity-40" />
+                                        <img src={formData.image} className="absolute inset-0 w-full h-full object-cover group-hover/img:scale-110 transition-transform opacity-40" alt="Preview" />
                                         <div className="absolute inset-0 bg-primary/20 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-[2px]">
                                             <div className="flex flex-col items-center gap-1.5">
                                                 <RefreshCw size={20} className="text-white drop-shadow-md" />
@@ -493,9 +481,9 @@ const AddEditModal: React.FC<AddEditModalProps> = ({ isOpen, onClose, item, onSa
                                         <span className="text-[9px] font-semibold uppercase tracking-widest text-slate-400 group-hover/img:text-primary">Click to Upload</span>
                                     </>
                                 )}
-                            </div>
+                            </label>
                             <div className="space-y-2">
-                                <label className="block text-[9px] font-bold text-slate-400 uppercase tracking-widest">Image URL</label>
+                                <label className="block text-[9px] font-bold text-slate-400 uppercase tracking-widest">Or paste Image URL</label>
                                 <div className="relative">
                                     <ImageIcon className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300" size={16} />
                                     <input
@@ -609,9 +597,9 @@ const AddEditModal: React.FC<AddEditModalProps> = ({ isOpen, onClose, item, onSa
                                     onChange={(e) => setFormData({ ...formData, mealType: e.target.value as any })}
                                     className="w-full px-6 py-4 bg-white border border-primary/20 rounded-2xl focus:outline-none focus:ring-4 focus:ring-primary/10 font-bold text-sm appearance-none transition-all"
                                 >
-                                    <option value="Lunch">Lunch Only</option>
-                                    <option value="Dinner">Dinner Only</option>
-                                    <option value="Both">Lunch & Dinner</option>
+                                    <option value="LUNCH">Lunch Only</option>
+                                    <option value="DINNER">Dinner Only</option>
+                                    <option value="BOTH">Lunch & Dinner</option>
                                 </select>
                             </div>
                             <div className="space-y-2">
@@ -621,9 +609,9 @@ const AddEditModal: React.FC<AddEditModalProps> = ({ isOpen, onClose, item, onSa
                                     onChange={(e) => setFormData({ ...formData, planType: e.target.value as any })}
                                     className="w-full px-6 py-4 bg-white border border-primary/20 rounded-2xl focus:outline-none focus:ring-4 focus:ring-primary/10 font-bold text-sm appearance-none transition-all"
                                 >
-                                    <option value="Daily">Daily Plan</option>
-                                    <option value="Weekly">Weekly Subscription</option>
-                                    <option value="Monthly">Monthly Subscription</option>
+                                    <option value="DAILY">Daily Plan</option>
+                                    <option value="WEEKLY">Weekly Subscription</option>
+                                    <option value="MONTHLY">Monthly Subscription</option>
                                 </select>
                             </div>
                         </motion.div>

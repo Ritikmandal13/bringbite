@@ -1,2 +1,2 @@
-export { MenuController } from './menu.controller';
-export { default as menuRoutes } from './menu.routes';
+export { MenuController } from './controllers/menu.controller';
+export { default as menuRoutes } from './routes/menu.routes';

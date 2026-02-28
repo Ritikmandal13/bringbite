@@ -2,9 +2,9 @@ import { motion } from 'framer-motion';
 import { Edit2, Trash2, Eye, EyeOff } from 'lucide-react';
 
 interface MenuItem {
-    id: number;
+    id: string;
     name: string;
-    category: string;
+    category?: { id: string; name: string };
     price: number;
     description: string;
     image: string;
@@ -16,9 +16,9 @@ interface MenuItem {
 interface MenuItemCardProps {
     item: MenuItem;
     index: number;
-    onToggleAvailability: (id: number) => void;
+    onToggleAvailability: (id: string) => void;
     onEdit: (item: MenuItem) => void;
-    onDelete: (id: number) => void;
+    onDelete: (id: string) => void;
 }
 
 const MenuItemCard = ({
@@ -76,7 +76,7 @@ const MenuItemCard = ({
                             {item.name}
                         </h3>
                         <p className="text-slate-400 text-[10px] font-semibold uppercase tracking-[0.3em] mt-1 opacity-60">
-                            {item.category}
+                            {item.category?.name || 'Uncategorized'}
                         </p>
                     </div>
                     <p className="text-3xl font-semibold text-slate-900 tracking-tighter">
