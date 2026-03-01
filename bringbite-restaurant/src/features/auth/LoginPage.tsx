@@ -45,27 +45,27 @@ const RestaurantAuthView = () => {
                 email: email.trim().toLowerCase(),
                 password: password,
             });
-            
+
             console.log('✅ Login Response:', response);
-            
+
             dispatch(loginSuccess({
                 restaurant: response.data.restaurant,
                 token: response.data.token,
             }));
-            
+
             console.log('✅ Login Successful, redirecting to dashboard...');
             navigate('/manage');
         } catch (err: any) {
             console.error('❌ Login Error:', err);
             console.error('❌ Error Response:', err.response?.data);
             console.error('❌ Full Error Object:', JSON.stringify(err, null, 2));
-            
+
             const errorMessage = err.response?.data?.message || 'Login failed. Please try again.';
             const backendErrors = err.response?.data?.errors || [];
-            
+
             console.log('📋 Extracted Error Message:', errorMessage);
             console.log('📋 Backend Errors Array:', backendErrors);
-            
+
             if (backendErrors.length > 0) {
                 console.log('❌ Backend Validation Errors:', backendErrors);
                 setValidationErrors(backendErrors.map((e: any) => e.msg));
@@ -73,7 +73,7 @@ const RestaurantAuthView = () => {
                 console.log('❌ General Error:', errorMessage);
                 setValidationErrors([errorMessage]);
             }
-            
+
             dispatch(loginFailure(errorMessage));
             setIsLoading(false);
         }
@@ -85,7 +85,8 @@ const RestaurantAuthView = () => {
             <div className="hidden lg:flex w-1/2 relative items-center justify-center overflow-hidden">
                 <div className="absolute inset-0 z-0">
                     <img
-                        src="httfessional Restaurant"
+                        src="/auth_food_bg_1768127050877.png"
+                        alt="Professional Restaurant"
                         className="w-full h-full object-cover scale-105"
                     />
                     {/* Dark gradient overlay for text readability */}
@@ -144,12 +145,12 @@ const RestaurantAuthView = () => {
             </div>
 
             {/* Right: Auth Form Side */}
-            <div className="flex-1 flex flex-col justify-center px-6 sm:px-12 md:px-16 lg:px-20 bg-[#FDFCFB] relative min-h-screen overflow-y-auto py-12 lg:py-0">
+            <div className="flex-1 flex flex-col justify-center px-6 sm:px-12 md:px-16 lg:px-20 bg-[#FDFCFB] relative overflow-y-auto max-h-screen py-8 lg:py-0">
                 {/* Decorative Elements for Mobile */}
                 <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-full blur-3xl -mr-32 -mt-32 lg:hidden" />
                 <div className="absolute bottom-0 left-0 w-64 h-64 bg-primary/5 rounded-full blur-3xl -ml-32 -mb-32 lg:hidden" />
 
-                <div className="max-w-[400px] w-full mx-auto relative z-10 flex flex-col h-full lg:h-auto py-10 lg:py-0">
+                <div className="max-w-[400px] w-full mx-auto relative z-10 flex flex-col my-auto">
                     {/* Mobile Header - Logo (Visible only on LG hide) */}
                     <div className="flex flex-col items-center mb-12 lg:hidden">
                         <div className="flex items-center gap-2 mb-4">

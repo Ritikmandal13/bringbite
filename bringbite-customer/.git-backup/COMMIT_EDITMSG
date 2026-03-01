@@ -1,0 +1,47 @@
+
+# Please enter the commit message for your changes. Lines starting
+# with '#' will be ignored, and an empty message aborts the commit.
+#
+# On branch main
+# Changes to be committed:
+#	deleted:    errors.txt
+#	modified:   index.html
+#	modified:   package-lock.json
+#	new file:   public/animated-tiffin.png
+#	deleted:    public/images/rider_hero_bg.png
+#	deleted:    public/images/testimonial_anita.png
+#	deleted:    public/images/testimonial_rajesh.png
+#	new file:   public/tiffin-bg-final.png
+#	new file:   public/tiffins/bong_belly.jpg
+#	new file:   public/tiffins/fitbite_keto.jpg
+#	new file:   public/tiffins/gujarati_thali.jpg
+#	new file:   public/tiffins/maa_ki_rasoi.jpg
+#	new file:   public/tiffins/maa_ki_rasoi.png
+#	new file:   public/tiffins/punjabi_tadka.jpg
+#	new file:   public/tiffins/south_flavors.jpg
+#	new file:   public/tiffins/south_flavors.png
+#	deleted:    public/vite.svg
+#	modified:   src/App.tsx
+#	modified:   src/components/layout/component/Navbar.tsx
+#	modified:   src/components/ui/component/Button.tsx
+#	deleted:    src/context/CartContext.tsx
+#	deleted:    src/context/UserContext.tsx
+#	modified:   src/data/mockData.ts
+#	modified:   src/index.css
+#	modified:   src/main.tsx
+#	deleted:    src/modals/MealDealModal.tsx
+#	modified:   src/pages/auth/AuthView.tsx
+#	modified:   src/pages/home/FoodPlatform.tsx
+#	modified:   src/pages/home/component/HeroSection.tsx
+#	modified:   src/pages/home/component/PopularRestaurants.tsx
+#	new file:   src/pages/home/component/TiffinPromoSection.tsx
+#	modified:   src/pages/order/OrderTrackingView.tsx
+#	modified:   src/pages/order/component/CartMenu.tsx
+#	modified:   src/pages/profile/ProfileView.tsx
+#	modified:   src/pages/restaurant/MenuView.tsx
+#	modified:   src/pages/restaurant/RestaurantListingView.tsx
+#	new file:   src/pages/tiffin/TiffinDetailView.tsx
+#	new file:   src/pages/tiffin/TiffinsView.tsx
+#	modified:   src/store/slices/userSlice.ts
+#	deleted:    ts_errors.txt
+#
