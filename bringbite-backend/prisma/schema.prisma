@@ -54,6 +54,8 @@ model Restaurant {
   
   // Relations
   menuItems       MenuItem[]
+  categories      Category[]
+  orders          Order[]
   
   @@index([email])
   @@index([phone])
@@ -64,20 +66,23 @@ model Restaurant {
 
 // Category Model
 model Category {
-  id          String     @id @default(uuid())
-  name        String     // "Burgers", "Pizza", "Starters"
-  slug        String     @unique
-  description String?
-  image       String?
-  sortOrder   Int        @default(0)
-  isActive    Boolean    @default(true)
+  id            String     @id @default(uuid())
+  restaurantId  String
+  name          String
+  slug          String
+  description   String?
+  image         String?
+  sortOrder     Int        @default(0)
+  isActive      Boolean    @default(true)
   
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
   
   // Relations
-  menuItems   MenuItem[]
+  restaurant    Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  menuItems     MenuItem[]
   
+  @@unique([restaurantId, slug])
   @@index([slug])
   @@index([isActive])
   @@map("categories")
@@ -153,4 +158,52 @@ enum PlanType {
   DAILY
   WEEKLY
   MONTHLY
+}
+
+
+model Order {
+  id              String   @id @default(uuid())
+  orderNumber     String   @unique
+  restaurantId    String
+  customerId      String?
+  customerName    String
+  customerPhone   String
+  customerAddress String
+  status          OrderStatus @default(PENDING)
+  total           Float
+  paymentMethod   String
+  paymentStatus   PaymentStatus @default(PENDING)
+  orderTime       DateTime @default(now())
+  items           OrderItem[]
+  restaurant      Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id       String @id @default(uuid())
+  orderId  String
+  name     String
+  qty      Int
+  price    Float
+  order    Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("order_items")
+}
+
+enum OrderStatus {
+  PENDING
+  PREPARING
+  READY
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
 }
