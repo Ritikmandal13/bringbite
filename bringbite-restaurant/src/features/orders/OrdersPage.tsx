@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     CheckCircle2, Search,
     Download, RefreshCw, Phone, Package, FileText, Timer
 } from 'lucide-react';
 import Button from '../../shared/Button';
+import api from '../../services/api';
 
 interface Order {
     id: string;
@@ -83,12 +84,83 @@ const orders = [
 const OrderManagement = () => {
     const [selectedStatus, setSelectedStatus] = useState('all');
     const [searchQuery, setSearchQuery] = useState('');
-    const [orderList, setOrderList] = useState<Order[]>(orders);
+    const [orderList, setOrderList] = useState<Order[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
 
-    const handleStatusChange = (orderId: string, newStatus: string) => {
-        setOrderList(prev => prev.map(order =>
-            order.id === orderId ? { ...order, status: newStatus } : order
-        ));
+    // Fetch orders from backend
+    useEffect(() => {
+        fetchOrders();
+    }, []);
+
+    const fetchOrders = async () => {
+        try {
+            setLoading(true);
+            console.log('Fetching orders...');
+            const response = await api.get('/restaurant/orders');
+            console.log('API Response:', response.data);
+            
+            if (!response.data.data || response.data.data.length === 0) {
+                console.log('No orders found in database');
+                setOrderList([]);
+                setError(null);
+                return;
+            }
+            
+            const backendOrders = response.data.data.map((order: any) => ({
+                id: order.orderNumber || order.id,
+                status: order.status.toLowerCase(),
+                time: getTimeAgo(order.orderTime),
+                orderTime: new Date(order.orderTime).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+                total: order.total,
+                paymentMethod: order.paymentMethod,
+                customer: {
+                    name: order.customerName,
+                    phone: order.customerPhone,
+                    address: order.customerAddress
+                },
+                items: order.items.map((item: any) => ({
+                    name: item.name,
+                    qty: item.qty,
+                    price: item.price
+                }))
+            }));
+            console.log('Mapped orders:', backendOrders);
+            setOrderList(backendOrders);
+            setError(null);
+        } catch (err: any) {
+            console.error('Error fetching orders:', err);
+            console.error('Error response:', err.response);
+            setError(err.response?.data?.message || 'Failed to fetch orders');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const getTimeAgo = (dateString: string) => {
+        const date = new Date(dateString);
+        const now = new Date();
+        const diffInMinutes = Math.floor((now.getTime() - date.getTime()) / (1000 * 60));
+        
+        if (diffInMinutes < 1) return 'Just now';
+        if (diffInMinutes < 60) return `${diffInMinutes} min ago`;
+        const diffInHours = Math.floor(diffInMinutes / 60);
+        if (diffInHours < 24) return `${diffInHours} hour ago`;
+        return `${Math.floor(diffInHours / 24)} days ago`;
+    };
+
+    const handleStatusChange = async (orderId: string, newStatus: string) => {
+        try {
+            // Update in backend
+            await api.patch(`/restaurant/orders/${orderId}/status`, { status: newStatus.toUpperCase() });
+            
+            // Update local state
+            setOrderList(prev => prev.map(order =>
+                order.id === orderId ? { ...order, status: newStatus } : order
+            ));
+        } catch (err: any) {
+            alert(err.response?.data?.message || 'Failed to update status');
+        }
     };
 
     const countOrders = (status: string) => orderList.filter(o => o.status === status).length;
@@ -117,8 +189,13 @@ const OrderManagement = () => {
                     <p className="text-slate-500 text-[10px] md:text-xs font-semibold uppercase tracking-widest border-l-2 border-primary pl-4">Manage active and past orders</p>
                 </div>
                 <div className="flex flex-wrap gap-4 w-full lg:w-auto">
-                    <Button variant="secondary" className="flex-1 lg:flex-none h-14 md:h-16 px-10 rounded-2xl border-slate-100 shadow-sm group">
-                        <RefreshCw size={18} className="group-hover:rotate-180 transition-transform duration-500" />
+                    <Button 
+                        variant="secondary" 
+                        className="flex-1 lg:flex-none h-14 md:h-16 px-10 rounded-2xl border-slate-100 shadow-sm group"
+                        onClick={fetchOrders}
+                        disabled={loading}
+                    >
+                        <RefreshCw size={18} className={`group-hover:rotate-180 transition-transform duration-500 ${loading ? 'animate-spin' : ''}`} />
                         <span className="ml-3 text-[10px] font-semibold uppercase tracking-widest">Refresh</span>
                     </Button>
                     <Button variant="ghost" className="flex-1 lg:flex-none h-14 md:h-16 px-10 rounded-2xl bg-white border border-slate-100 shadow-sm hover:bg-slate-50">
@@ -162,7 +239,29 @@ const OrderManagement = () => {
                 </div>
             </div>
 
+            {/* Loading State */}
+            {loading && (
+                <div className="flex items-center justify-center py-20">
+                    <RefreshCw size={40} className="animate-spin text-primary" />
+                </div>
+            )}
+
+            {/* Error State */}
+            {error && (
+                <div className="bg-red-50 border border-red-200 rounded-2xl p-8 text-center">
+                    <p className="text-red-600 font-semibold">{error}</p>
+                    <Button 
+                        variant="primary" 
+                        className="mt-4"
+                        onClick={fetchOrders}
+                    >
+                        Try Again
+                    </Button>
+                </div>
+            )}
+
             {/* Orders Grid */}
+            {!loading && !error && (
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 md:gap-10">
                 <AnimatePresence mode="popLayout">
                     {filteredOrders.map((order, idx) => (
@@ -308,8 +407,9 @@ const OrderManagement = () => {
                     ))}
                 </AnimatePresence>
             </div>
+            )}
 
-            {filteredOrders.length === 0 && (
+            {!loading && !error && filteredOrders.length === 0 && (
                 <div className="bg-white rounded-[3rem] p-16 text-center border border-slate-100 shadow-sm">
                     <div className="w-20 h-20 bg-slate-50 rounded-3xl flex items-center justify-center mx-auto mb-6">
                         <Package className="text-slate-300" size={32} />
