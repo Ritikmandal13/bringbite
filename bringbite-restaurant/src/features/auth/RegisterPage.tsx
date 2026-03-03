@@ -29,7 +29,10 @@ const mapContainerStyle = {
     borderRadius: '0.75rem',
 };
 
-const DEFAULT_CENTER = { lat: 19.076, lng: 72.8777 }; // Mumbai
+const DEFAULT_CENTER = {
+    lat: 20.5937,
+    lng: 78.9629,
+};
 
 const RestaurantRegistrationView = () => {
     const navigate = useNavigate();

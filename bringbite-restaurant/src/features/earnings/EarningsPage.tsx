@@ -1,24 +1,79 @@
+import { useState, useEffect } from 'react';
 import { Download } from 'lucide-react';
 import Button from '../../shared/Button';
 import EarningsSummary from './components/EarningsSummary';
 import PayoutHistory from './components/PayoutHistory';
 import GSTInvoices from './components/GSTInvoices';
 import PayoutAccount from './components/PayoutAccount';
+import api from '../../services/api';
 
 const Earnings = () => {
-    // Mock data
-    const summaryStats = [
-        { label: "Today's Earnings", value: "₹4,250", change: "+12%", trend: 'up' as const },
-        { label: "Weekly Revenue", value: "₹28,400", change: "+8%", trend: 'up' as const },
-        { label: "Pending Payout", value: "₹12,200", change: "Due in 2 days", trend: 'neutral' as const },
-        { label: "Total Commission", value: "₹5,680", change: "20% Avg", trend: 'neutral' as const }
-    ];
+    const [loading, setLoading] = useState(true);
+    const [summaryStats, setSummaryStats] = useState([
+        { label: "Today's Earnings", value: "₹0", change: "+0%", trend: 'up' as const },
+        { label: "Weekly Revenue", value: "₹0", change: "+0%", trend: 'up' as const },
+        { label: "Pending Payout", value: "₹0", change: "Due soon", trend: 'neutral' as const },
+        { label: "Total Commission", value: "₹0", change: "0%", trend: 'neutral' as const }
+    ]);
+    const [payoutHistory, setPayoutHistory] = useState<any[]>([]);
 
-    const payoutHistory = [
-        { id: 'PAY-8821', date: '21 Jan 2026', amount: 14200, status: 'Settled', bank: 'HDFC ****4291' },
-        { id: 'PAY-8815', date: '14 Jan 2026', amount: 12850, status: 'Settled', bank: 'HDFC ****4291' },
-        { id: 'PAY-8809', date: '07 Jan 2026', amount: 15600, status: 'Settled', bank: 'HDFC ****4291' }
-    ];
+    useEffect(() => {
+        fetchEarningsData();
+    }, []);
+
+    const fetchEarningsData = async () => {
+        try {
+            setLoading(true);
+            
+            // Fetch summary
+            const summaryRes = await api.get('/restaurant/earnings/summary');
+            const data = summaryRes.data.data;
+            
+            setSummaryStats([
+                { 
+                    label: "Today's Earnings", 
+                    value: `₹${data.todayEarnings.toLocaleString('en-IN')}`, 
+                    change: `+${data.todayGrowth}%`, 
+                    trend: 'up' as const 
+                },
+                { 
+                    label: "Weekly Revenue", 
+                    value: `₹${data.weeklyRevenue.toLocaleString('en-IN')}`, 
+                    change: `+${data.weeklyGrowth}%`, 
+                    trend: 'up' as const 
+                },
+                { 
+                    label: "Pending Payout", 
+                    value: `₹${data.pendingPayout.toLocaleString('en-IN')}`, 
+                    change: "Due in 2 days", 
+                    trend: 'neutral' as const 
+                },
+                { 
+                    label: "Total Commission", 
+                    value: `₹${data.totalCommission.toLocaleString('en-IN')}`, 
+                    change: "20% Avg", 
+                    trend: 'neutral' as const 
+                }
+            ]);
+
+            // Fetch payout history
+            const payoutsRes = await api.get('/restaurant/earnings/payouts');
+            const payouts = payoutsRes.data.data.payouts;
+            
+            setPayoutHistory(payouts.map((p: any) => ({
+                id: p.payoutId,
+                date: new Date(p.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
+                amount: p.amount,
+                status: p.status === 'SETTLED' ? 'Settled' : p.status === 'PENDING' ? 'Pending' : 'Processing',
+                bank: p.bankAccount
+            })));
+
+            setLoading(false);
+        } catch (error) {
+            console.error('Error fetching earnings:', error);
+            setLoading(false);
+        }
+    };
 
     const gstMonths = ['Dec 2025', 'Nov 2025', 'Oct 2025'];
 
@@ -26,6 +81,14 @@ const Earnings = () => {
         bankName: 'HDFC Bank India',
         accountNumber: '****4291'
     };
+
+    if (loading) {
+        return (
+            <div className="flex items-center justify-center min-h-screen">
+                <div className="w-12 h-12 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
+            </div>
+        );
+    }
 
     return (
         <div className="space-y-10">
