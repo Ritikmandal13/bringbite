@@ -43,6 +43,12 @@ model Restaurant {
   fssaiNumber     String?           @unique
   panNumber       String?           @unique
   
+  // Bank Details
+  bankName        String?
+  accountNumber   String?
+  ifscCode        String?
+  accountHolderName String?
+  
   // Status & Verification
   status          RestaurantStatus  @default(PENDING)
   isEmailVerified Boolean           @default(false)

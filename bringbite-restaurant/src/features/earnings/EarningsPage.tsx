@@ -16,10 +16,32 @@ const Earnings = () => {
         { label: "Total Commission", value: "₹0", change: "0%", trend: 'neutral' as const }
     ]);
     const [payoutHistory, setPayoutHistory] = useState<any[]>([]);
+    const [bankAccount, setBankAccount] = useState({
+        bankName: 'Not Set',
+        accountNumber: '****'
+    });
 
     useEffect(() => {
         fetchEarningsData();
+        fetchBankDetails();
     }, []);
+
+    const fetchBankDetails = async () => {
+        try {
+            const response = await api.get('/restaurant/settings/bank');
+            const data = response.data.data.bankDetails;
+            
+            if (data.bankName && data.accountNumber) {
+                const maskedAccount = '****' + data.accountNumber.slice(-4);
+                setBankAccount({
+                    bankName: data.bankName,
+                    accountNumber: maskedAccount
+                });
+            }
+        } catch (error) {
+            console.error('Error fetching bank details:', error);
+        }
+    };
 
     const fetchEarningsData = async () => {
         try {
@@ -29,6 +51,11 @@ const Earnings = () => {
             const summaryRes = await api.get('/restaurant/earnings/summary');
             const data = summaryRes.data.data;
             
+            // Format settlement message
+            const daysText = data.daysUntilSettlement === 1 
+                ? 'Due tomorrow' 
+                : `Due in ${data.daysUntilSettlement} days`;
+
             setSummaryStats([
                 { 
                     label: "Today's Earnings", 
@@ -45,7 +72,7 @@ const Earnings = () => {
                 { 
                     label: "Pending Payout", 
                     value: `₹${data.pendingPayout.toLocaleString('en-IN')}`, 
-                    change: "Due in 2 days", 
+                    change: daysText, 
                     trend: 'neutral' as const 
                 },
                 { 
@@ -76,11 +103,6 @@ const Earnings = () => {
     };
 
     const gstMonths = ['Dec 2025', 'Nov 2025', 'Oct 2025'];
-
-    const bankAccount = {
-        bankName: 'HDFC Bank India',
-        accountNumber: '****4291'
-    };
 
     if (loading) {
         return (
@@ -117,7 +139,7 @@ const Earnings = () => {
                 {/* Side Panel - GST & Bank Account */}
                 <div className="space-y-6">
                     <GSTInvoices months={gstMonths} />
-                    <PayoutAccount account={bankAccount} />
+                    <PayoutAccount account={bankAccount} onUpdate={fetchBankDetails} />
                 </div>
             </div>
         </div>

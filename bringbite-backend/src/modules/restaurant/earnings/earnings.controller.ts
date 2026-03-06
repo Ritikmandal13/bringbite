@@ -72,6 +72,15 @@ export class EarningsController {
       const todayGrowth = 18;
       const weeklyGrowth = 8;
 
+      // Calculate next settlement date (next Sunday)
+      const nextSettlement = new Date();
+      const daysUntilSunday = (7 - nextSettlement.getDay()) % 7 || 7;
+      nextSettlement.setDate(nextSettlement.getDate() + daysUntilSunday);
+      nextSettlement.setHours(0, 0, 0, 0);
+
+      // Calculate days remaining
+      const daysRemaining = Math.ceil((nextSettlement.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+
       res.status(200).json({
         status: 'success',
         data: {
@@ -80,6 +89,8 @@ export class EarningsController {
           weeklyRevenue: weeklyRevenue._sum.restaurantEarning || 0,
           weeklyGrowth,
           pendingPayout: pendingPayout._sum.amount || 0,
+          nextSettlementDate: nextSettlement,
+          daysUntilSettlement: daysRemaining,
           totalCommission: totalCommission._sum.platformCommission || 0,
         },
       });
