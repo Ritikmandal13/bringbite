@@ -4,8 +4,15 @@ import prisma from '../../../../config/database';
 export class CategoryController {
   async getAll(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
+      const restaurantId = (req as any).user?.id;
+      
+      if (!restaurantId) {
+        res.status(401).json({ message: 'Unauthorized' });
+        return;
+      }
+
       const categories = await prisma.category.findMany({
-        where: { isActive: true },
+        where: { restaurantId, isActive: true },
         include: { _count: { select: { menuItems: true } } },
         orderBy: { sortOrder: 'asc' }
       });
@@ -18,7 +25,13 @@ export class CategoryController {
 
   async create(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
+      const restaurantId = (req as any).user?.id;
       const { name, description } = req.body;
+
+      if (!restaurantId) {
+        res.status(401).json({ message: 'Unauthorized' });
+        return;
+      }
 
       if (!name) {
         res.status(400).json({ message: 'Category name is required' });
@@ -27,14 +40,22 @@ export class CategoryController {
 
       const slug = name.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]+/g, '');
       
-      const existing = await prisma.category.findUnique({ where: { slug } });
+      const existing = await prisma.category.findFirst({
+        where: { restaurantId, slug }
+      });
+      
       if (existing) {
         res.status(400).json({ message: 'Category already exists' });
         return;
       }
 
       const category = await prisma.category.create({
-        data: { name, slug, description: description || null }
+        data: { 
+          name, 
+          slug, 
+          description: description || null,
+          restaurantId
+        }
       });
 
       res.status(201).json({ success: true, message: 'Category created', data: category });
@@ -45,15 +66,24 @@ export class CategoryController {
 
   async update(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
+      const restaurantId = (req as any).user?.id;
       const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
       const { name, description } = req.body;
+
+      if (!restaurantId) {
+        res.status(401).json({ message: 'Unauthorized' });
+        return;
+      }
 
       if (!id) {
         res.status(400).json({ message: 'Invalid category ID' });
         return;
       }
 
-      const existing = await prisma.category.findUnique({ where: { id } });
+      const existing = await prisma.category.findFirst({ 
+        where: { id, restaurantId } 
+      });
+      
       if (!existing) {
         res.status(404).json({ message: 'Category not found' });
         return;
@@ -74,15 +104,21 @@ export class CategoryController {
 
   async delete(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
+      const restaurantId = (req as any).user?.id;
       const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+
+      if (!restaurantId) {
+        res.status(401).json({ message: 'Unauthorized' });
+        return;
+      }
 
       if (!id) {
         res.status(400).json({ message: 'Invalid category ID' });
         return;
       }
 
-      const existing = await prisma.category.findUnique({
-        where: { id },
+      const existing = await prisma.category.findFirst({
+        where: { id, restaurantId },
         include: { _count: { select: { menuItems: true } } }
       });
 

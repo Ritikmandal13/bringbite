@@ -1,2 +1,3 @@
-export { OrdersController } from './orders.controller';
-export { default as ordersRoutes } from './orders.routes';
+import ordersRoutes from './routes/orders.routes';
+
+export { ordersRoutes };

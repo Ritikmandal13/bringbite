@@ -12,19 +12,15 @@ import { settingsRoutes } from './settings';
 
 const router = Router();
 
-// Public routes (no auth required)
+// Public routes (no auth required) - MUST be first
 router.use('/auth', authRoutes);
 
-// Protected routes (auth + restaurant role required)
-router.use(authenticate);
-router.use(authorize('RESTAURANT'));
-
-// All restaurant sub-modules
-router.use('/dashboard', dashboardRoutes);
-router.use('/menu', menuRoutes);
-router.use('/orders', ordersRoutes);
-router.use('/earnings', earningsRoutes);
-router.use('/analytics', analyticsRoutes);
-router.use('/settings', settingsRoutes);
+// Protected routes - each mounted individually with auth middleware
+router.use('/dashboard', authenticate, authorize('RESTAURANT'), dashboardRoutes);
+router.use('/menu', authenticate, authorize('RESTAURANT'), menuRoutes);
+router.use('/orders', authenticate, authorize('RESTAURANT'), ordersRoutes);
+router.use('/earnings', authenticate, authorize('RESTAURANT'), earningsRoutes);
+router.use('/analytics', authenticate, authorize('RESTAURANT'), analyticsRoutes);
+router.use('/settings', authenticate, authorize('RESTAURANT'), settingsRoutes);
 
 export default router;

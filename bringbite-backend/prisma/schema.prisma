@@ -60,8 +60,8 @@ model Restaurant {
   
   // Relations
   menuItems       MenuItem[]
+  categories      Category[]
   orders          Order[]
-  payouts         Payout[]
   
   @@index([email])
   @@index([phone])
@@ -72,20 +72,23 @@ model Restaurant {
 
 // Category Model
 model Category {
-  id          String     @id @default(uuid())
-  name        String     // "Burgers", "Pizza", "Starters"
-  slug        String     @unique
-  description String?
-  image       String?
-  sortOrder   Int        @default(0)
-  isActive    Boolean    @default(true)
+  id            String     @id @default(uuid())
+  restaurantId  String
+  name          String
+  slug          String
+  description   String?
+  image         String?
+  sortOrder     Int        @default(0)
+  isActive      Boolean    @default(true)
   
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
   
   // Relations
-  menuItems   MenuItem[]
+  restaurant    Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  menuItems     MenuItem[]
   
+  @@unique([restaurantId, slug])
   @@index([slug])
   @@index([isActive])
   @@map("categories")
@@ -163,143 +166,50 @@ enum PlanType {
   MONTHLY
 }
 
-// Order Status Enum
-enum OrderStatus {
-  PENDING
-  CONFIRMED
-  PREPARING
-  READY
-  OUT_FOR_DELIVERY
-  DELIVERED
-  CANCELLED
-  REFUNDED
-}
 
-// Payment Status Enum
-enum PaymentStatus {
-  PENDING
-  COMPLETED
-  FAILED
-  REFUNDED
-}
-
-// Payment Method Enum
-enum PaymentMethod {
-  CASH
-  CARD
-  UPI
-  WALLET
-}
-
-// Payout Status Enum
-enum PayoutStatus {
-  PENDING
-  PROCESSING
-  SETTLED
-  FAILED
-}
-
-// Order Model
 model Order {
-  id                String        @id @default(uuid())
-  orderNumber       String        @unique
-  
-  // Restaurant Link
-  restaurantId      String
-  restaurant        Restaurant    @relation(fields: [restaurantId], references: [id])
-  
-  // Customer Info (simplified for now)
-  customerName      String
-  customerPhone     String
-  deliveryAddress   String        @db.Text
-  
-  // Order Details
-  subtotal          Float
-  deliveryCharge    Float         @default(0)
-  tax               Float         @default(0)
-  discount          Float         @default(0)
-  totalAmount       Float
-  
-  // Restaurant Earnings (after platform commission)
-  restaurantEarning Float
-  platformCommission Float
-  commissionRate    Float         @default(15) // 15% default
-  
-  // Payment
-  paymentMethod     PaymentMethod
-  paymentStatus     PaymentStatus @default(PENDING)
-  
-  // Status
-  status            OrderStatus   @default(PENDING)
-  
-  // Timestamps
-  createdAt         DateTime      @default(now())
-  updatedAt         DateTime      @updatedAt
-  deliveredAt       DateTime?
-  
-  // Relations
-  items             OrderItem[]
-  payout            Payout?
-  
-  @@index([restaurantId])
-  @@index([orderNumber])
-  @@index([status])
-  @@index([createdAt])
+  id              String   @id @default(uuid())
+  orderNumber     String   @unique
+  restaurantId    String
+  customerId      String?
+  customerName    String
+  customerPhone   String
+  customerAddress String
+  status          OrderStatus @default(PENDING)
+  total           Float
+  paymentMethod   String
+  paymentStatus   PaymentStatus @default(PENDING)
+  orderTime       DateTime @default(now())
+  items           OrderItem[]
+  restaurant      Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
   @@map("orders")
 }
 
-// Order Items
 model OrderItem {
-  id          String    @id @default(uuid())
-  
-  orderId     String
-  order       Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  
-  menuItemId  String
-  name        String
-  price       Float
-  quantity    Int
-  subtotal    Float
-  
-  createdAt   DateTime  @default(now())
-  
-  @@index([orderId])
+  id       String @id @default(uuid())
+  orderId  String
+  name     String
+  qty      Int
+  price    Float
+  order    Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
   @@map("order_items")
 }
 
-// Payout Model
-model Payout {
-  id              String        @id @default(uuid())
-  payoutId        String        @unique // PAY-8821
-  
-  // Restaurant Link
-  restaurantId    String
-  restaurant      Restaurant    @relation(fields: [restaurantId], references: [id])
-  
-  // Order Link (optional - can be for multiple orders)
-  orderId         String?       @unique
-  order           Order?        @relation(fields: [orderId], references: [id])
-  
-  // Amount Details
-  amount          Float
-  
-  // Bank Details
-  bankAccount     String
-  ifscCode        String?
-  
-  // Status
-  status          PayoutStatus  @default(PENDING)
-  
-  // Settlement Date
-  settlementDate  DateTime?
-  
-  // Timestamps
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
-  
-  @@index([restaurantId])
-  @@index([payoutId])
-  @@index([status])
-  @@index([createdAt])
-  @@map("payouts")
+enum OrderStatus {
+  PENDING
+  PREPARING
+  READY
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
 }
