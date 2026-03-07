@@ -4,8 +4,8 @@ import prisma from '../../../../config/database';
 export class CategoryController {
   async getAll(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const restaurantId = (req as any).user?.id;
-      
+      const restaurantId = req.user?.id;
+
       if (!restaurantId) {
         res.status(401).json({ message: 'Unauthorized' });
         return;
@@ -25,7 +25,7 @@ export class CategoryController {
 
   async create(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const restaurantId = (req as any).user?.id;
+      const restaurantId = req.user?.id;
       const { name, description } = req.body;
 
       if (!restaurantId) {
@@ -39,20 +39,20 @@ export class CategoryController {
       }
 
       const slug = name.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]+/g, '');
-      
+
       const existing = await prisma.category.findFirst({
         where: { restaurantId, slug }
       });
-      
+
       if (existing) {
         res.status(400).json({ message: 'Category already exists' });
         return;
       }
 
       const category = await prisma.category.create({
-        data: { 
-          name, 
-          slug, 
+        data: {
+          name,
+          slug,
           description: description || null,
           restaurantId
         }
@@ -66,7 +66,7 @@ export class CategoryController {
 
   async update(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const restaurantId = (req as any).user?.id;
+      const restaurantId = req.user?.id;
       const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
       const { name, description } = req.body;
 
@@ -80,10 +80,10 @@ export class CategoryController {
         return;
       }
 
-      const existing = await prisma.category.findFirst({ 
-        where: { id, restaurantId } 
+      const existing = await prisma.category.findFirst({
+        where: { id, restaurantId }
       });
-      
+
       if (!existing) {
         res.status(404).json({ message: 'Category not found' });
         return;
@@ -104,7 +104,7 @@ export class CategoryController {
 
   async delete(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const restaurantId = (req as any).user?.id;
+      const restaurantId = req.user?.id;
       const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
 
       if (!restaurantId) {

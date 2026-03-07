@@ -7,6 +7,137 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+model Restaurant {
+  id              String           @id @default(uuid())
+  email           String           @unique
+  password        String
+  businessName    String
+  ownerName       String
+  phone           String           @unique
+  type            RestaurantType   @default(RESTAURANT)
+  address         String           @db.Text
+  city            String
+  state           String
+  pincode         String
+  latitude        Float?
+  longitude       Float?
+  gstNumber       String?          @unique
+  fssaiNumber     String?          @unique
+  panNumber       String?          @unique
+  status          RestaurantStatus @default(PENDING)
+  isEmailVerified Boolean          @default(false)
+  isActive        Boolean          @default(true)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  categories      Category[]
+  menuItems       MenuItem[]
+  orders          Order[]
+
+  @@index([email])
+  @@index([phone])
+  @@index([status])
+  @@index([type])
+  @@map("restaurants")
+}
+
+model Category {
+  id           String     @id @default(uuid())
+  name         String
+  slug         String
+  description  String?
+  image        String?
+  sortOrder    Int        @default(0)
+  isActive     Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  menuItems    MenuItem[]
+
+  @@unique([restaurantId, slug])
+  @@index([slug])
+  @@index([isActive])
+  @@map("categories")
+}
+
+model MenuItem {
+  id             String              @id @default(uuid())
+  restaurantId   String
+  categoryId     String
+  name           String
+  description    String              @db.Text
+  image          String
+  price          Float
+  available      Boolean             @default(true)
+  veg            Boolean             @default(true)
+  popular        Boolean             @default(false)
+  isTiffin       Boolean             @default(false)
+  mealType       MealType?
+  planType       PlanType?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  customizations MenuCustomization[]
+  category       Category            @relation(fields: [categoryId], references: [id])
+  restaurant     Restaurant          @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  orderItems     OrderItem[]
+
+  @@index([restaurantId])
+  @@index([categoryId])
+  @@index([available])
+  @@index([popular])
+  @@map("menu_items")
+}
+
+model MenuCustomization {
+  id         String   @id @default(uuid())
+  menuItemId String
+  name       String
+  price      Float
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+
+  @@index([menuItemId])
+  @@map("menu_customizations")
+}
+
+model Order {
+  id              String        @id @default(uuid())
+  orderNumber     String        @unique
+  restaurantId    String
+  customerId      String?
+  customerName    String
+  customerPhone   String
+  customerAddress String
+  status          OrderStatus   @default(PENDING)
+  total           Float
+  paymentMethod   String
+  paymentStatus   PaymentStatus @default(PENDING)
+  orderTime       DateTime      @default(now())
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  items           OrderItem[]
+  restaurant      Restaurant    @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  @@index([restaurantId], map: "orders_restaurantId_fkey")
+  @@map("orders")
+}
+
+model OrderItem {
+  id         String    @id @default(uuid())
+  orderId    String
+  name       String
+  qty        Int
+  price      Float
+  menuItemId String?
+  menuItem   MenuItem? @relation(fields: [menuItemId], references: [id])
+  order      Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([menuItemId], map: "order_items_menuItemId_fkey")
+  @@index([orderId], map: "order_items_orderId_fkey")
+  @@map("order_items")
+}
+
 enum RestaurantType {
   RESTAURANT
   TIFFIN
@@ -19,135 +150,6 @@ enum RestaurantStatus {
   SUSPENDED
 }
 
-model Restaurant {
-  id              String            @id @default(uuid())
-  email           String            @unique
-  password        String
-  
-  // Business Details
-  businessName    String
-  ownerName       String
-  phone           String            @unique
-  type            RestaurantType    @default(RESTAURANT)
-  
-  // Address
-  address         String            @db.Text
-  city            String
-  state           String
-  pincode         String
-  latitude        Float?
-  longitude       Float?
-  
-  // Business Documents
-  gstNumber       String?           @unique
-  fssaiNumber     String?           @unique
-  panNumber       String?           @unique
-  
-  // Status & Verification
-  status          RestaurantStatus  @default(PENDING)
-  isEmailVerified Boolean           @default(false)
-  isActive        Boolean           @default(true)
-  
-  // Timestamps
-  createdAt       DateTime          @default(now())
-  updatedAt       DateTime          @updatedAt
-  
-  // Relations
-  menuItems       MenuItem[]
-  categories      Category[]
-  orders          Order[]
-  
-  @@index([email])
-  @@index([phone])
-  @@index([status])
-  @@index([type])
-  @@map("restaurants")
-}
-
-// Category Model
-model Category {
-  id            String     @id @default(uuid())
-  restaurantId  String
-  name          String
-  slug          String
-  description   String?
-  image         String?
-  sortOrder     Int        @default(0)
-  isActive      Boolean    @default(true)
-  
-  createdAt     DateTime   @default(now())
-  updatedAt     DateTime   @updatedAt
-  
-  // Relations
-  restaurant    Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
-  menuItems     MenuItem[]
-  
-  @@unique([restaurantId, slug])
-  @@index([slug])
-  @@index([isActive])
-  @@map("categories")
-}
-
-// MenuItem Model (Frontend Fields)
-model MenuItem {
-  id            String    @id @default(uuid())
-  
-  // Restaurant Link
-  restaurantId  String
-  restaurant    Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
-  
-  // Category Link
-  categoryId    String
-  category      Category  @relation(fields: [categoryId], references: [id])
-  
-  // Basic Info (From Frontend)
-  name          String
-  description   String    @db.Text
-  image         String
-  price         Float
-  
-  // Flags (From Frontend)
-  available     Boolean   @default(true)
-  veg           Boolean   @default(true)
-  popular       Boolean   @default(false)
-  isTiffin      Boolean   @default(false)
-  
-  // Tiffin Specific (From Frontend)
-  mealType      MealType?
-  planType      PlanType?
-  
-  // Timestamps
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  
-  // Relations
-  customizations MenuCustomization[]
-  
-  @@index([restaurantId])
-  @@index([categoryId])
-  @@index([available])
-  @@index([popular])
-  @@map("menu_items")
-}
-
-// Customizations (From Frontend)
-model MenuCustomization {
-  id          String    @id @default(uuid())
-  
-  menuItemId  String
-  menuItem    MenuItem  @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
-  
-  name        String    // "Extra Cheese", "Large Size"
-  price       Float
-  
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-  
-  @@index([menuItemId])
-  @@map("menu_customizations")
-}
-
-// Enums (From Frontend)
 enum MealType {
   LUNCH
   DINNER
@@ -158,39 +160,6 @@ enum PlanType {
   DAILY
   WEEKLY
   MONTHLY
-}
-
-
-model Order {
-  id              String   @id @default(uuid())
-  orderNumber     String   @unique
-  restaurantId    String
-  customerId      String?
-  customerName    String
-  customerPhone   String
-  customerAddress String
-  status          OrderStatus @default(PENDING)
-  total           Float
-  paymentMethod   String
-  paymentStatus   PaymentStatus @default(PENDING)
-  orderTime       DateTime @default(now())
-  items           OrderItem[]
-  restaurant      Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
-  @@map("orders")
-}
-
-model OrderItem {
-  id       String @id @default(uuid())
-  orderId  String
-  name     String
-  qty      Int
-  price    Float
-  order    Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
-
-  @@map("order_items")
 }
 
 enum OrderStatus {
