@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import prisma from '../../../../config/database';
+import crypto from 'crypto';
 
 export class OrdersController {
   async create(req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -10,15 +11,49 @@ export class OrdersController {
         return;
       }
 
-      const { customerName, customerPhone, customerAddress, items, paymentMethod, total } = req.body;
+      const { customerName, customerPhone, customerAddress, items, paymentMethod } = req.body;
 
-      if (!customerName || !customerPhone || !customerAddress || !items || !paymentMethod || !total) {
-        res.status(400).json({ message: 'All fields are required' });
+      if (!customerName || !customerPhone || !customerAddress || !items || items.length === 0 || !paymentMethod) {
+        res.status(400).json({ message: 'All fields are required and items must not be empty' });
         return;
       }
 
-      // Generate order number
-      const orderNumber = `OD-${Date.now().toString().slice(-4)}`;
+      // Step 1: Extract incoming menuItem Ids
+      const itemIds = items.map((item: any) => item.menuItemId);
+
+      // Step 2: Fetch actual Item details from Database (belonging to this restaurant)
+      const dbItems = await prisma.menuItem.findMany({
+        where: {
+          id: { in: itemIds },
+          restaurantId: restaurantId
+        }
+      });
+
+      if (dbItems.length !== itemIds.length) {
+        res.status(400).json({ message: 'Some items in your order are invalid or do not exist in the menu' });
+        return;
+      }
+
+      // Step 3: Calculate the ACTUAL total price securely on the Backend
+      let calculatedTotal = 0;
+
+      const orderItemsData = items.map((clientItem: any) => {
+        const dbItem = dbItems.find(item => item.id === clientItem.menuItemId);
+        const qty = parseInt(clientItem.qty, 10);
+
+        calculatedTotal += (dbItem!.price * qty);
+
+        return {
+          menuItemId: dbItem!.id,
+          name: dbItem!.name,
+          qty: qty,
+          price: dbItem!.price // Safely save DB price
+        };
+      });
+
+      // Generate order number (Using UUID for uniqueness)
+      const shortUUID = crypto.randomUUID().split('-')[0].toUpperCase();
+      const orderNumber = `OD-${shortUUID}`;
 
       const order = await prisma.order.create({
         data: {
@@ -27,14 +62,10 @@ export class OrdersController {
           customerName,
           customerPhone,
           customerAddress,
-          total: parseFloat(total),
+          total: calculatedTotal,
           paymentMethod,
           items: {
-            create: items.map((item: any) => ({
-              name: item.name,
-              qty: parseInt(item.qty),
-              price: parseFloat(item.price)
-            }))
+            create: orderItemsData
           }
         },
         include: { items: true }
@@ -58,20 +89,42 @@ export class OrdersController {
         return;
       }
 
-      const { status } = req.query;
+      const { status, page = '1', limit = '10' } = req.query;
       const where: any = { restaurantId };
-      
+
       if (status && status !== 'all') {
         where.status = (status as string).toUpperCase();
       }
 
-      const orders = await prisma.order.findMany({
-        where,
-        include: { items: true },
-        orderBy: { orderTime: 'desc' }
-      });
+      // Convert page and limit to numbers
+      const pageNumber = parseInt(page as string, 10);
+      const limitNumber = parseInt(limit as string, 10);
+      const skip = (pageNumber - 1) * limitNumber;
 
-      res.json({ success: true, data: orders });
+      // Run count and query concurrently for better performance
+      const [totalOrders, orders] = await Promise.all([
+        prisma.order.count({ where }),
+        prisma.order.findMany({
+          where,
+          include: { items: true },
+          orderBy: { orderTime: 'desc' },
+          skip,
+          take: limitNumber
+        })
+      ]);
+
+      const totalPages = Math.ceil(totalOrders / limitNumber);
+
+      res.json({
+        success: true,
+        data: orders,
+        pagination: {
+          totalOrders,
+          totalPages,
+          currentPage: pageNumber,
+          limit: limitNumber
+        }
+      });
     } catch (error) {
       next(error);
     }
@@ -88,7 +141,13 @@ export class OrdersController {
       }
 
       const order = await prisma.order.findFirst({
-        where: { id: id as string, restaurantId },
+        where: {
+          OR: [
+            { id: id as string },
+            { orderNumber: id as string }
+          ],
+          restaurantId
+        },
         include: { items: true }
       });
 
@@ -115,7 +174,13 @@ export class OrdersController {
       }
 
       const order = await prisma.order.findFirst({
-        where: { id: id as string, restaurantId }
+        where: {
+          OR: [
+            { id: id as string },
+            { orderNumber: id as string }
+          ],
+          restaurantId
+        }
       });
 
       if (!order) {
@@ -124,15 +189,15 @@ export class OrdersController {
       }
 
       const updatedOrder = await prisma.order.update({
-        where: { id: id as string },
+        where: { id: order.id },
         data: { status: status.toUpperCase() },
         include: { items: true }
       });
 
-      res.json({ 
-        success: true, 
-        message: 'Order status updated', 
-        data: updatedOrder 
+      res.json({
+        success: true,
+        message: 'Order status updated',
+        data: updatedOrder
       });
     } catch (error) {
       next(error);
@@ -147,13 +212,28 @@ export class OrdersController {
         return;
       }
 
-      const [total, pending, preparing, ready, completed] = await Promise.all([
-        prisma.order.count({ where: { restaurantId } }),
-        prisma.order.count({ where: { restaurantId, status: 'PENDING' } }),
-        prisma.order.count({ where: { restaurantId, status: 'PREPARING' } }),
-        prisma.order.count({ where: { restaurantId, status: 'READY' } }),
-        prisma.order.count({ where: { restaurantId, status: 'COMPLETED' } })
-      ]);
+      // Use a single groupBy query to get all counts at once
+      const stats = await prisma.order.groupBy({
+        by: ['status'],
+        where: { restaurantId },
+        _count: {
+          _all: true
+        }
+      });
+
+      let total = 0, pending = 0, preparing = 0, ready = 0, completed = 0;
+
+      stats.forEach(stat => {
+        const count = stat._count._all;
+        total += count;
+
+        switch (stat.status) {
+          case 'PENDING': pending = count; break;
+          case 'PREPARING': preparing = count; break;
+          case 'READY': ready = count; break;
+          case 'COMPLETED': completed = count; break;
+        }
+      });
 
       res.json({
         success: true,

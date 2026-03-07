@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
     IndianRupee, ShoppingBag,
@@ -11,23 +11,52 @@ import { toggleRestaurantStatus } from '../../store/slices/restaurantSlice';
 import StatsCards from './components/StatsCards';
 import RecentOrders from './components/RecentOrders';
 import BestSellers from './components/BestSellers';
+import api from '../../services/api';
 
 const Dashboard = () => {
-    const { user } = useAppSelector(state => state.auth);
+    const { restaurant } = useAppSelector(state => state.auth);
     const { info: restaurantInfo, stats: restaurantStats } = useAppSelector(state => state.restaurant);
     const { activeOrders } = useAppSelector(state => state.orders);
     const dispatch = useAppDispatch();
     const [timeRange, setTimeRange] = useState('today');
 
+    const [dashboardData, setDashboardData] = useState({
+        stats: { totalOrders: 0, todayOrders: 0, totalRevenue: 0, activeMenuItems: 0 },
+        recentOrders: [],
+        bestSellers: []
+    });
+
+    useEffect(() => {
+        const fetchDashboardData = async () => {
+            try {
+                const [statsRes, recentRes, bestRes] = await Promise.all([
+                    api.get('/restaurant/dashboard/stats'),
+                    api.get('/restaurant/dashboard/recent-orders'),
+                    api.get('/restaurant/dashboard/best-sellers')
+                ]);
+                
+                setDashboardData({
+                    stats: statsRes.data.data,
+                    recentOrders: recentRes.data.data,
+                    bestSellers: bestRes.data.data
+                });
+            } catch (error) {
+                console.error('Error fetching dashboard data:', error);
+            }
+        };
+
+        fetchDashboardData();
+    }, []);
+
     const handleToggleStatus = () => {
         dispatch(toggleRestaurantStatus());
     };
 
-    // Stats from Redux
+    // Stats aligned with Backend DB
     const stats = [
         {
             label: 'Live Orders',
-            value: String(restaurantStats.activeOrders),
+            value: String(activeOrders.length || dashboardData.stats.todayOrders),
             sub: `${activeOrders.filter(o => o.status === 'pending').length} New / ${activeOrders.filter(o => o.status === 'preparing').length} Prep`,
             change: '+3',
             trend: 'up' as const,
@@ -39,8 +68,8 @@ const Dashboard = () => {
         },
         {
             label: "Today's Revenue",
-            value: `₹${restaurantStats.todayRevenue.toLocaleString()}`,
-            change: '+8.4%',
+            value: `₹${(restaurantStats.todayRevenue || dashboardData.stats.totalRevenue).toLocaleString()}`,
+            change: '+2.4%',
             trend: 'up' as const,
             icon: IndianRupee,
             color: 'emerald',
@@ -49,9 +78,9 @@ const Dashboard = () => {
             textColor: 'text-emerald-600'
         },
         {
-            label: 'Avg Prep Time',
-            value: '18 min',
-            change: '-2m',
+            label: 'Total Orders',
+            value: String(dashboardData.stats.totalOrders),
+            change: 'All Time',
             trend: 'up' as const,
             icon: Clock,
             color: 'blue',
@@ -60,9 +89,9 @@ const Dashboard = () => {
             textColor: 'text-blue-600'
         },
         {
-            label: 'Avg Rating',
-            value: '4.8',
-            change: 'Stable',
+            label: 'Active Menu Items',
+            value: String(dashboardData.stats.activeMenuItems),
+            change: 'Live',
             trend: 'stable' as const,
             icon: Star,
             color: 'amber',
@@ -72,18 +101,24 @@ const Dashboard = () => {
         }
     ];
 
-    const recentOrders = [
-        { id: 'ORD1023', customer: 'Rohan S.', items: 2, total: 450, time: '5 min ago', status: 'preparing' },
-        { id: 'ORD1024', customer: 'Priya M.', items: 3, total: 890, time: '12 min ago', status: 'ready' },
-        { id: 'ORD1025', customer: 'Amit K.', items: 1, total: 320, time: '18 min ago', status: 'ready' },
-        { id: 'ORD1026', customer: 'Sneha R.', items: 4, total: 1240, time: '25 min ago', status: 'delivered' }
+    const recentOrders = dashboardData.recentOrders.length > 0 ? dashboardData.recentOrders.map((o: any) => ({
+        id: o.orderNumber || o.id.slice(-6),
+        customer: o.customerName || 'Walk-in',
+        items: o.items ? o.items.reduce((acc: number, item: any) => acc + item.qty, 0) : 0,
+        total: o.total,
+        time: new Date(o.orderTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        status: o.status.toLowerCase()
+    })) : [
+        // Fallback or empty state styling
     ];
 
-    const topItems = [
-        { name: 'Cheese Burger', orders: 24, revenue: 5760, trend: 'up' as const },
-        { name: 'Margherita Pizza', orders: 18, revenue: 8100, trend: 'up' as const },
-        { name: 'Chicken Tikka', orders: 15, revenue: 4500, trend: 'down' as const },
-        { name: 'Garlic Bread', orders: 12, revenue: 1440, trend: 'up' as const }
+    const topItems = dashboardData.bestSellers.length > 0 ? dashboardData.bestSellers.map((item: any) => ({
+        name: item.name,
+        orders: item.totalSold,
+        revenue: item.totalSold * 150, // Approximation for revenue scale
+        trend: 'up' as const
+    })) : [
+        // Fallback or empty state styling
     ];
 
     return (
@@ -94,7 +129,7 @@ const Dashboard = () => {
                     <h1 className="text-2xl md:text-3xl lg:text-4xl font-semibold text-slate-900 tracking-tight uppercase leading-tight">
                         Welcome back, <br className="sm:hidden" />
                         <span className="text-primary">
-                            {(user?.name?.toLowerCase().startsWith('the ') ? user.name.split(' ')[1] : user?.name?.split(' ')[0]) || 'Chef'}.
+                            {(restaurant?.ownerName?.toLowerCase().startsWith('the ') ? restaurant.ownerName.split(' ')[1] : restaurant?.ownerName?.split(' ')[0]) || 'Chef'}.
                         </span>
                     </h1>
                     <p className="text-slate-500 text-[10px] md:text-xs font-semibold uppercase tracking-widest border-l-2 border-primary pl-4">Monitor your store's performance and analytics</p>

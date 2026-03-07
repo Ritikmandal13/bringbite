@@ -32,9 +32,26 @@ export class MenuController {
 
       const { name, categoryId, price, description, image, veg, popular, available, isTiffin, mealType, planType, customizations } = req.body;
 
-      if (!name || !categoryId || !price) {
+      if (!name || !categoryId || price === undefined) {
         res.status(400).json({ message: 'Name, category, and price are required' });
         return;
+      }
+
+      const parsedPrice = parseFloat(price);
+      if (isNaN(parsedPrice) || parsedPrice < 0) {
+        res.status(400).json({ message: 'Price must be a valid positive number' });
+        return;
+      }
+
+      // Validate customizations if provided
+      if (customizations?.length) {
+        for (const c of customizations) {
+          const cPrice = parseFloat(c.price);
+          if (isNaN(cPrice) || cPrice < 0) {
+            res.status(400).json({ message: 'Customization prices must be valid positive numbers' });
+            return;
+          }
+        }
       }
 
       const item = await prisma.menuItem.create({
@@ -42,7 +59,7 @@ export class MenuController {
           restaurantId,
           categoryId,
           name,
-          price: parseFloat(price),
+          price: parsedPrice,
           description: description || '',
           image: image || '',
           veg: veg !== undefined ? veg : true,
@@ -87,6 +104,26 @@ export class MenuController {
 
       const { name, categoryId, price, description, image, veg, popular, available, isTiffin, mealType, planType, customizations } = req.body;
 
+      let parsedPrice: number | undefined;
+      if (price !== undefined) {
+        parsedPrice = parseFloat(price);
+        if (isNaN(parsedPrice) || parsedPrice < 0) {
+          res.status(400).json({ message: 'Price must be a valid positive number' });
+          return;
+        }
+      }
+
+      // Validate customizations if provided
+      if (customizations?.length) {
+        for (const c of customizations) {
+          const cPrice = parseFloat(c.price);
+          if (isNaN(cPrice) || cPrice < 0) {
+            res.status(400).json({ message: 'Customization prices must be valid positive numbers' });
+            return;
+          }
+        }
+      }
+
       // TODO: maybe batch this operation?
       if (customizations) {
         await prisma.menuCustomization.deleteMany({ where: { menuItemId: id } });
@@ -96,7 +133,7 @@ export class MenuController {
         where: { id },
         data: {
           name, categoryId,
-          price: price ? parseFloat(price) : undefined,
+          price: parsedPrice !== undefined ? parsedPrice : existing.price,
           description, image, veg, popular, available, isTiffin, mealType, planType,
           customizations: customizations?.length ? {
             create: customizations.map((c: any) => ({ name: c.name, price: parseFloat(c.price) }))

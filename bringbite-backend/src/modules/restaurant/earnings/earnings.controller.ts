@@ -3,7 +3,7 @@ import prisma from '../../../config/database';
 import { AppError } from '../../../middlewares/error.middleware';
 
 export class EarningsController {
-  // Get earnings summary
+  // Get earnings summary - TODO: Implement with proper schema
   async getSummary(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const restaurantId = req.user?.id;
@@ -18,17 +18,17 @@ export class EarningsController {
       const weekStart = new Date(today);
       weekStart.setDate(today.getDate() - 7);
 
-      // Today's earnings
+      // Today's earnings (using total from COMPLETED orders)
       const todayEarnings = await prisma.order.aggregate({
         where: {
           restaurantId,
-          status: 'DELIVERED',
-          deliveredAt: {
+          status: 'COMPLETED',
+          orderTime: {
             gte: today,
           },
         },
         _sum: {
-          restaurantEarning: true,
+          total: true,
         },
       });
 
@@ -36,51 +36,29 @@ export class EarningsController {
       const weeklyRevenue = await prisma.order.aggregate({
         where: {
           restaurantId,
-          status: 'DELIVERED',
-          deliveredAt: {
+          status: 'COMPLETED',
+          orderTime: {
             gte: weekStart,
           },
         },
         _sum: {
-          restaurantEarning: true,
+          total: true,
         },
       });
 
-      // Pending payout
-      const pendingPayout = await prisma.payout.aggregate({
-        where: {
-          restaurantId,
-          status: 'PENDING',
-        },
-        _sum: {
-          amount: true,
-        },
-      });
-
-      // Total commission (lifetime)
-      const totalCommission = await prisma.order.aggregate({
-        where: {
-          restaurantId,
-          status: 'DELIVERED',
-        },
-        _sum: {
-          platformCommission: true,
-        },
-      });
-
-      // Calculate growth percentages (mock for now)
+      // Mock data for fields not in schema yet
       const todayGrowth = 18;
       const weeklyGrowth = 8;
 
       res.status(200).json({
         status: 'success',
         data: {
-          todayEarnings: todayEarnings._sum.restaurantEarning || 0,
+          todayEarnings: todayEarnings._sum.total || 0,
           todayGrowth,
-          weeklyRevenue: weeklyRevenue._sum.restaurantEarning || 0,
+          weeklyRevenue: weeklyRevenue._sum.total || 0,
           weeklyGrowth,
-          pendingPayout: pendingPayout._sum.amount || 0,
-          totalCommission: totalCommission._sum.platformCommission || 0,
+          pendingPayout: 0,
+          totalCommission: 0,
         },
       });
     } catch (error) {
@@ -88,7 +66,7 @@ export class EarningsController {
     }
   }
 
-  // Get payout history
+  // Get payout history - TODO: Implement with proper schema
   async getPayoutHistory(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const restaurantId = req.user?.id;
@@ -97,26 +75,17 @@ export class EarningsController {
         throw new AppError('Authentication required', 401);
       }
 
-      const payouts = await prisma.payout.findMany({
-        where: {
-          restaurantId,
-        },
-        orderBy: {
-          createdAt: 'desc',
-        },
-        take: 10,
-      });
-
+      // Return empty array until payout model is added
       res.status(200).json({
         status: 'success',
-        data: { payouts },
+        data: { payouts: [] },
       });
     } catch (error) {
       next(error);
     }
   }
 
-  // Get chart data (earnings over time)
+  // Get chart data (earnings over time) - TODO: Implement with proper schema
   async getChartData(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const restaurantId = req.user?.id;
@@ -131,21 +100,21 @@ export class EarningsController {
       startDate.setDate(startDate.getDate() - days);
       startDate.setHours(0, 0, 0, 0);
 
-      // Get daily earnings
+      // Get daily earnings using orderTime
       const orders = await prisma.order.findMany({
         where: {
           restaurantId,
-          status: 'DELIVERED',
-          deliveredAt: {
+          status: 'COMPLETED',
+          orderTime: {
             gte: startDate,
           },
         },
         select: {
-          deliveredAt: true,
-          restaurantEarning: true,
+          orderTime: true,
+          total: true,
         },
         orderBy: {
-          deliveredAt: 'asc',
+          orderTime: 'asc',
         },
       });
 
@@ -153,10 +122,8 @@ export class EarningsController {
       const earningsByDate: Record<string, number> = {};
       
       orders.forEach((order) => {
-        if (order.deliveredAt) {
-          const date = order.deliveredAt.toISOString().split('T')[0];
-          earningsByDate[date] = (earningsByDate[date] || 0) + order.restaurantEarning;
-        }
+        const date = order.orderTime.toISOString().split('T')[0];
+        earningsByDate[date] = (earningsByDate[date] || 0) + order.total;
       });
 
       // Format for chart
