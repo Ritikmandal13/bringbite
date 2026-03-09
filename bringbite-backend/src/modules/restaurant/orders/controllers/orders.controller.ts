@@ -10,15 +10,54 @@ export class OrdersController {
         return;
       }
 
-      const { customerName, customerPhone, customerAddress, items, paymentMethod, total } = req.body;
+      const { customerName, customerPhone, customerAddress, items, paymentMethod } = req.body;
 
-      if (!customerName || !customerPhone || !customerAddress || !items || !paymentMethod || !total) {
-        res.status(400).json({ message: 'All fields are required' });
+      if (!customerName || !customerPhone || !customerAddress || !items || items.length === 0 || !paymentMethod) {
+        res.status(400).json({ message: 'All fields are required and items must not be empty' });
         return;
       }
 
+      // Fetch menu items from database
+      const itemIds = items.map((item: any) => item.menuItemId);
+      const dbItems = await prisma.menuItem.findMany({
+        where: {
+          id: { in: itemIds },
+          restaurantId: restaurantId
+        }
+      });
+
+      if (dbItems.length !== itemIds.length) {
+        res.status(400).json({ message: 'Some items are invalid or do not exist' });
+        return;
+      }
+
+      // Calculate totals
+      let subtotal = 0;
+      const orderItemsData = items.map((clientItem: any) => {
+        const dbItem = dbItems.find(item => item.id === clientItem.menuItemId);
+        const qty = parseInt(clientItem.qty, 10);
+        const itemSubtotal = dbItem!.price * qty;
+        subtotal += itemSubtotal;
+
+        return {
+          menuItemId: dbItem!.id,
+          name: dbItem!.name,
+          price: dbItem!.price,
+          quantity: qty,
+          subtotal: itemSubtotal
+        };
+      });
+
+      const deliveryCharge = 40;
+      const tax = subtotal * 0.05;
+      const discount = 0;
+      const totalAmount = subtotal + deliveryCharge + tax - discount;
+      const commissionRate = 15;
+      const platformCommission = totalAmount * (commissionRate / 100);
+      const restaurantEarning = totalAmount - platformCommission;
+
       // Generate order number
-      const orderNumber = `OD-${Date.now().toString().slice(-4)}`;
+      const orderNumber = `OD-${Date.now().toString().slice(-6)}`;
 
       const order = await prisma.order.create({
         data: {
@@ -26,15 +65,20 @@ export class OrdersController {
           orderNumber,
           customerName,
           customerPhone,
-          customerAddress,
-          total: parseFloat(total),
+          deliveryAddress: customerAddress,
+          subtotal,
+          deliveryCharge,
+          tax,
+          discount,
+          totalAmount,
+          restaurantEarning,
+          platformCommission,
+          commissionRate,
           paymentMethod,
+          paymentStatus: 'PENDING',
+          status: 'PENDING',
           items: {
-            create: items.map((item: any) => ({
-              name: item.name,
-              qty: parseInt(item.qty),
-              price: parseFloat(item.price)
-            }))
+            create: orderItemsData
           }
         },
         include: { items: true }
@@ -172,17 +216,17 @@ export class OrdersController {
         return;
       }
 
-      const [total, pending, preparing, ready, completed] = await Promise.all([
+      const [total, pending, preparing, ready, delivered] = await Promise.all([
         prisma.order.count({ where: { restaurantId } }),
         prisma.order.count({ where: { restaurantId, status: 'PENDING' } }),
         prisma.order.count({ where: { restaurantId, status: 'PREPARING' } }),
         prisma.order.count({ where: { restaurantId, status: 'READY' } }),
-        prisma.order.count({ where: { restaurantId, status: 'COMPLETED' } })
+        prisma.order.count({ where: { restaurantId, status: 'DELIVERED' } })
       ]);
 
       res.json({
         success: true,
-        data: { total, pending, preparing, ready, completed }
+        data: { total, pending, preparing, ready, completed: delivered }
       });
     } catch (error) {
       next(error);
