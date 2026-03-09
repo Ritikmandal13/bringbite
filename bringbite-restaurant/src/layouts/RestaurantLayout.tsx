@@ -22,7 +22,7 @@ const RestaurantLayout = () => {
     const location = useLocation();
     const navigate = useNavigate();
     const dispatch = useAppDispatch();
-    const { isAuthenticated } = useAppSelector(state => state.auth);
+    const { restaurant, isAuthenticated } = useAppSelector(state => state.auth);
     const { info: restaurantInfo } = useAppSelector(state => state.restaurant);
     const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
@@ -58,7 +58,7 @@ const RestaurantLayout = () => {
                 <div className="w-16 h-16 bg-primary rounded-2xl flex items-center justify-center mb-4 shadow-xl shadow-primary/20">
                     <Utensils size={32} className="text-white" />
                 </div>
-                <h3 className="font-semibold text-xl text-white mb-1">{restaurantInfo?.name || 'Restaurant'}</h3>
+                <h3 className="font-semibold text-xl text-white mb-1 truncate">{restaurant?.businessName || restaurantInfo?.name || 'Restaurant'}</h3>
                 <p className="text-slate-400 text-[10px] font-bold uppercase tracking-widest">Restaurant Dashboard</p>
             </div>
 
