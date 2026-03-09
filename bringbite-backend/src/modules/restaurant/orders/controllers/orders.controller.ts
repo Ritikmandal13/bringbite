@@ -68,10 +68,35 @@ export class OrdersController {
       const orders = await prisma.order.findMany({
         where,
         include: { items: true },
-        orderBy: { orderTime: 'desc' }
+        orderBy: { createdAt: 'desc' }
       });
 
-      res.json({ success: true, data: orders });
+      // Map backend status to frontend status
+      const statusMap: Record<string, string> = {
+        'PENDING': 'pending',
+        'CONFIRMED': 'pending',
+        'PREPARING': 'preparing',
+        'READY': 'ready',
+        'OUT_FOR_DELIVERY': 'ready',
+        'DELIVERED': 'completed',
+        'CANCELLED': 'completed',
+        'REFUNDED': 'completed'
+      };
+
+      // Transform response to match frontend expectations
+      const transformedOrders = orders.map(order => ({
+        ...order,
+        status: statusMap[order.status] || 'pending',
+        orderTime: order.createdAt,
+        total: order.totalAmount,
+        customerAddress: order.deliveryAddress,
+        items: order.items.map(item => ({
+          ...item,
+          qty: item.quantity
+        }))
+      }));
+
+      res.json({ success: true, data: transformedOrders });
     } catch (error) {
       next(error);
     }
