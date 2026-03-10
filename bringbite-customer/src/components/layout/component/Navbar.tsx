@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { User, ShoppingBasket, MapPin, Star, ArrowDownCircle, Search, X, Menu, Home, UtensilsCrossed, Tag, Truck, Calendar } from 'lucide-react';
 import { useCart } from "../../../hooks/useCart";
 import { useAppSelector } from "../../../store/hooks";
+import { useLocationStore } from '../../../hooks/useLocationStore';
 
 interface NavbarProps {
     onChangeLocation?: () => void;
@@ -11,6 +12,7 @@ interface NavbarProps {
 const Navbar = ({ onChangeLocation }: NavbarProps) => {
     const { cartCount, cartTotal, setIsCartOpen } = useCart();
     const { user } = useAppSelector(state => state.user);
+    const { address, openLocationModal } = useLocationStore();
     const location = useLocation();
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -109,12 +111,14 @@ const Navbar = ({ onChangeLocation }: NavbarProps) => {
                             </div>
 
                             {/* Middle: Location */}
-                            <div className="flex items-center gap-4 border-l border-gray-100 pl-10">
-                                <MapPin size={18} className="text-[#1E1E1E]" />
-                                <p className="text-[#1E1E1E] text-sm">Cyber City, <span className="font-bold underline">Phase 2, Gurgaon, Haryana</span></p>
+                            <div className="flex items-center gap-4 border-l border-gray-100 pl-10 max-w-[400px]">
+                                <MapPin size={18} className="text-[#1E1E1E] shrink-0" />
+                                <p className="text-[#1E1E1E] text-sm truncate font-medium">
+                                    {address || "Select your location"}
+                                </p>
                                 <button
-                                    onClick={onChangeLocation}
-                                    className="text-[#FF8A00] text-sm font-bold hover:underline ml-4"
+                                    onClick={openLocationModal}
+                                    className="text-[#FF8A00] text-sm font-bold hover:underline ml-auto whitespace-nowrap"
                                 >
                                     Change Location
                                 </button>
@@ -209,6 +213,26 @@ const Navbar = ({ onChangeLocation }: NavbarProps) => {
                         className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-gray-100"
                     >
                         <X size={22} className="text-[#03081F]" />
+                    </button>
+                </div>
+
+                {/* Mobile Location Selector */}
+                <div className="px-4 py-4 bg-gray-50 border-b border-gray-100 flex items-start gap-4">
+                    <MapPin size={20} className="text-[#FF8A00] shrink-0 mt-0.5" />
+                    <div className="flex-1 min-w-0">
+                        <p className="text-xs text-gray-500 font-bold uppercase tracking-wider mb-1">Your Delivery Area</p>
+                        <p className="text-[#1E1E1E] text-sm font-semibold truncate">
+                            {address || "Select your location"}
+                        </p>
+                    </div>
+                    <button
+                        onClick={() => {
+                            setIsMobileMenuOpen(false);
+                            openLocationModal();
+                        }}
+                        className="text-xs font-bold text-white bg-[#FF8A00] px-3 py-1.5 rounded-full hover:bg-[#E67700] transition-colors whitespace-nowrap shadow-sm"
+                    >
+                        Change
                     </button>
                 </div>
 

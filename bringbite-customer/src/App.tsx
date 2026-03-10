@@ -11,6 +11,9 @@ import CartMenu from "./pages/order/component/CartMenu";
 import { useEffect } from 'react';
 import TiffinsView from './pages/tiffin/TiffinsView';
 import TiffinDetailView from './pages/tiffin/TiffinDetailView';
+import AuthRequiredModal from './modals/AuthRequiredModal';
+import LocationModal from './modals/LocationModal';
+import { useLocationStore } from './hooks/useLocationStore';
 
 // Component to redirect to external restaurant registration
 const PartnerRedirect = () => {
@@ -49,10 +52,21 @@ const DeliveryRedirect = () => {
 };
 
 function App() {
+  const { address, openLocationModal } = useLocationStore();
+
+  // Prompt for location immediately on first load if it isn't set
+  useEffect(() => {
+    if (!address) {
+      openLocationModal();
+    }
+  }, [address, openLocationModal]);
+
   return (
     <Router>
       <ScrollToTop />
       <CartMenu />
+      <AuthRequiredModal />
+      <LocationModal />
       <Routes>
         <Route path="/" element={<FoodPlatform />} />
         <Route path="/restaurants" element={<RestaurantListingView />} />
