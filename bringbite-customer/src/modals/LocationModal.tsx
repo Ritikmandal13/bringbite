@@ -1,7 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, MapPin, Target, Search } from 'lucide-react';
+import { X, MapPin, Target, Search, Home, UtensilsCrossed, Check } from 'lucide-react';
 import { useLocationStore } from '../hooks/useLocationStore';
+import { useAppDispatch, useAppSelector } from '../store/hooks';
+import { addAddress } from '../store/slices/userSlice';
 import { useJsApiLoader, GoogleMap, Marker } from '@react-google-maps/api';
 import usePlacesAutocomplete, {
     getGeocode,
@@ -10,10 +12,47 @@ import usePlacesAutocomplete, {
 
 const libraries: ("places" | "geometry" | "drawing" | "visualization")[] = ["places"];
 
+// Helper to clean duplicate chunks from Google Maps API ("8/8, 8/8, Pune") and extract a clean area name
+const extractAreaAndSanitize = (result: google.maps.GeocoderResult) => {
+    if (!result) return { fullAddress: '', areaName: '' };
+    
+    // Find precise area name (Koregaon Park, etc)
+    const components = result.address_components;
+    const sublocality = components.find(c => c.types.includes('sublocality'))?.long_name;
+    const neighborhood = components.find(c => c.types.includes('neighborhood'))?.long_name;
+    const locality = components.find(c => c.types.includes('locality'))?.long_name;
+    const route = components.find(c => c.types.includes('route'))?.long_name;
+    
+    const areaName = sublocality || neighborhood || locality || route || "Selected Area";
+    
+    // Sanitize address (remove identical consecutive/duplicate parts)
+    const parts = result.formatted_address.split(',').map(p => p.trim());
+    const uniqueParts = parts.filter((part, index) => parts.indexOf(part) === index);
+    
+    return {
+        fullAddress: uniqueParts.join(', '),
+        areaName
+    };
+};
+
 const LocationModal: React.FC = () => {
-    const { isLocationModalOpen, closeLocationModal, setLocation, lat, lng } = useLocationStore();
+    const dispatch = useAppDispatch();
+    const { user } = useAppSelector(state => state.user);
+    const { isLocationModalOpen, closeLocationModal, setLocation, lat, lng, address } = useLocationStore();
     const [mapCenter, setMapCenter] = useState({ lat: 28.4595, lng: 77.0266 }); // Default to Gurgaon
+    const markerRef = useRef<google.maps.Marker | null>(null);
+
+    // Multi-step state
+    const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
     const [isLocating, setIsLocating] = useState(false);
+    
+    // Step 4 Address details
+    const [addressDetails, setAddressDetails] = useState({
+        fullAddress: '',
+        areaName: '', // Extracted sublocality
+        landmark: '',
+        label: 'Home'
+    });
 
     // Initialize Google Maps API
     const { isLoaded, loadError } = useJsApiLoader({
@@ -59,9 +98,11 @@ const LocationModal: React.FC = () => {
         try {
             const results = await getGeocode({ address });
             const { lat, lng } = await getLatLng(results[0]);
+            const { fullAddress, areaName } = extractAreaAndSanitize(results[0]);
+            
             setMapCenter({ lat, lng });
-            setLocation(address, lat, lng);
-            closeLocationModal();
+            setAddressDetails(prev => ({ ...prev, fullAddress, areaName }));
+            setStep(3); // Move to Map Fine Tune
         } catch (error) {
             console.error("Error fetching geocode:", error);
         }
@@ -85,10 +126,10 @@ const LocationModal: React.FC = () => {
                 try {
                     const results = await getGeocode({ location: { lat: currentLat, lng: currentLng } });
                     if (results[0]) {
-                        const formattedAddress = results[0].formatted_address;
-                        setValue(formattedAddress, false);
-                        setLocation(formattedAddress, currentLat, currentLng);
-                        closeLocationModal();
+                        const { fullAddress, areaName } = extractAreaAndSanitize(results[0]);
+                        setValue(fullAddress, false);
+                        setAddressDetails(prev => ({ ...prev, fullAddress, areaName }));
+                        setStep(3); // Move to Map fine-tune
                     }
                 } catch (error) {
                     console.error("Reverse geocoding failed", error);
@@ -102,6 +143,30 @@ const LocationModal: React.FC = () => {
             }
         );
     };
+
+    const handleSaveAddress = () => {
+        // 1. Set global active location
+        setLocation(addressDetails.fullAddress, mapCenter.lat, mapCenter.lng);
+        
+        // 2. Save to user profile (mock)
+        dispatch(addAddress({
+            type: addressDetails.label === 'Other' ? addressDetails.areaName : addressDetails.label, // ✅ Fix: If 'Other', use Area Name instead of "Other Location" label
+            area: addressDetails.areaName, // ✅ Save area for truncation in UI
+            address: `${addressDetails.fullAddress}${addressDetails.landmark ? ' (Landmark: ' + addressDetails.landmark + ')' : ''}`,
+            isDefault: true
+        }));
+        
+        // 3. Close & Reset
+        closeLocationModal();
+        setTimeout(() => setStep(1), 300);
+    };
+
+    // Reset step when modal opens/closes
+    useEffect(() => {
+        if (isLocationModalOpen) {
+            setStep(1);
+        }
+    }, [isLocationModalOpen]);
 
     if (!isLocationModalOpen) return null;
 
@@ -123,7 +188,19 @@ const LocationModal: React.FC = () => {
                 >
                     {/* Header */}
                     <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 shrink-0 bg-white z-20">
-                        <h2 className="text-xl font-bold font-display text-dark">Select Delivery Location</h2>
+                        <div className="flex items-center gap-3">
+                            {step > 1 && (
+                                <button onClick={() => setStep(step - 1 as any)} className="text-gray-400 hover:text-dark">
+                                    <X size={20} className="transform rotate-180" /> {/* Back arrow placeholder */}
+                                </button>
+                            )}
+                            <h2 className="text-xl font-bold font-display text-dark">
+                                {step === 1 && "Where should we deliver?"}
+                                {step === 2 && "Enter your location"}
+                                {step === 3 && "Move pin to exact location"}
+                                {step === 4 && "Save Address"}
+                            </h2>
+                        </div>
                         <button
                             onClick={closeLocationModal}
                             className="p-2 text-gray-400 transition-colors rounded-full hover:bg-gray-100 hover:text-gray-600"
@@ -133,104 +210,215 @@ const LocationModal: React.FC = () => {
                     </div>
 
                     {/* Content */}
-                    <div className="flex flex-col flex-1 overflow-hidden relative">
-                        {/* Top Controls Panel */}
-                        <div className="shrink-0 bg-white px-6 pb-6 pt-4 shadow-sm relative z-20 flex flex-col gap-4">
-                            
-                            {/* Search Autocomplete */}
-                            <div className="relative z-30">
-                                <div className="relative flex items-center">
-                                    <Search className="absolute left-4 text-gray-400" size={20} />
-                                    <input
-                                        value={value}
-                                        onChange={(e) => setValue(e.target.value)}
-                                        disabled={!ready}
-                                        placeholder="Search for your area or street name..."
-                                        className="w-full py-3.5 pl-12 pr-4 bg-gray-50 border border-gray-200 text-dark rounded-xl focus:border-primary focus:bg-white focus:outline-none focus:ring-4 focus:ring-primary/10 transition-all placeholder:text-gray-400 font-medium disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
-                                    />
-                                    {value && (
-                                        <button 
-                                            onClick={() => { setValue(""); clearSuggestions(); }}
-                                            className="absolute right-4 text-gray-400 hover:text-gray-600 bg-gray-100 rounded-full p-1"
-                                        >
-                                            <X size={14} />
-                                        </button>
-                                    )}
-                                </div>
-
-                                {/* Autocomplete Dropdown */}
-                                {status === "OK" && (
-                                    <ul className="absolute top-[100%] left-0 right-0 mt-2 bg-white rounded-xl shadow-[0_10px_40px_-10px_rgba(0,0,0,0.15)] border border-gray-100 max-h-60 overflow-y-auto z-50 custom-scrollbar">
-                                        {data.map(({ place_id, description, structured_formatting }) => (
-                                            <li
-                                                key={place_id}
-                                                onClick={() => handleSelect(description)}
-                                                className="flex items-start gap-4 p-4 cursor-pointer hover:bg-blue-50 transition-colors border-b border-gray-50 last:border-0"
-                                            >
-                                                <div className="mt-0.5 bg-blue-100 p-2 rounded-full text-blue-600 shrink-0">
-                                                    <MapPin size={16} />
-                                                </div>
-                                                <div className="flex flex-col">
-                                                    <span className="text-sm font-bold text-dark">{structured_formatting.main_text}</span>
-                                                    <span className="text-xs text-gray-500 mt-0.5">{structured_formatting.secondary_text}</span>
-                                                </div>
-                                            </li>
-                                        ))}
-                                    </ul>
+                    <div className="flex flex-col flex-1 overflow-hidden relative bg-white">
+                        
+                        {/* Step 1: Intent */}
+                        {step === 1 && (
+                            <div className="p-6 md:p-8 flex flex-col items-center text-center gap-4 md:gap-6 my-auto max-h-[100%] overflow-y-auto custom-scrollbar">
+                                {!user?.addresses?.length && (
+                                    <div className="w-16 h-16 md:w-20 md:h-20 bg-primary/10 rounded-full flex items-center justify-center mt-2 mb-2 shrink-0">
+                                        <MapPin size={32} className="text-primary" />
+                                    </div>
                                 )}
-                            </div>
+                                <div>
+                                    <h3 className="text-[22px] md:text-2xl font-bold text-dark mb-1">Delivery Location</h3>
+                                    <p className="text-sm text-gray-500">Provide your location to see nearby restaurants.</p>
+                                </div>
 
-                            {/* Auto Locate Button */}
-                            <button
-                                onClick={handleAutoLocate}
-                                disabled={isLocating}
-                                className="flex items-center gap-3 w-full p-3 rounded-xl font-semibold text-primary hover:bg-primary/5 transition-colors disabled:opacity-50 border border-transparent hover:border-primary/20 group"
-                            >
-                                <div className="bg-primary/10 p-2 rounded-full group-hover:bg-primary/20 transition-colors">
-                                    {isLocating ? (
-                                        <div className="w-5 h-5 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
+                                {/* SAVED ADDRESSES */}
+                                {user && user.addresses && user.addresses.length > 0 && (
+                                    <div className="w-full text-left mt-2 mb-2">
+                                        <p className="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-3 pl-1">Saved Addresses</p>
+                                        <div className="flex flex-col gap-2">
+                                            {user.addresses.map((savedAddress) => (
+                                                <div 
+                                                    key={savedAddress.id}
+                                                    onClick={() => {
+                                                        setLocation(savedAddress.address, 0, 0); 
+                                                        closeLocationModal();
+                                                    }}
+                                                    className="flex items-start gap-3 p-4 rounded-xl border border-gray-100 hover:border-primary/30 hover:bg-orange-50/30 transition-all cursor-pointer group relative"
+                                                >
+                                                    <div className="mt-0.5 bg-gray-50 group-hover:bg-white group-hover:shadow-sm p-2 rounded-lg text-gray-400 group-hover:text-primary transition-all shrink-0">
+                                                        {savedAddress.type === 'Home' ? <Home size={18} /> : savedAddress.type === 'Work' ? <UtensilsCrossed size={18} /> : <MapPin size={18} />}
+                                                    </div>
+                                                    <div className="flex-1 pr-6 text-left">
+                                                        <h5 className="text-[14px] font-bold text-dark group-hover:text-primary transition-colors">{savedAddress.type}</h5>
+                                                        <p className="text-[12px] text-gray-500 mt-0.5 line-clamp-1">{savedAddress.address}</p>
+                                                    </div>
+                                                    {address?.includes(savedAddress.address.substring(0, 10)) && (
+                                                        <div className="absolute right-4 top-1/2 -translate-y-1/2 text-primary bg-primary/10 p-1 rounded-full shrink-0">
+                                                            <Check size={14} />
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+
+                                <div className="w-full flex flex-col gap-3 mt-2 md:mt-4 pb-2">
+                                    <button
+                                        onClick={handleAutoLocate}
+                                        className="w-full py-3.5 md:py-4 bg-primary text-white rounded-xl font-bold text-[15px] md:text-lg hover:bg-primary/90 transition-colors shadow-lg shadow-primary/25 flex items-center justify-center gap-2"
+                                    >
+                                        <Target size={18} />
+                                        Use current location
+                                    </button>
+                                    <button
+                                        onClick={() => setStep(2)}
+                                        className="w-full py-3.5 md:py-4 bg-gray-50 border border-gray-200 text-dark rounded-xl font-bold text-[15px] md:text-lg hover:bg-gray-100 transition-colors"
+                                    >
+                                        Enter address manually
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Step 2: Search UI & Map */}
+                        {(step === 2 || step === 3) && (
+                            <>
+                                {/* Search Panel (Hidden during step 3) */}
+                                {step === 2 && (
+                                    <div className="shrink-0 bg-white px-6 pb-6 pt-4 shadow-sm relative z-20 flex flex-col gap-4 border-b border-gray-100">
+                                        <div className="relative z-30">
+                                            <div className="relative flex items-center">
+                                                <Search className="absolute left-4 text-gray-400" size={20} />
+                                                <input
+                                                    value={value}
+                                                    onChange={(e) => setValue(e.target.value)}
+                                                    disabled={!ready}
+                                                    placeholder="Search for your area..."
+                                                    className="w-full py-3.5 pl-12 pr-4 bg-gray-50 border border-gray-200 text-dark rounded-xl focus:border-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all placeholder:text-gray-400 font-medium disabled:opacity-50"
+                                                />
+                                            </div>
+
+                                            {/* Autocomplete Dropdown */}
+                                            {status === "OK" && (
+                                                <ul className="absolute top-[100%] left-0 right-0 mt-2 bg-white rounded-xl shadow-xl border border-gray-100 max-h-60 overflow-y-auto z-50 custom-scrollbar">
+                                                    {data.map(({ place_id, description, structured_formatting }) => (
+                                                        <li
+                                                            key={place_id}
+                                                            onClick={() => handleSelect(description)}
+                                                            className="flex items-start gap-4 p-4 cursor-pointer hover:bg-orange-50 transition-colors border-b border-gray-50"
+                                                        >
+                                                            <div className="mt-0.5 bg-orange-100 p-2 rounded-full text-primary shrink-0">
+                                                                <MapPin size={16} />
+                                                            </div>
+                                                            <div className="flex flex-col">
+                                                                <span className="text-sm font-bold text-dark">{structured_formatting.main_text}</span>
+                                                                <span className="text-xs text-gray-500 mt-0.5">{structured_formatting.secondary_text}</span>
+                                                            </div>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            )}
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Map View (Interactive during step 3) */}
+                                <div className="flex-1 bg-gray-100 relative min-h-[300px] z-10">
+                                    {isLoaded ? (
+                                        <GoogleMap
+                                            mapContainerStyle={{ width: '100%', height: '100%' }}
+                                            center={mapCenter}
+                                            zoom={16}
+                                            options={{ 
+                                                disableDefaultUI: true,
+                                                gestureHandling: 'greedy'
+                                            }}
+                                        >
+                                            <Marker 
+                                                position={mapCenter} 
+                                                draggable={step === 3}
+                                                onDragEnd={(e) => {
+                                                    if (e.latLng) {
+                                                        setMapCenter({ lat: e.latLng.lat(), lng: e.latLng.lng() });
+                                                    }
+                                                }}
+                                            />
+                                        </GoogleMap>
                                     ) : (
-                                        <Target size={20} className="text-primary" />
+                                        <div className="absolute inset-0 flex items-center justify-center">
+                                            <div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin"></div>
+                                        </div>
+                                    )}
+
+                                    {/* Map overlay controls for step 3 */}
+                                    {step === 3 && (
+                                        <div className="absolute bottom-6 left-6 right-6">
+                                            <div className="bg-white p-4 rounded-xl shadow-xl border border-gray-100">
+                                                <p className="text-sm font-bold text-dark mb-1 line-clamp-1">{addressDetails.fullAddress}</p>
+                                                <p className="text-xs text-gray-500 mb-4">Drag the map pin to adjust your exact location</p>
+                                                <button
+                                                    onClick={() => setStep(4)}
+                                                    className="w-full py-3 bg-primary text-white rounded-lg font-bold hover:bg-primary/90 transition-colors"
+                                                >
+                                                    Confirm Location
+                                                </button>
+                                            </div>
+                                        </div>
                                     )}
                                 </div>
-                                <div className="flex flex-col items-start">
-                                    <span className="text-sm font-bold">Use Current Location</span>
-                                    <span className="text-xs text-gray-500 font-normal">Using GPS</span>
-                                </div>
-                            </button>
-                        </div>
+                            </>
+                        )}
 
-                        {/* Map View */}
-                        <div className="flex-1 bg-gray-100 relative min-h-[300px] z-10 border-t border-gray-200">
-                            {isLoaded ? (
-                                <GoogleMap
-                                    mapContainerStyle={{ width: '100%', height: '100%' }}
-                                    center={mapCenter}
-                                    zoom={15}
-                                    options={{ 
-                                        disableDefaultUI: true, 
-                                        zoomControl: true,
-                                        gestureHandling: 'greedy'
-                                    }}
-                                >
-                                    <Marker position={mapCenter} />
-                                </GoogleMap>
-                            ) : (
-                                <div className="absolute inset-0 flex items-center justify-center">
-                                    <div className="w-8 h-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin"></div>
+                        {/* Step 4: Save Details */}
+                        {step === 4 && (
+                            <div className="p-6 flex-1 overflow-y-auto">
+                                <div className="bg-orange-50 p-4 rounded-xl mb-6">
+                                    <div className="flex items-start gap-3">
+                                        <MapPin className="text-primary shrink-0 mt-0.5" size={20} />
+                                        <div>
+                                            <p className="text-sm font-bold text-dark">Selected Address</p>
+                                            <p className="text-xs text-gray-600 mt-1 leading-relaxed">{addressDetails.fullAddress}</p>
+                                        </div>
+                                    </div>
                                 </div>
-                            )}
-                            {loadError && (
-                                <div className="absolute inset-0 flex flex-col items-center justify-center bg-gray-50 p-6 text-center">
-                                    <MapPin size={40} className="text-gray-300 mb-3" />
-                                    <p className="text-red-500 font-semibold mb-1">Map failed to load</p>
-                                    <p className="text-xs text-gray-400">Please check your internet connection or API key.</p>
+
+                                <div className="space-y-5">
+                                    <div>
+                                        <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Save address as</label>
+                                        <div className="flex gap-3">
+                                            {['Home', 'Work', 'Other'].map(label => (
+                                                <button
+                                                    key={label}
+                                                    onClick={() => setAddressDetails(prev => ({ ...prev, label }))}
+                                                    className={`px-4 py-2 rounded-full text-sm font-bold border transition-colors ${
+                                                        addressDetails.label === label 
+                                                        ? 'bg-primary/10 border-primary text-primary' 
+                                                        : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'
+                                                    }`}
+                                                >
+                                                    {label}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">House/Flat/Floor No.</label>
+                                        <input
+                                            value={addressDetails.landmark}
+                                            onChange={(e) => setAddressDetails(prev => ({ ...prev, landmark: e.target.value }))}
+                                            placeholder="Eg: Flat 4B, 3rd Floor"
+                                            className="w-full py-3 px-4 bg-gray-50 border border-gray-200 text-dark rounded-xl focus:border-primary focus:bg-white focus:outline-none"
+                                        />
+                                    </div>
                                 </div>
-                            )}
-                            
-                            {/* Gradient Overlay for map top edge */}
-                            <div className="absolute top-0 left-0 right-0 h-4 bg-gradient-to-b from-black/5 to-transparent pointer-events-none" />
-                        </div>
+
+                                <div className="mt-8">
+                                    <button
+                                        onClick={handleSaveAddress}
+                                        className="w-full py-4 bg-primary text-white rounded-xl font-bold text-lg hover:bg-primary/90 transition-colors shadow-lg shadow-primary/25"
+                                    >
+                                        Save & Continue
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                        
                     </div>
                 </motion.div>
             </motion.div>

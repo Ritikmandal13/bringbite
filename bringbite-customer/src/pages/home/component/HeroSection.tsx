@@ -1,5 +1,8 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
+import { MapPin, Search, ChevronDown, Clock, Star, Users } from 'lucide-react';
+import { useLocationStore } from '../../../hooks/useLocationStore';
+import { useAppSelector } from '../../../store/hooks';
 
 interface HeroSectionProps {
     onPostcodeSubmit?: (data: { method: any; postcode: string }) => void;
@@ -7,6 +10,8 @@ interface HeroSectionProps {
 
 const HeroSection = ({ onPostcodeSubmit }: HeroSectionProps) => {
     const [postcode, setPostcode] = useState('');
+    const { address, openLocationModal } = useLocationStore();
+    const { user } = useAppSelector(state => state.user);
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -27,90 +32,132 @@ const HeroSection = ({ onPostcodeSubmit }: HeroSectionProps) => {
 
     return (
         <section className="bg-white px-4 pb-2">
-            {/* Mobile Hero */}
-            <div className="block md:hidden pb-4">
-                <div className="rounded-[24px] bg-[#03081F] relative overflow-hidden shadow-xl">
-                    {/* Decorative Background */}
-                    <div className="absolute inset-0 opacity-[0.03] pointer-events-none"
-                        style={{ backgroundImage: 'radial-gradient(#FF8A00 0.5px, transparent 0.5px)', backgroundSize: '24px 24px' }}
-                    />
-                    <div className="absolute -top-24 -right-24 w-60 h-60 bg-[#FF8A00]/20 rounded-full blur-[60px]" />
-                    <div className="absolute top-1/2 -left-12 w-40 h-40 bg-emerald-500/15 rounded-full blur-[50px]" />
+            {/* Mobile Hero (App-style utility focused) */}
+            <div className="block md:hidden px-4 pt-1 pb-6 bg-white overflow-hidden shadow-[0_10px_40px_-15px_rgba(0,0,0,0.05)] border-b border-gray-100 rounded-b-3xl">
+                
+                {/* 0. Promo Banner */}
+                <div className="-mx-4 -mt-1 mb-5 bg-gradient-to-r from-[#FFF5EC] to-orange-50/50 px-4 py-2 border-b border-orange-100/50 flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                        <div className="bg-primary/20 p-1 rounded-full">
+                            <Star size={10} className="text-primary fill-primary" />
+                        </div>
+                        <span className="text-[12px] font-black text-dark tracking-tight">SAVE 5% TODAY</span>
+                    </div>
+                    <span className="text-[10px] font-black tracking-widest text-primary bg-white px-2.5 py-1 rounded shadow-sm border border-primary/10">ORDER5</span>
+                </div>
 
-                    {/* Mobile Content (Pushed down to prevent navbar overlap) */}
-                    <div className="px-6 pt-[100px] pb-4 relative z-10 text-center">
-                        <motion.div
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.5 }}
-                        >
-                            <span className="inline-block px-3 py-1 bg-white/10 backdrop-blur-md rounded-full text-white/80 text-[9px] font-black uppercase tracking-widest mb-5 border border-white/10 shadow-sm">
-                                Premium Food Delivery
+                {/* 1. Location Upfront */}
+                <div 
+                    className="flex items-start gap-2 mb-6 cursor-pointer group"
+                    onClick={openLocationModal}
+                >
+                    <MapPin size={24} className="text-primary mt-1 shadow-sm rounded-full" />
+                    <div className="flex flex-col flex-1 min-w-0">
+                        <div className="flex items-center gap-1">
+                            <span className="text-[18px] font-black text-dark tracking-tight truncate">
+                                {(() => {
+                                    if (!user || !address) return 'Select Location';
+                                    const savedType = user.addresses?.find(a => address.includes(a.address.substring(0,10)))?.type;
+                                    if (savedType === 'Home' || savedType === 'Work') return savedType;
+                                    const parts = address.split(',').map(p => p.trim()).filter((item, pos, self) => self.indexOf(item) === pos);
+                                    const validArea = parts.find(p => /[A-Za-z]{4,}/.test(p) && !p.includes('/'));
+                                    return validArea || savedType || 'Delivery Area';
+                                })()}
                             </span>
-                            <h1 className="text-[36px] sm:text-[42px] font-black leading-[1.05] text-white mb-4 tracking-[-0.02em]">
-                                Feast Your Senses,<br />
-                                <span className="text-[#FF8A00] pr-2">Fast</span><span className="text-white">and Fresh</span>
-                            </h1>
-                            <p className="text-white/60 text-[13px] font-semibold mb-8 max-w-[280px] mx-auto leading-relaxed">
-                                Curated restaurant meals, takeaway, and fresh groceries.
-                            </p>
-                        </motion.div>
-
-                        {/* Mobile Postcode Input */}
-                        <motion.form
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.5, delay: 0.2 }}
-                            onSubmit={handleSubmit}
-                            className="flex items-center bg-white/10 backdrop-blur-xl border border-white/20 rounded-full p-1.5 shadow-2xl relative z-20 w-full max-w-[340px] mx-auto"
-                        >
-                            <input
-                                type="text"
-                                placeholder="Enter your postcode..."
-                                className="flex-1 px-4 py-2.5 bg-transparent outline-none text-white font-bold placeholder-white/40 text-sm"
-                                value={postcode}
-                                onChange={(e) => setPostcode(e.target.value.toUpperCase())}
-                            />
-                            <button
-                                type="submit"
-                                className="bg-[#FF8A00] text-white px-6 py-3 rounded-full font-black text-xs uppercase tracking-widest hover:bg-[#E67700] transition-all shadow-[0_4px_14px_rgba(255,138,0,0.4)] active:scale-95"
-                            >
-                                Search
-                            </button>
-                        </motion.form>
+                            <ChevronDown size={20} className="text-primary" />
+                        </div>
+                        <p className="text-[13px] text-gray-500 font-bold truncate pr-4">
+                            {(() => {
+                                if (!address) return 'Click to set your delivery address';
+                                const parts = address.split(',').map(p => p.trim()).filter((item, pos, self) => self.indexOf(item) === pos);
+                                // Filter out parts that contain numbers (like house/plot numbers) or are too short
+                                const areaParts = parts.filter(p => !/\d/.test(p) && p.length > 2);
+                                return areaParts.length > 0 ? areaParts.join(', ') : parts.join(', ');
+                            })()}
+                        </p>
                     </div>
+                </div>
 
-                    {/* Dynamic Mobile Food Graphic */}
-                    <div className="px-4 pb-6 pt-4 relative z-10 w-full overflow-hidden flex justify-center">
-                        <motion.div
-                            initial={{ y: 20, opacity: 0 }}
-                            animate={{ y: 0, opacity: 1 }}
-                            transition={{ delay: 0.3 }}
-                            className="relative"
-                        >
-                            <img
-                                src="/bringbite_hero2.png"
-                                alt="Delicious gourmet noodles"
-                                className="w-[280px] h-auto max-h-[250px] object-cover rounded-[28px] shadow-2xl border-2 border-white/5"
-                            />
+                {/* 2. Headline */}
+                <div className="mb-6 flex flex-col items-center text-center">
+                    <p className="text-gray-500 font-black tracking-widest text-[11px] mb-2 uppercase flex items-center justify-center gap-2">
+                        {(() => {
+                            const hour = new Date().getHours();
+                            if (hour >= 6 && hour < 11) return 'Good morning ☀️';
+                            if (hour >= 11 && hour < 15) return 'Lunch time? 🍱';
+                            if (hour >= 15 && hour < 19) return 'Evening cravings? 🌆';
+                            return 'Late night hunger? 🌙';
+                        })()}
+                    </p>
+                    <h1 className="text-[32px] font-black text-dark leading-[1.05] tracking-tight">
+                        Order food you'll<br/>
+                        <span className="text-primary">actually crave.</span>
+                    </h1>
+                </div>
 
-                            {/* Floating Badge */}
-                            <motion.div
-                                initial={{ scale: 0.8, opacity: 0 }}
-                                animate={{ scale: 1, opacity: 1 }}
-                                transition={{ delay: 0.6 }}
-                                className="absolute -right-2 top-8 bg-white/10 backdrop-blur-md rounded-full shadow-[0_10px_30px_rgba(0,0,0,0.3)] z-20 border border-white/10"
-                            >
-                                <div className="bg-emerald-500 text-white text-[10px] sm:text-xs font-black uppercase tracking-widest px-4 py-2 rounded-full whitespace-nowrap shadow-inner flex items-center gap-2">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
-                                    30 Min Delivery
-                                </div>
-                            </motion.div>
-
-                            {/* Decorative blur blob behind image */}
-                            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[200px] h-[200px] bg-[#FF8A00]/20 rounded-full blur-[40px] -z-10" />
-                        </motion.div>
+                {/* 3. Utility Search Bar */}
+                <div className="flex items-center gap-3 mb-6 mx-1">
+                    <div className="relative flex-1 shadow-[0_8px_30px_rgba(0,0,0,0.06)] rounded-2xl">
+                        <div className="absolute inset-y-0 left-4 flex items-center pointer-events-none">
+                            <Search size={20} className="text-primary" />
+                        </div>
+                        <input 
+                            type="text"
+                            placeholder="Search dishes, restaurants..."
+                            className="w-full bg-white border border-gray-200 outline-none text-dark font-bold py-4 pl-12 pr-4 rounded-2xl placeholder-gray-400 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all text-[15px]"
+                        />
                     </div>
+                    
+                    {/* Separate Filter Button */}
+                    <button className="h-[56px] w-[56px] shrink-0 bg-orange-50 rounded-2xl border border-orange-100 flex items-center justify-center shadow-sm active:scale-95 transition-transform">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-primary"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+                    </button>
+                </div>
+
+                {/* 4. Trust Strip */}
+                <div className="flex items-center justify-between mb-7 px-2">
+                    <div className="flex items-center gap-2 text-dark">
+                        <div className="w-7 h-7 rounded-full bg-orange-50 flex items-center justify-center border border-orange-100">
+                            <Clock size={12} className="text-primary" />
+                        </div>
+                        <span className="text-[13px] font-extrabold tracking-tight">30min</span>
+                    </div>
+                    <div className="w-[1.5px] h-3 bg-gray-200" />
+                    <div className="flex items-center gap-2 text-dark">
+                        <div className="w-7 h-7 rounded-full bg-orange-50 flex items-center justify-center border border-orange-100">
+                            <Users size={12} className="text-primary" />
+                        </div>
+                        <span className="text-[13px] font-extrabold tracking-tight">500+</span>
+                    </div>
+                    <div className="w-[1.5px] h-3 bg-gray-200" />
+                    <div className="flex items-center gap-2 text-dark">
+                        <div className="w-7 h-7 rounded-full bg-orange-50 flex items-center justify-center border border-orange-100">
+                            <Star size={12} className="text-primary fill-primary" />
+                        </div>
+                        <span className="text-[13px] font-extrabold tracking-tight">4.8</span>
+                    </div>
+                </div>
+
+                {/* 5. Category Quick Picks */}
+                <div 
+                    className="flex overflow-x-auto gap-4 pb-2 -mx-4 px-5 custom-scrollbar hide-scrollbar"
+                    style={{ WebkitMaskImage: 'linear-gradient(to right, black 85%, transparent 100%)' }}
+                >
+                    {[
+                        { name: 'Biryani', icon: '🥘', color: 'bg-orange-50', border: 'border-orange-100', size: 'text-3xl' },
+                        { name: 'Burgers', icon: '🍔', color: 'bg-yellow-50', border: 'border-yellow-100', size: 'text-3xl' },
+                        { name: 'Healthy', icon: '🥗', color: 'bg-green-50', border: 'border-green-100', size: 'text-3xl' },
+                        { name: 'Pizza', icon: '🍕', color: 'bg-red-50', border: 'border-red-100', size: 'text-3xl' },
+                        { name: 'Rolls', icon: '🌯', color: 'bg-purple-50', border: 'border-purple-100', size: 'text-3xl' },
+                        { name: 'Desserts', icon: '🍦', color: 'bg-pink-50', border: 'border-pink-100', size: 'text-3xl' },
+                    ].map((cat, i) => (
+                        <div key={i} className="flex flex-col items-center gap-2.5 cursor-pointer group shrink-0">
+                            <div className={`w-[72px] h-[72px] rounded-[22px] ${cat.color} flex items-center justify-center shadow-sm border ${cat.border} transition-transform active:scale-95`}>
+                                <span className={cat.size}>{cat.icon}</span>
+                            </div>
+                            <span className="text-[12px] font-extrabold text-gray-600 tracking-tight">{cat.name}</span>
+                        </div>
+                    ))}
                 </div>
             </div>
 
