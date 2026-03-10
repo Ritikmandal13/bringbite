@@ -27,14 +27,21 @@ export class CategoryController {
 
       const slug = name.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]+/g, '');
       
-      const existing = await prisma.category.findUnique({ where: { slug } });
+      const existing = await prisma.category.findFirst({
+        where: { slug }
+      });
+      
       if (existing) {
         res.status(400).json({ message: 'Category already exists' });
         return;
       }
 
       const category = await prisma.category.create({
-        data: { name, slug, description: description || null }
+        data: { 
+          name, 
+          slug, 
+          description: description || null
+        }
       });
 
       res.status(201).json({ success: true, message: 'Category created', data: category });
@@ -53,7 +60,10 @@ export class CategoryController {
         return;
       }
 
-      const existing = await prisma.category.findUnique({ where: { id } });
+      const existing = await prisma.category.findFirst({ 
+        where: { id } 
+      });
+      
       if (!existing) {
         res.status(404).json({ message: 'Category not found' });
         return;
@@ -81,7 +91,7 @@ export class CategoryController {
         return;
       }
 
-      const existing = await prisma.category.findUnique({
+      const existing = await prisma.category.findFirst({
         where: { id },
         include: { _count: { select: { menuItems: true } } }
       });

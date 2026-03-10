@@ -30,8 +30,8 @@ const RestaurantAuthView = () => {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        console.log('🔐 Login Form Submit Started');
-        console.log('📋 Form Data:', { email, password: '***' });
+        console.log('Login Form Submit Started');
+        console.log('Form Data:', { email, password: '***' });
 
         if (!validateForm()) {
             return;
@@ -46,31 +46,31 @@ const RestaurantAuthView = () => {
                 password: password,
             });
 
-            console.log('✅ Login Response:', response);
+            console.log('Login Response:', response);
 
             dispatch(loginSuccess({
                 restaurant: response.data.restaurant,
                 token: response.data.token,
             }));
 
-            console.log('✅ Login Successful, redirecting to dashboard...');
+            console.log('Login Successful, redirecting to dashboard...');
             navigate('/manage');
         } catch (err: any) {
-            console.error('❌ Login Error:', err);
-            console.error('❌ Error Response:', err.response?.data);
-            console.error('❌ Full Error Object:', JSON.stringify(err, null, 2));
+            console.error('Login Error:', err);
+            console.error('Error Response:', err.response?.data);
+            console.error('Full Error Object:', JSON.stringify(err, null, 2));
 
             const errorMessage = err.response?.data?.message || 'Login failed. Please try again.';
             const backendErrors = err.response?.data?.errors || [];
 
-            console.log('📋 Extracted Error Message:', errorMessage);
-            console.log('📋 Backend Errors Array:', backendErrors);
+            console.log('Extracted Error Message:', errorMessage);
+            console.log('Backend Errors Array:', backendErrors);
 
             if (backendErrors.length > 0) {
-                console.log('❌ Backend Validation Errors:', backendErrors);
+                console.log('Backend Validation Errors:', backendErrors);
                 setValidationErrors(backendErrors.map((e: any) => e.msg));
             } else {
-                console.log('❌ General Error:', errorMessage);
+                console.log('General Error:', errorMessage);
                 setValidationErrors([errorMessage]);
             }
 

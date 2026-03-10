@@ -7,18 +7,7 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum RestaurantType {
-  RESTAURANT
-  TIFFIN
-}
-
-enum RestaurantStatus {
-  PENDING
-  APPROVED
-  REJECTED
-  SUSPENDED
-}
-
+// Restaurant Model
 model Restaurant {
   id              String            @id @default(uuid())
   email           String            @unique
@@ -43,6 +32,12 @@ model Restaurant {
   fssaiNumber     String?           @unique
   panNumber       String?           @unique
   
+  // Bank Details
+  bankName        String?
+  accountNumber   String?
+  ifscCode        String?
+  accountHolderName String?
+  
   // Status & Verification
   status          RestaurantStatus  @default(PENDING)
   isEmailVerified Boolean           @default(false)
@@ -54,6 +49,8 @@ model Restaurant {
   
   // Relations
   menuItems       MenuItem[]
+  orders          Order[]
+  payouts         Payout[]
   
   @@index([email])
   @@index([phone])
@@ -62,10 +59,10 @@ model Restaurant {
   @@map("restaurants")
 }
 
-// Category Model
+// Category Model (Global - Shared across all restaurants)
 model Category {
   id          String     @id @default(uuid())
-  name        String     // "Burgers", "Pizza", "Starters"
+  name        String
   slug        String     @unique
   description String?
   image       String?
@@ -83,7 +80,7 @@ model Category {
   @@map("categories")
 }
 
-// MenuItem Model (Frontend Fields)
+// MenuItem Model
 model MenuItem {
   id            String    @id @default(uuid())
   
@@ -95,19 +92,19 @@ model MenuItem {
   categoryId    String
   category      Category  @relation(fields: [categoryId], references: [id])
   
-  // Basic Info (From Frontend)
+  // Basic Info
   name          String
   description   String    @db.Text
   image         String
   price         Float
   
-  // Flags (From Frontend)
+  // Flags
   available     Boolean   @default(true)
   veg           Boolean   @default(true)
   popular       Boolean   @default(false)
   isTiffin      Boolean   @default(false)
   
-  // Tiffin Specific (From Frontend)
+  // Tiffin Specific
   mealType      MealType?
   planType      PlanType?
   
@@ -125,14 +122,14 @@ model MenuItem {
   @@map("menu_items")
 }
 
-// Customizations (From Frontend)
+// Menu Customizations
 model MenuCustomization {
   id          String    @id @default(uuid())
   
   menuItemId  String
   menuItem    MenuItem  @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
   
-  name        String    // "Extra Cheese", "Large Size"
+  name        String
   price       Float
   
   createdAt   DateTime  @default(now())
@@ -142,7 +139,124 @@ model MenuCustomization {
   @@map("menu_customizations")
 }
 
-// Enums (From Frontend)
+// Order Model
+model Order {
+  id                String        @id @default(uuid())
+  orderNumber       String        @unique
+  
+  // Restaurant Link
+  restaurantId      String
+  restaurant        Restaurant    @relation(fields: [restaurantId], references: [id])
+  
+  // Customer Info
+  customerName      String
+  customerPhone     String
+  deliveryAddress   String        @db.Text
+  
+  // Order Details
+  subtotal          Float
+  deliveryCharge    Float         @default(0)
+  tax               Float         @default(0)
+  discount          Float         @default(0)
+  totalAmount       Float
+  
+  // Restaurant Earnings (after platform commission)
+  restaurantEarning Float         @default(0)
+  platformCommission Float        @default(0)
+  commissionRate    Float         @default(15)
+  
+  // Payment
+  paymentMethod     PaymentMethod
+  paymentStatus     PaymentStatus @default(PENDING)
+  
+  // Status
+  status            OrderStatus   @default(PENDING)
+  
+  // Timestamps
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  deliveredAt       DateTime?
+  
+  // Relations
+  items             OrderItem[]
+  payout            Payout?
+  
+  @@index([restaurantId])
+  @@index([orderNumber])
+  @@index([status])
+  @@index([createdAt])
+  @@map("orders")
+}
+
+// Order Items
+model OrderItem {
+  id          String    @id @default(uuid())
+  
+  orderId     String
+  order       Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  
+  menuItemId  String
+  name        String
+  price       Float
+  quantity    Int       @default(1)
+  subtotal    Float     @default(0)
+  
+  createdAt   DateTime  @default(now())
+  
+  @@index([orderId])
+  @@map("order_items")
+}
+
+// Payout Model
+model Payout {
+  id              String        @id @default(uuid())
+  payoutId        String        @unique
+  
+  // Restaurant Link
+  restaurantId    String
+  restaurant      Restaurant    @relation(fields: [restaurantId], references: [id])
+  
+  // Order Link (optional)
+  orderId         String?       @unique
+  order           Order?        @relation(fields: [orderId], references: [id])
+  
+  // Amount Details
+  amount          Float
+  
+  // Bank Details
+  bankAccount     String
+  ifscCode        String?
+  
+  // Status
+  status          PayoutStatus  @default(PENDING)
+  
+  // Settlement Date
+  settlementDate  DateTime?
+  
+  // Timestamps
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  
+  @@index([restaurantId])
+  @@index([payoutId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("payouts")
+}
+
+// Enums
+enum RestaurantType {
+  RESTAURANT
+  TIFFIN
+}
+
+enum RestaurantStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
 enum MealType {
   LUNCH
   DINNER
@@ -153,4 +267,36 @@ enum PlanType {
   DAILY
   WEEKLY
   MONTHLY
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PREPARING
+  READY
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  UPI
+  WALLET
+}
+
+enum PayoutStatus {
+  PENDING
+  PROCESSING
+  SETTLED
+  FAILED
 }

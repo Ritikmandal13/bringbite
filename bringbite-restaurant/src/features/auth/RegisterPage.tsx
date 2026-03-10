@@ -29,7 +29,10 @@ const mapContainerStyle = {
     borderRadius: '0.75rem',
 };
 
-const DEFAULT_CENTER = { lat: 19.076, lng: 72.8777 }; // Mumbai
+const DEFAULT_CENTER = {
+    lat: 20.5937,
+    lng: 78.9629,
+};
 
 const RestaurantRegistrationView = () => {
     const navigate = useNavigate();
@@ -271,17 +274,17 @@ const RestaurantRegistrationView = () => {
                 longitude: formData.lng,
             };
 
-            console.log('📤 API Request Data:', apiData);
+            console.log('API Request Data:', apiData);
 
             const response = await authService.register(apiData);
-            console.log('✅ API Response:', response);
+            console.log('API Response:', response);
 
             dispatch(loginSuccess({
                 restaurant: response.data.restaurant,
                 token: response.data.token,
             }));
 
-            console.log('✅ Redux Updated, showing success message');
+            console.log('Redux Updated, showing success message');
             setIsSubmitted(true);
             setIsLoading(false);
 
