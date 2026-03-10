@@ -5,6 +5,7 @@ export interface LocationState {
     lat: number | null;
     lng: number | null;
     isLocationModalOpen: boolean;
+    modalDismissed: boolean;
 }
 
 const loadLocation = (): Partial<LocationState> => {
@@ -24,6 +25,7 @@ const initialState: LocationState = {
     lat: null,
     lng: null,
     isLocationModalOpen: false,
+    modalDismissed: localStorage.getItem('bringbite_location_dismissed') === 'true',
     ...loadLocation()
 };
 
@@ -46,6 +48,11 @@ const locationSlice = createSlice({
         },
         closeLocationModal: (state) => {
             state.isLocationModalOpen = false;
+            // When explicitly closed without setting location, remember the dismissal
+            if (!state.address) {
+                state.modalDismissed = true;
+                localStorage.setItem('bringbite_location_dismissed', 'true');
+            }
         }
     }
 });

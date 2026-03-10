@@ -55,14 +55,15 @@ const HeroSection = ({ onPostcodeSubmit }: HeroSectionProps) => {
                     <div className="flex flex-col flex-1 min-w-0">
                         <div className="flex items-center gap-1">
                             <span className="text-[18px] font-black text-dark tracking-tight truncate">
-                                {(() => {
-                                    if (!user || !address) return 'Select Location';
-                                    const savedType = user.addresses?.find(a => address.includes(a.address.substring(0,10)))?.type;
-                                    if (savedType === 'Home' || savedType === 'Work') return savedType;
-                                    const parts = address.split(',').map(p => p.trim()).filter((item, pos, self) => self.indexOf(item) === pos);
-                                    const validArea = parts.find(p => /[A-Za-z]{4,}/.test(p) && !p.includes('/'));
-                                    return validArea || savedType || 'Delivery Area';
-                                })()}
+                                                {(() => {
+                                                    if (!address) return 'Set your location';
+                                                    if (!user) return 'Delivery Area';
+                                                    const savedType = user.addresses?.find(a => address.includes(a.address.substring(0,10)))?.type;
+                                                    if (savedType === 'Home' || savedType === 'Work') return savedType;
+                                                    const parts = address.split(',').map(p => p.trim()).filter((item, pos, self) => self.indexOf(item) === pos);
+                                                    const validArea = parts.find(p => /[A-Za-z]{4,}/.test(p) && !p.includes('/'));
+                                                    return validArea || savedType || 'Delivery Area';
+                                                })()}
                             </span>
                             <ChevronDown size={20} className="text-primary" />
                         </div>

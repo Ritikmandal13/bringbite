@@ -6,6 +6,7 @@ import Navbar from "../../components/layout/component/Navbar";
 import Button from "../../components/ui/component/Button";
 import { useCart } from "../../hooks/useCart";
 import { useUser } from "../../hooks/useUser";
+import { useLocationStore } from "../../hooks/useLocationStore";
 
 const CheckoutView = () => {
     const navigate = useNavigate();
@@ -18,6 +19,7 @@ const CheckoutView = () => {
         amountToFreeDelivery
     } = useCart();
     const { user, placeOrder } = useUser();
+    const { address, openLocationModal } = useLocationStore();
 
     // Defaulting to the first address if they have one saved
     const [selectedAddress, setSelectedAddress] = useState(user?.addresses[0]?.id);
@@ -55,6 +57,12 @@ const CheckoutView = () => {
 
     const handlePlaceOrder = () => {
         if (cart.length === 0) return;
+
+        // Ensure location is set before placing order
+        if (!address) {
+            openLocationModal();
+            return;
+        }
 
         // Convert cart items to OrderItem format
         const orderItems = cart.map((item: any) => ({
