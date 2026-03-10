@@ -175,13 +175,13 @@ const MenuManagement = () => {
                 }}
                 item={editingItem}
                 onSave={async (item) => {
-                    console.log('🔍 Saving item:', item);
+                    console.log('Saving item:', item);
                     if (editingItem) {
                         const result = await dispatch(updateMenuItem({ id: item.id, data: item as any }));
-                        console.log('✅ Update result:', result);
+                        console.log('Update result:', result);
                     } else {
                         const result = await dispatch(createMenuItem(item as any));
-                        console.log('✅ Create result:', result);
+                        console.log('Create result:', result);
                     }
                     setIsAddModalOpen(false);
                     setEditingItem(null);

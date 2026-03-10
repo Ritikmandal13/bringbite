@@ -23,15 +23,15 @@ export class DashboardController {
         prisma.order.count({
           where: {
             restaurantId,
-            orderTime: { gte: startOfDay, lte: endOfDay }
+            createdAt: { gte: startOfDay, lte: endOfDay }
           }
         }),
         prisma.order.aggregate({
           where: {
             restaurantId,
-            status: 'COMPLETED' // Only count completed orders for revenue
+            status: 'DELIVERED' // Using DELIVERED for completed orders based on OrderStatus
           },
-          _sum: { total: true }
+          _sum: { totalAmount: true }
         }),
         prisma.menuItem.count({ where: { restaurantId, available: true } })
       ]);
@@ -41,7 +41,7 @@ export class DashboardController {
         data: {
           totalOrders,
           todayOrders,
-          totalRevenue: totalRevenueData._sum.total || 0,
+          totalRevenue: totalRevenueData._sum.totalAmount || 0,
           activeMenuItems
         }
       });
@@ -61,7 +61,7 @@ export class DashboardController {
       // Fetch the 5 most recent orders
       const recentOrders = await prisma.order.findMany({
         where: { restaurantId },
-        orderBy: { orderTime: 'desc' },
+        orderBy: { createdAt: 'desc' },
         take: 5,
         include: { items: true }
       });
@@ -87,11 +87,11 @@ export class DashboardController {
       const bestSellersData = await prisma.orderItem.groupBy({
         by: ['name'],
         where: {
-          order: { restaurantId, status: 'COMPLETED' }
+          order: { restaurantId, status: 'DELIVERED' }
         },
-        _sum: { qty: true },
+        _sum: { quantity: true },
         orderBy: {
-          _sum: { qty: 'desc' }
+          _sum: { quantity: 'desc' }
         },
         take: 5
       });
@@ -99,7 +99,7 @@ export class DashboardController {
       // Format response
       const bestSellers = bestSellersData.map(item => ({
         name: item.name,
-        totalSold: item._sum?.qty || 0
+        totalSold: item._sum?.quantity || 0
       }));
 
       res.status(200).json({
