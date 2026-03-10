@@ -52,14 +52,14 @@ const DeliveryRedirect = () => {
 };
 
 function App() {
-  const { address, openLocationModal } = useLocationStore();
+  const { address, modalDismissed, openLocationModal } = useLocationStore();
 
-  // Prompt for location immediately on first load if it isn't set
+  // Prompt for location immediately on first load if it isn't set and hasn't been dismissed
   useEffect(() => {
-    if (!address) {
+    if (!address && !modalDismissed) {
       openLocationModal();
     }
-  }, [address, openLocationModal]);
+  }, [address, modalDismissed, openLocationModal]);
 
   return (
     <Router>

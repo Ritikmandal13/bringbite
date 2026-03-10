@@ -152,7 +152,8 @@ const Navbar = ({ onChangeLocation }: NavbarProps) => {
                                         <div className="flex items-center gap-1.5">
                                             <span className="text-sm font-black text-dark group-hover:text-primary transition-colors truncate">
                                                 {(() => {
-                                                    if (!user || !address) return 'Select Location';
+                                                    if (!address) return 'Set your location';
+                                                    if (!user) return 'Delivery Area';
                                                     const savedType = user.addresses?.find(a => address.includes(a.address.substring(0,10)))?.type;
                                                     if (savedType === 'Home' || savedType === 'Work') return savedType;
                                                     
