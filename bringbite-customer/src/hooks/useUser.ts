@@ -1,16 +1,24 @@
 import { useAppDispatch, useAppSelector } from '../store/hooks';
-import { setUser as _setUser, login as _login, addAddress as _addAddress, placeOrder as _placeOrder, updateOrderStatus as _updateOrderStatus, logout as _logout } from '../store/slices/userSlice';
+import { setUser as _setUser, login as _login, addAddress as _addAddress, placeOrder as _placeOrder, updateOrderStatus as _updateOrderStatus, logout as _logout, openAuthModal as _openAuthModal, closeAuthModal as _closeAuthModal } from '../store/slices/userSlice';
+import { openLocationModal as _openLocationModal } from '../store/slices/locationSlice';
 import { User, Address, Order } from '../types';
 
 export const useUser = () => {
     const dispatch = useAppDispatch();
-    const { user, orders } = useAppSelector(state => state.user);
+    const { user, orders, showAuthModal } = useAppSelector(state => state.user);
+    const locationState = useAppSelector(state => state.location);
 
     return {
         user,
         orders,
+        showAuthModal,
         setUser: (newUser: User) => dispatch(_setUser(newUser)),
-        login: (userData: Partial<User>) => dispatch(_login(userData)),
+        login: (userData: Partial<User>) => {
+            dispatch(_login(userData));
+            if (!locationState.address) {
+                dispatch(_openLocationModal());
+            }
+        },
         addAddress: (newAddress: Omit<Address, 'id'>) => dispatch(_addAddress(newAddress)),
         placeOrder: (orderDetails: Omit<Order, 'id' | 'date' | 'status'>) => {
             const assignedId = `ORD${Math.floor(Math.random() * 90000) + 10000}`;
@@ -18,6 +26,8 @@ export const useUser = () => {
             return assignedId;
         },
         updateOrderStatus: (orderId: string, status: string) => dispatch(_updateOrderStatus({ orderId, status })),
-        logout: () => dispatch(_logout())
+        logout: () => dispatch(_logout()),
+        openAuthModal: () => dispatch(_openAuthModal()),
+        closeAuthModal: () => dispatch(_closeAuthModal())
     };
 };

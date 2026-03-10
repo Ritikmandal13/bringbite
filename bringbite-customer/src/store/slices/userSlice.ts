@@ -4,6 +4,7 @@ import { Address, Order, User } from '../../types';
 interface UserState {
     user: User | null;
     orders: Order[];
+    showAuthModal: boolean;
 }
 
 // Initial state based on the demo user from context
@@ -56,6 +57,7 @@ const loadOrders = (): Order[] => {
 const initialState: UserState = {
     user: loadUser(),
     orders: loadOrders(),
+    showAuthModal: false,
 };
 
 const userSlice = createSlice({
@@ -105,9 +107,15 @@ const userSlice = createSlice({
             state.orders = [];
             localStorage.removeItem('bringbite_user');
             localStorage.removeItem('bringbite_orders');
+        },
+        openAuthModal: (state) => {
+            state.showAuthModal = true;
+        },
+        closeAuthModal: (state) => {
+            state.showAuthModal = false;
         }
     }
 });
 
-export const { setUser, login, addAddress, placeOrder, updateOrderStatus, logout } = userSlice.actions;
+export const { setUser, login, addAddress, placeOrder, updateOrderStatus, logout, openAuthModal, closeAuthModal } = userSlice.actions;
 export default userSlice.reducer;
