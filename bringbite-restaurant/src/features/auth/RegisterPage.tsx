@@ -274,17 +274,17 @@ const RestaurantRegistrationView = () => {
                 longitude: formData.lng,
             };
 
-            console.log('📤 API Request Data:', apiData);
+            console.log('API Request Data:', apiData);
 
             const response = await authService.register(apiData);
-            console.log('✅ API Response:', response);
+            console.log('API Response:', response);
 
             dispatch(loginSuccess({
                 restaurant: response.data.restaurant,
                 token: response.data.token,
             }));
 
-            console.log('✅ Redux Updated, showing success message');
+            console.log('Redux Updated, showing success message');
             setIsSubmitted(true);
             setIsLoading(false);
 

@@ -59,6 +59,12 @@ export class OrdersController {
       // Generate order number
       const orderNumber = `OD-${Date.now().toString().slice(-6)}`;
 
+      // Validate paymentMethod
+      let validPaymentMethod = paymentMethod?.toUpperCase();
+      if (!['CASH', 'CARD', 'UPI', 'WALLET'].includes(validPaymentMethod)) {
+        validPaymentMethod = 'CASH'; // fallback if 'Dashboard' or something else
+      }
+
       const order = await prisma.order.create({
         data: {
           restaurantId,
@@ -74,7 +80,7 @@ export class OrdersController {
           restaurantEarning,
           platformCommission,
           commissionRate,
-          paymentMethod,
+          paymentMethod: validPaymentMethod,
           paymentStatus: 'PENDING',
           status: 'PENDING',
           items: {
@@ -104,7 +110,7 @@ export class OrdersController {
 
       const { status } = req.query;
       const where: any = { restaurantId };
-      
+
       if (status && status !== 'all') {
         where.status = (status as string).toUpperCase();
       }
@@ -198,10 +204,10 @@ export class OrdersController {
         include: { items: true }
       });
 
-      res.json({ 
-        success: true, 
-        message: 'Order status updated', 
-        data: updatedOrder 
+      res.json({
+        success: true,
+        message: 'Order status updated',
+        data: updatedOrder
       });
     } catch (error) {
       next(error);

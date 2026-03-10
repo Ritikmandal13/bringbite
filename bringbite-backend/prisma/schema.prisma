@@ -161,8 +161,8 @@ model Order {
   totalAmount       Float
   
   // Restaurant Earnings (after platform commission)
-  restaurantEarning Float
-  platformCommission Float
+  restaurantEarning Float         @default(0)
+  platformCommission Float        @default(0)
   commissionRate    Float         @default(15)
   
   // Payment
@@ -198,8 +198,8 @@ model OrderItem {
   menuItemId  String
   name        String
   price       Float
-  quantity    Int
-  subtotal    Float
+  quantity    Int       @default(1)
+  subtotal    Float     @default(0)
   
   createdAt   DateTime  @default(now())
   
