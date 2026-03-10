@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { User, ShoppingBasket, MapPin, Star, ArrowDownCircle, Search, X, Menu, Home, UtensilsCrossed, Tag, Truck, Calendar } from 'lucide-react';
+import { User, ShoppingBag, MapPin, Star, ArrowDownCircle, Search, X, Menu, Home, UtensilsCrossed, Tag, Truck, Calendar, Plus, Check } from 'lucide-react';
 import { useCart } from "../../../hooks/useCart";
 import { useAppSelector } from "../../../store/hooks";
 import { useLocationStore } from '../../../hooks/useLocationStore';
@@ -12,7 +12,7 @@ interface NavbarProps {
 const Navbar = ({ onChangeLocation }: NavbarProps) => {
     const { cartCount, cartTotal, setIsCartOpen } = useCart();
     const { user } = useAppSelector(state => state.user);
-    const { address, openLocationModal } = useLocationStore();
+    const { address, openLocationModal, setLocation } = useLocationStore();
     const location = useLocation();
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -24,6 +24,20 @@ const Navbar = ({ onChangeLocation }: NavbarProps) => {
         { to: '/tiffins', label: 'Tiffin Plans', icon: Calendar },
         { to: '/profile', label: 'My Orders', icon: Truck },
     ];
+
+    const [isAddressDropdownOpen, setIsAddressDropdownOpen] = useState(false);
+    const addressDropdownRef = useRef<HTMLDivElement>(null);
+
+    // Close dropdown when clicking outside
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (addressDropdownRef.current && !addressDropdownRef.current.contains(event.target as Node)) {
+                setIsAddressDropdownOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
 
     return (
         <>
@@ -56,7 +70,7 @@ const Navbar = ({ onChangeLocation }: NavbarProps) => {
                                 onClick={() => setIsCartOpen(true)}
                                 className="w-10 h-10 flex items-center justify-center rounded-full bg-[#028643] relative"
                             >
-                                <ShoppingBasket size={18} className="text-white" />
+                                <ShoppingBag size={18} className="text-white" />
                                 {cartCount > 0 && (
                                     <span className="absolute -top-1 -right-1 w-5 h-5 bg-[#FF8A00] text-white text-[10px] font-bold rounded-full flex items-center justify-center">
                                         {cartCount}
@@ -97,96 +111,188 @@ const Navbar = ({ onChangeLocation }: NavbarProps) => {
                     )}
                 </div>
 
-                {/* Desktop Top Bar */}
-                <div className="hidden md:block px-4">
-                    <div className="max-w-[1400px] mx-auto flex justify-between items-center gap-2">
-                        {/* Promo & Location Container */}
-                        <div className="flex-1 flex items-center justify-between border border-gray-200 rounded-b-xl px-10 h-[52px] shadow-sm">
-                            {/* Left: Promo */}
-                            <div className="flex items-center gap-3">
-                                <Star size={20} className="text-yellow-400 fill-yellow-400" />
-                                <p className="text-[#1E1E1E] text-xs font-medium">
-                                    Get 5% Off your first order, <span className="text-[#FF8A00] font-bold underline cursor-pointer ml-1">Promo: ORDER5</span>
-                                </p>
-                            </div>
-
-                            {/* Middle: Location */}
-                            <div className="flex items-center gap-4 border-l border-gray-100 pl-10 max-w-[400px]">
-                                <MapPin size={18} className="text-[#1E1E1E] shrink-0" />
-                                <p className="text-[#1E1E1E] text-sm truncate font-medium">
-                                    {address || "Select your location"}
-                                </p>
-                                <button
-                                    onClick={openLocationModal}
-                                    className="text-[#FF8A00] text-sm font-bold hover:underline ml-auto whitespace-nowrap"
-                                >
-                                    Change Location
-                                </button>
-                            </div>
+                {/* Desktop Promo Top Banner */}
+                <div className="hidden md:flex bg-gradient-to-r from-[#FFF5EC] to-orange-50 border-b border-orange-100 justify-center items-center py-2 px-4">
+                    <div className="flex items-center gap-3">
+                        <div className="bg-primary/20 p-1 rounded-full">
+                            <Star size={14} className="text-primary fill-primary" />
                         </div>
-
-                        {/* Right: Green Cart Button */}
-                        <div
-                            onClick={() => setIsCartOpen(true)}
-                            className="bg-[#028643] text-white flex items-center h-[52px] rounded-b-xl cursor-pointer shadow-lg hover:bg-[#02743a] transition-all group"
-                        >
-                            <div className="px-5 h-full flex items-center justify-center border-r border-white/20">
-                                <div className="relative">
-                                    <ShoppingBasket size={26} />
-                                    <div className="absolute -bottom-1 -right-1 bg-white rounded-full p-0.5 shadow-sm">
-                                        <div className="bg-[#028643] rounded-full p-[1px] flex items-center justify-center">
-                                            <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="4">
-                                                <polyline points="20 6 9 17 4 12" />
-                                            </svg>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div className="px-5 h-full flex items-center border-r border-white/20 font-semibold text-sm">
-                                {cartCount} Items
-                            </div>
-                            <div className="px-5 h-full flex items-center border-r border-white/20 font-semibold text-sm">
-                                ₹{cartTotal.toFixed(2)}
-                            </div>
-                            <div className="px-3 h-full flex items-center bg-[#016e36]/30 group-hover:bg-[#016e36]/50 transition-colors">
-                                <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center">
-                                    <ArrowDownCircle size={18} className="text-[#028643]" />
-                                </div>
-                            </div>
-                        </div>
+                        <p className="text-dark text-sm font-semibold">
+                            Get 5% Off your first order! Use code <span className="text-primary font-bold ml-1 px-2 py-0.5 bg-white rounded shadow-sm border border-primary/20 cursor-copy hover:bg-orange-50 transition-colors">ORDER5</span>
+                        </p>
                     </div>
                 </div>
 
                 {/* Desktop Main Navbar */}
-                <nav className="hidden md:block bg-white sticky top-0 md:relative z-40 px-4">
-                    <div className="max-w-[1400px] mx-auto py-1 flex justify-between items-center">
-                        <Link to="/food" className="flex items-center group">
-                            <img src="/logo.svg" alt="BringBite" className="h-16 w-auto" />
-                        </Link>
+                <nav className="hidden md:block bg-white sticky top-0 z-40 px-4 border-b border-gray-100 shadow-sm transition-all md:relative">
+                    <div className="max-w-[1400px] mx-auto py-3 flex justify-between items-center gap-6">
+                        
+                        {/* Left: Logo & Location Setup */}
+                        <div className="flex items-center gap-6 xl:gap-8 shrink-0">
+                            <Link to="/food" className="flex items-center">
+                                <img src="/logo.svg" alt="BringBite" className="h-10 w-auto hover:opacity-90 transition-opacity" />
+                            </Link>
 
-                        <div className="flex items-center gap-2">
-                            <Link to="/food" className="px-6 py-2 rounded-full font-semibold bg-[#FF8A00] text-white shadow-lg transition-all">Home</Link>
-                            <Link to="/restaurants" className="px-6 py-3 font-semibold text-[#1E1E1E] hover:text-[#FF8A00] transition-colors">Restaurants</Link>
-                            <Link to="/restaurants?filter=offers" className="px-6 py-3 font-semibold text-[#1E1E1E] hover:text-[#FF8A00] transition-colors">Offers</Link>
-                            <Link to="/tiffins" className="px-6 py-3 font-semibold text-[#1E1E1E] hover:text-[#FF8A00] transition-colors">Tiffin Plans</Link>
-                            <Link to="/profile" className="px-6 py-3 font-semibold text-[#1E1E1E] hover:text-[#FF8A00] transition-colors">My Orders</Link>
+                            {/* Interactive Location Dropdown */}
+                            <div className="group flex flex-col justify-center cursor-pointer hover:bg-gray-50/80 px-3 py-1.5 rounded-2xl transition-all border border-transparent hover:border-gray-200 relative" ref={addressDropdownRef}>
+                                <div 
+                                    className="flex items-center gap-3"
+                                    onClick={() => {
+                                        if (user) {
+                                            setIsAddressDropdownOpen(!isAddressDropdownOpen);
+                                        } else {
+                                            openLocationModal();
+                                        }
+                                    }}
+                                >
+                                    <div className="w-10 h-10 rounded-full bg-orange-50 flex items-center justify-center group-hover:bg-primary transition-colors shadow-sm shrink-0">
+                                        <MapPin size={18} className="text-[#E67700] group-hover:text-white transition-colors" />
+                                    </div>
+                                    <div className="flex flex-col max-w-[160px] xl:max-w-[180px]">
+                                        <div className="flex items-center gap-1.5">
+                                            <span className="text-sm font-black text-dark group-hover:text-primary transition-colors truncate">
+                                                {(() => {
+                                                    if (!user || !address) return 'Select Location';
+                                                    const savedType = user.addresses?.find(a => address.includes(a.address.substring(0,10)))?.type;
+                                                    if (savedType === 'Home' || savedType === 'Work') return savedType;
+                                                    
+                                                    // Find a meaningful area name (skip house numbers like '8/8/5/45')
+                                                    const parts = address.split(',').map(p => p.trim()).filter((item, pos, self) => self.indexOf(item) === pos);
+                                                    const validArea = parts.find(p => /[A-Za-z]{4,}/.test(p) && !p.includes('/'));
+                                                    return validArea || savedType || 'Delivery Area';
+                                                })()}
+                                            </span>
+                                            {user && (
+                                                <ArrowDownCircle size={14} className={`text-gray-400 shrink-0 transition-transform ${isAddressDropdownOpen ? 'rotate-180 text-primary' : ''}`} />
+                                            )}
+                                        </div>
+                                        <p className="text-gray-500 text-[12px] truncate font-medium">
+                                            {address 
+                                                ? address.split(',').map(p => p.trim()).filter((item, pos, self) => self.indexOf(item) === pos).join(', ')
+                                                : "Click here to set address"}
+                                        </p>
+                                    </div>
+                                </div>
+                                
+                                {/* Saved Addresses Dropdown Modal */}
+                                {isAddressDropdownOpen && user && (
+                                    <div className="absolute top-[110%] left-0 w-[380px] bg-white rounded-2xl shadow-[0_20px_60px_-15px_rgba(0,0,0,0.1)] border border-gray-100 py-3 z-50 overflow-hidden transform origin-top-left transition-all">
+                                        <div className="px-5 pb-3 border-b border-gray-50 flex items-center justify-between">
+                                            <h4 className="text-[11px] font-extrabold text-gray-400 uppercase tracking-widest">SAVED ADDRESSES</h4>
+                                        </div>
+                                        
+                                        <div className="max-h-[320px] overflow-y-auto">
+                                            {user.addresses?.map((savedAddress) => (
+                                                <div 
+                                                    key={savedAddress.id}
+                                                    onClick={() => {
+                                                        setLocation(savedAddress.address, 0, 0); 
+                                                        setIsAddressDropdownOpen(false);
+                                                    }}
+                                                    className="flex items-start gap-4 p-5 cursor-pointer hover:bg-orange-50/50 transition-colors border-b border-gray-50 group/item relative overflow-hidden"
+                                                >
+                                                    <div className="mt-1 bg-gray-50 group-hover/item:bg-white group-hover/item:shadow-sm p-2.5 rounded-xl text-gray-400 group-hover/item:text-primary transition-all shrink-0">
+                                                        {savedAddress.type === 'Home' ? <Home size={18} /> : savedAddress.type === 'Work' ? <UtensilsCrossed size={18} /> : <MapPin size={18} />}
+                                                    </div>
+                                                    <div className="flex-1 pr-4 z-10">
+                                                        <h5 className="text-sm font-bold text-dark group-hover/item:text-primary transition-colors">{savedAddress.type}</h5>
+                                                        <p className="text-[13px] text-gray-500 mt-1 line-clamp-2 leading-relaxed">{savedAddress.address}</p>
+                                                    </div>
+                                                    {address?.includes(savedAddress.address.substring(0, 10)) && (
+                                                        <div className="shrink-0 text-primary bg-primary/10 p-1.5 rounded-full absolute right-5 top-1/2 -translate-y-1/2">
+                                                            <Check size={16} />
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            ))}
+                                            {(!user.addresses || user.addresses.length === 0) && (
+                                                <div className="p-8 text-center bg-gray-50">
+                                                    <MapPin size={32} className="text-gray-300 mx-auto mb-3" />
+                                                    <p className="text-sm font-semibold text-gray-500">No saved addresses found.</p>
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        <div className="p-4 bg-gray-50/50 mt-1">
+                                            <button 
+                                                onClick={() => {
+                                                    setIsAddressDropdownOpen(false);
+                                                    openLocationModal();
+                                                }}
+                                                className="w-full flex items-center justify-center gap-2 py-3 rounded-xl border border-primary text-primary hover:bg-primary hover:text-white transition-all text-sm font-bold shadow-sm"
+                                            >
+                                                <Plus size={18} />
+                                                Add New Address
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
                         </div>
 
-                        <div className="flex items-center gap-4">
+                        {/* Middle Center: Navigation Links */}
+                        <div className="flex-1 hidden lg:flex justify-center">
+                            <div className="flex items-center gap-1 bg-gray-50/80 p-1.5 rounded-full border border-gray-100">
+                                <Link to="/food" className={`px-4 xl:px-5 py-2 rounded-full text-[13px] font-bold transition-all ${location.pathname === '/food' ? 'bg-white text-dark shadow-sm' : 'text-gray-500 hover:text-dark hover:bg-white/50'}`}>Home</Link>
+                                <Link to="/restaurants" className={`px-4 xl:px-5 py-2 rounded-full text-[13px] font-bold transition-all ${location.pathname === '/restaurants' && !location.search ? 'bg-white text-dark shadow-sm' : 'text-gray-500 hover:text-dark hover:bg-white/50'}`}>Restaurants</Link>
+                                <Link to="/restaurants?filter=offers" className={`px-4 xl:px-5 py-2 rounded-full text-[13px] font-bold transition-all flex items-center gap-1.5 ${location.search.includes('filter=offers') ? 'bg-white text-primary shadow-sm' : 'text-gray-500 hover:text-primary hover:bg-white/50'}`}>
+                                    <Tag size={14} className={location.search.includes('filter=offers') ? 'text-primary' : ''} />
+                                    Offers
+                                </Link>
+                                <Link to="/tiffins" className={`px-4 xl:px-5 py-2 rounded-full text-[13px] font-bold transition-all flex items-center gap-1.5 ${location.pathname === '/tiffins' ? 'bg-white text-dark shadow-sm' : 'text-gray-500 hover:text-dark hover:bg-white/50'}`}>
+                                    <Calendar size={14} />
+                                    Tiffin Plans
+                                </Link>
+                            </div>
+                        </div>
+
+                        {/* Right: Actions, Cart & User Profile */}
+                        <div className="flex items-center gap-3 xl:gap-4 shrink-0 justify-end">
+                            
+                            {/* Profile/Orders Quick Link */}
+                            {user && (
+                                <Link to="/profile" className="hidden xl:flex items-center gap-2 px-3 py-2 text-gray-500 hover:text-dark hover:bg-gray-50 rounded-lg transition-colors group">
+                                    <Truck size={18} className="group-hover:-translate-y-0.5 transition-transform" />
+                                    <span className="text-sm font-bold">Orders</span>
+                                </Link>
+                            )}
+
+                            {/* Cart Button */}
+                            <button 
+                                onClick={() => setIsCartOpen(true)}
+                                className={`flex items-center gap-3 px-4 xl:px-5 py-2.5 rounded-full transition-all shadow-sm border ${cartCount > 0 ? 'bg-[#028643] text-white border-[#028643] hover:bg-[#02743a]' : 'bg-white text-dark border-gray-200 hover:border-gray-300 hover:bg-gray-50'}`}
+                            >
+                                <div className="relative">
+                                    <ShoppingBag size={20} className={cartCount > 0 ? 'text-white' : 'text-dark'} />
+                                    {cartCount > 0 && (
+                                        <span className="absolute -top-2.5 -right-2.5 bg-[#FF8A00] text-white text-[11px] font-bold w-5 h-5 rounded-full flex items-center justify-center ring-2 ring-white">
+                                            {cartCount}
+                                        </span>
+                                    )}
+                                </div>
+                                <span className="text-sm font-bold">₹{cartTotal.toFixed(0)}</span>
+                            </button>
+
+                            <div className="w-[1px] h-8 bg-gray-200 hidden sm:block"></div>
+
+                            {/* User Profile Login/Signup Button */}
                             <Link to={user ? "/profile" : "/auth"}>
-                                <button className="bg-[#03081F] text-white px-8 py-2.5 rounded-full font-semibold flex items-center gap-4 hover:bg-[#0a112e] transition-all shadow-xl">
-                                    <div className="w-6 h-6 bg-[#FF8A00] rounded-full flex items-center justify-center">
+                                <button className="flex items-center gap-2 p-1.5 pr-4 rounded-full border border-gray-200 hover:border-gray-300 hover:shadow-sm bg-white hover:bg-gray-50 transition-all group">
+                                    <div className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors ${user ? 'bg-dark text-white' : 'bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white'}`}>
                                         {user ? (
-                                            <span className="text-white text-[10px] font-black uppercase italic">
+                                            <span className="text-[14px] font-black uppercase italic">
                                                 {user.name[0]}
                                             </span>
                                         ) : (
-                                            <User size={14} className="text-white fill-white" />
+                                            <User size={18} />
                                         )}
                                     </div>
-                                    <span className="text-base">{user ? "My Profile" : "Login/Signup"}</span>
+                                    <span className="text-sm font-extrabold text-dark tracking-wide whitespace-nowrap hidden sm:block">
+                                        {user ? user.name.split(' ')[0] : 'Sign in'}
+                                    </span>
                                 </button>
                             </Link>
+
                         </div>
                     </div>
                 </nav>
@@ -217,23 +323,76 @@ const Navbar = ({ onChangeLocation }: NavbarProps) => {
                 </div>
 
                 {/* Mobile Location Selector */}
-                <div className="px-4 py-4 bg-gray-50 border-b border-gray-100 flex items-start gap-4">
-                    <MapPin size={20} className="text-[#FF8A00] shrink-0 mt-0.5" />
-                    <div className="flex-1 min-w-0">
-                        <p className="text-xs text-gray-500 font-bold uppercase tracking-wider mb-1">Your Delivery Area</p>
-                        <p className="text-[#1E1E1E] text-sm font-semibold truncate">
-                            {address || "Select your location"}
-                        </p>
+                <div className="bg-gray-50 border-b border-gray-100 flex flex-col">
+                    <div className="px-4 py-4 flex items-start gap-3">
+                        <MapPin size={18} className="text-[#E67700] shrink-0 mt-0.5" />
+                        <div className="flex-1 min-w-0 pr-2">
+                            <p className="text-[11px] text-gray-500 font-black uppercase tracking-widest mb-0.5">
+                                {(() => {
+                                    if (!user || !address) return 'Delivery Area';
+                                    const savedType = user.addresses?.find(a => address.includes(a.address.substring(0,10)))?.type;
+                                    if (savedType === 'Home' || savedType === 'Work') return savedType;
+                                    const parts = address.split(',').map(p => p.trim()).filter((item, pos, self) => self.indexOf(item) === pos);
+                                    const validArea = parts.find(p => /[A-Za-z]{4,}/.test(p) && !p.includes('/'));
+                                    return validArea || savedType || 'Delivery Area';
+                                })()}
+                            </p>
+                            <p className="text-dark text-[13px] font-bold truncate">
+                                {address 
+                                    ? address.split(',').map(p => p.trim()).filter((item, pos, self) => self.indexOf(item) === pos).join(', ') // Runtime deduplication
+                                    : "Select your location"}
+                            </p>
+                        </div>
+                        <button
+                            onClick={() => {
+                                setIsMobileMenuOpen(false);
+                                openLocationModal();
+                            }}
+                            className="text-xs font-bold text-primary bg-primary/10 px-3 py-1.5 rounded-full hover:bg-primary/20 transition-colors whitespace-nowrap shadow-sm"
+                        >
+                            Change
+                        </button>
                     </div>
-                    <button
-                        onClick={() => {
-                            setIsMobileMenuOpen(false);
-                            openLocationModal();
-                        }}
-                        className="text-xs font-bold text-white bg-[#FF8A00] px-3 py-1.5 rounded-full hover:bg-[#E67700] transition-colors whitespace-nowrap shadow-sm"
-                    >
-                        Change
-                    </button>
+                    
+                    {/* Mobile Saved Addresses List */}
+                    {user && user.addresses && user.addresses.length > 0 && (
+                        <div className="px-4 pb-4">
+                            <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
+                                {user.addresses.map((savedAddress) => (
+                                    <div 
+                                        key={savedAddress.id}
+                                        onClick={() => {
+                                            setLocation(savedAddress.address, 0, 0);
+                                            setIsMobileMenuOpen(false);
+                                        }}
+                                        className="flex items-start gap-3 p-3 border-b border-gray-100 last:border-0 active:bg-orange-50 transition-colors cursor-pointer"
+                                    >
+                                        <div className="mt-0.5 text-gray-400">
+                                            {savedAddress.type === 'Home' ? <Home size={16} /> : savedAddress.type === 'Work' ? <UtensilsCrossed size={16} /> : <MapPin size={16} />}
+                                        </div>
+                                        <div className="flex-1 pr-2">
+                                            <h5 className="text-xs font-bold text-dark">{savedAddress.type}</h5>
+                                            <p className="text-[11px] text-gray-500 mt-0.5 line-clamp-1">{savedAddress.address}</p>
+                                        </div>
+                                        {address?.includes(savedAddress.address.substring(0, 10)) && (
+                                            <div className="shrink-0 text-primary bg-primary/10 p-1 rounded-full">
+                                                <Check size={12} />
+                                            </div>
+                                        )}
+                                    </div>
+                                ))}
+                                <button 
+                                    onClick={() => {
+                                        setIsMobileMenuOpen(false);
+                                        openLocationModal();
+                                    }}
+                                    className="w-full py-2.5 text-xs font-bold text-primary bg-gray-50 hover:bg-gray-100 transition-colors flex items-center justify-center gap-1 border-t border-gray-100"
+                                >
+                                    <Plus size={14} /> Add new address
+                                </button>
+                            </div>
+                        </div>
+                    )}
                 </div>
 
                 {/* Menu Section Title */}

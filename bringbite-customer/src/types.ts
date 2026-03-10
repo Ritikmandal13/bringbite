@@ -54,6 +54,7 @@ export interface Address {
     id: number | string;
     type: string;
     address: string;
+    area?: string;
     isDefault?: boolean;
 }
 
