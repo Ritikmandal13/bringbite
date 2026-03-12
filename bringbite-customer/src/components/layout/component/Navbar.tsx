@@ -18,7 +18,7 @@ const Navbar = ({ onChangeLocation }: NavbarProps) => {
     const [isSearchOpen, setIsSearchOpen] = useState(false);
 
     const mobileNavLinks = [
-        { to: '/food', label: 'Home', icon: Home },
+        { to: '/', label: 'Home', icon: Home },
         { to: '/restaurants', label: 'Browse Restaurants', icon: UtensilsCrossed },
         { to: '/restaurants?filter=offers', label: 'Special Offers', icon: Tag },
         { to: '/tiffins', label: 'Tiffin Plans', icon: Calendar },
@@ -53,7 +53,7 @@ const Navbar = ({ onChangeLocation }: NavbarProps) => {
                             >
                                 <Menu size={24} className="text-[#03081F]" />
                             </button>
-                            <Link to="/food" className="flex items-center h-10">
+                            <Link to="/" className="flex items-center h-10">
                                 <img src="/logo.svg" alt="BringBite" className="h-8 w-auto" />
                             </Link>
                         </div>
@@ -71,7 +71,7 @@ const Navbar = ({ onChangeLocation }: NavbarProps) => {
                                 className="w-10 h-10 flex items-center justify-center rounded-full bg-[#028643] relative"
                             >
                                 <ShoppingBag size={18} className="text-white" />
-                                {cartCount > 0 && (
+                                {user && cartCount > 0 && (
                                     <span className="absolute -top-1 -right-1 w-5 h-5 bg-[#FF8A00] text-white text-[10px] font-bold rounded-full flex items-center justify-center">
                                         {cartCount}
                                     </span>
@@ -129,7 +129,7 @@ const Navbar = ({ onChangeLocation }: NavbarProps) => {
                         
                         {/* Left: Logo & Location Setup */}
                         <div className="flex items-center gap-6 xl:gap-8 shrink-0">
-                            <Link to="/food" className="flex items-center">
+                            <Link to="/" className="flex items-center">
                                 <img src="/logo.svg" alt="BringBite" className="h-10 w-auto hover:opacity-90 transition-opacity" />
                             </Link>
 
@@ -234,7 +234,7 @@ const Navbar = ({ onChangeLocation }: NavbarProps) => {
                         {/* Middle Center: Navigation Links */}
                         <div className="flex-1 hidden lg:flex justify-center">
                             <div className="flex items-center gap-1 bg-gray-50/80 p-1.5 rounded-full border border-gray-100">
-                                <Link to="/food" className={`px-4 xl:px-5 py-2 rounded-full text-[13px] font-bold transition-all ${location.pathname === '/food' ? 'bg-white text-dark shadow-sm' : 'text-gray-500 hover:text-dark hover:bg-white/50'}`}>Home</Link>
+                                <Link to="/" className={`px-4 xl:px-5 py-2 rounded-full text-[13px] font-bold transition-all ${location.pathname === '/' ? 'bg-white text-dark shadow-sm' : 'text-gray-500 hover:text-dark hover:bg-white/50'}`}>Home</Link>
                                 <Link to="/restaurants" className={`px-4 xl:px-5 py-2 rounded-full text-[13px] font-bold transition-all ${location.pathname === '/restaurants' && !location.search ? 'bg-white text-dark shadow-sm' : 'text-gray-500 hover:text-dark hover:bg-white/50'}`}>Restaurants</Link>
                                 <Link to="/restaurants?filter=offers" className={`px-4 xl:px-5 py-2 rounded-full text-[13px] font-bold transition-all flex items-center gap-1.5 ${location.search.includes('filter=offers') ? 'bg-white text-primary shadow-sm' : 'text-gray-500 hover:text-primary hover:bg-white/50'}`}>
                                     <Tag size={14} className={location.search.includes('filter=offers') ? 'text-primary' : ''} />
@@ -261,17 +261,17 @@ const Navbar = ({ onChangeLocation }: NavbarProps) => {
                             {/* Cart Button */}
                             <button 
                                 onClick={() => setIsCartOpen(true)}
-                                className={`flex items-center gap-3 px-4 xl:px-5 py-2.5 rounded-full transition-all shadow-sm border ${cartCount > 0 ? 'bg-[#028643] text-white border-[#028643] hover:bg-[#02743a]' : 'bg-white text-dark border-gray-200 hover:border-gray-300 hover:bg-gray-50'}`}
+                                className={`flex items-center gap-3 px-4 xl:px-5 py-2.5 rounded-full transition-all shadow-sm border ${user && cartCount > 0 ? 'bg-[#028643] text-white border-[#028643] hover:bg-[#02743a]' : 'bg-white text-dark border-gray-200 hover:border-gray-300 hover:bg-gray-50'}`}
                             >
                                 <div className="relative">
-                                    <ShoppingBag size={20} className={cartCount > 0 ? 'text-white' : 'text-dark'} />
-                                    {cartCount > 0 && (
+                                    <ShoppingBag size={20} className={user && cartCount > 0 ? 'text-white' : 'text-dark'} />
+                                    {user && cartCount > 0 && (
                                         <span className="absolute -top-2.5 -right-2.5 bg-[#FF8A00] text-white text-[11px] font-bold w-5 h-5 rounded-full flex items-center justify-center ring-2 ring-white">
                                             {cartCount}
                                         </span>
                                     )}
                                 </div>
-                                <span className="text-sm font-bold">₹{cartTotal.toFixed(0)}</span>
+                                <span className="text-sm font-bold">{user && cartCount > 0 ? `₹${cartTotal.toFixed(0)}` : 'Cart'}</span>
                             </button>
 
                             <div className="w-[1px] h-8 bg-gray-200 hidden sm:block"></div>
@@ -311,7 +311,7 @@ const Navbar = ({ onChangeLocation }: NavbarProps) => {
             <div className={`fixed top-0 left-0 h-full w-[300px] bg-white z-[70] transform transition-transform duration-300 ease-out md:hidden ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}>
                 {/* Menu Header - "Orders" branding */}
                 <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
-                    <Link to="/food" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center">
+                    <Link to="/" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center">
                         <span className="text-xl font-black text-[#03081F]">Order</span>
                         <span className="text-xl font-black text-[#FF8A00]">s</span>
                     </Link>

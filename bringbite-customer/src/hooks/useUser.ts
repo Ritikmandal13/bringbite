@@ -1,6 +1,7 @@
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { setUser as _setUser, login as _login, addAddress as _addAddress, placeOrder as _placeOrder, updateOrderStatus as _updateOrderStatus, logout as _logout, openAuthModal as _openAuthModal, closeAuthModal as _closeAuthModal } from '../store/slices/userSlice';
 import { openLocationModal as _openLocationModal } from '../store/slices/locationSlice';
+import { clearCart as _clearCart } from '../store/slices/cartSlice';
 import { User, Address, Order } from '../types';
 
 export const useUser = () => {
@@ -26,7 +27,10 @@ export const useUser = () => {
             return assignedId;
         },
         updateOrderStatus: (orderId: string, status: string) => dispatch(_updateOrderStatus({ orderId, status })),
-        logout: () => dispatch(_logout()),
+        logout: () => {
+            dispatch(_logout());
+            dispatch(_clearCart());
+        },
         openAuthModal: () => dispatch(_openAuthModal()),
         closeAuthModal: () => dispatch(_closeAuthModal())
     };

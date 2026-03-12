@@ -11,13 +11,12 @@ import {
 } from 'lucide-react';
 import Navbar from "../../components/layout/component/Navbar";
 import Button from "../../components/ui/component/Button";
-import { useAppDispatch, useAppSelector } from "../../store/hooks";
-import { logout } from "../../store/slices/userSlice";
+import { useAppSelector } from "../../store/hooks";
+import { useUser } from "../../hooks/useUser";
 
 const ProfileView = () => {
     const navigate = useNavigate();
-    const dispatch = useAppDispatch();
-    const { user, orders } = useAppSelector(state => state.user);
+    const { user, orders, logout } = useUser();
     const [activeTab, setActiveTab] = useState('Orders');
     const [isEditing, setIsEditing] = useState(false);
 
@@ -38,7 +37,7 @@ const ProfileView = () => {
     ];
 
     const handleLogout = () => {
-        dispatch(logout());
+        logout();
         navigate('/');
     };
 

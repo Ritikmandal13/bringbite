@@ -2,13 +2,15 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronRight, ShoppingBag } from 'lucide-react';
 import { useCart } from "../../../hooks/useCart";
+import { useAppSelector } from "../../../store/hooks";
 
 const FloatingCart = () => {
     const { cartCount, cartTotal, setIsCartOpen } = useCart();
+    const { user } = useAppSelector(state => state.user);
 
     return (
         <AnimatePresence>
-            {cartCount > 0 && (
+            {user && cartCount > 0 && (
                 <div className="fixed bottom-6 md:bottom-10 left-0 right-0 flex justify-center z-[90] pointer-events-none px-4">
                     <motion.div
                         initial={{ y: 100, opacity: 0 }}
