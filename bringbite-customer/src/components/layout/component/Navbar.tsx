@@ -1,9 +1,10 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { User, ShoppingBag, MapPin, Star, ArrowDownCircle, Search, X, Menu, Home, UtensilsCrossed, Tag, Truck, Calendar, Plus, Check } from 'lucide-react';
+import { User, ShoppingBag, MapPin, Star, ArrowDownCircle, Search, X, Menu, Home, UtensilsCrossed, Tag, Truck, Calendar, Plus, Check, LogOut, ChevronRight } from 'lucide-react';
 import { useCart } from "../../../hooks/useCart";
 import { useAppSelector } from "../../../store/hooks";
 import { useLocationStore } from '../../../hooks/useLocationStore';
+import { useUser } from '../../../hooks/useUser';
 
 interface NavbarProps {
     onChangeLocation?: () => void;
@@ -12,6 +13,7 @@ interface NavbarProps {
 const Navbar = ({ onChangeLocation }: NavbarProps) => {
     const { cartCount, cartTotal, setIsCartOpen } = useCart();
     const { user } = useAppSelector(state => state.user);
+    const { logout } = useUser();
     const { address, openLocationModal, setLocation } = useLocationStore();
     const location = useLocation();
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -308,12 +310,11 @@ const Navbar = ({ onChangeLocation }: NavbarProps) => {
             )}
 
             {/* Mobile Slide-out Menu */}
-            <div className={`fixed top-0 left-0 h-full w-[300px] bg-white z-[70] transform transition-transform duration-300 ease-out md:hidden ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}>
-                {/* Menu Header - "Orders" branding */}
-                <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
+            <div className={`fixed top-0 left-0 h-full w-[300px] bg-white z-[70] transform transition-transform duration-300 ease-out md:hidden flex flex-col ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+                {/* Menu Header */}
+                <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 shrink-0">
                     <Link to="/" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center">
-                        <span className="text-xl font-black text-[#03081F]">Order</span>
-                        <span className="text-xl font-black text-[#FF8A00]">s</span>
+                        <img src="/logo.svg" alt="BringBite" className="h-8 w-auto" />
                     </Link>
                     <button
                         onClick={() => setIsMobileMenuOpen(false)}
@@ -323,133 +324,67 @@ const Navbar = ({ onChangeLocation }: NavbarProps) => {
                     </button>
                 </div>
 
-                {/* Mobile Location Selector */}
-                <div className="bg-gray-50 border-b border-gray-100 flex flex-col">
-                    <div className="px-4 py-4 flex items-start gap-3">
-                        <MapPin size={18} className="text-[#E67700] shrink-0 mt-0.5" />
-                        <div className="flex-1 min-w-0 pr-2">
-                            <p className="text-[11px] text-gray-500 font-black uppercase tracking-widest mb-0.5">
-                                {(() => {
-                                    if (!user || !address) return 'Delivery Area';
-                                    const savedType = user.addresses?.find(a => address.includes(a.address.substring(0,10)))?.type;
-                                    if (savedType === 'Home' || savedType === 'Work') return savedType;
-                                    const parts = address.split(',').map(p => p.trim()).filter((item, pos, self) => self.indexOf(item) === pos);
-                                    const validArea = parts.find(p => /[A-Za-z]{4,}/.test(p) && !p.includes('/'));
-                                    return validArea || savedType || 'Delivery Area';
-                                })()}
-                            </p>
-                            <p className="text-dark text-[13px] font-bold truncate">
-                                {address 
-                                    ? address.split(',').map(p => p.trim()).filter((item, pos, self) => self.indexOf(item) === pos).join(', ') // Runtime deduplication
-                                    : "Select your location"}
-                            </p>
-                        </div>
-                        <button
-                            onClick={() => {
-                                setIsMobileMenuOpen(false);
-                                openLocationModal();
-                            }}
-                            className="text-xs font-bold text-primary bg-primary/10 px-3 py-1.5 rounded-full hover:bg-primary/20 transition-colors whitespace-nowrap shadow-sm"
-                        >
-                            Change
-                        </button>
-                    </div>
-                    
-                    {/* Mobile Saved Addresses List */}
-                    {user && user.addresses && user.addresses.length > 0 && (
-                        <div className="px-4 pb-4">
-                            <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
-                                {user.addresses.map((savedAddress) => (
-                                    <div 
-                                        key={savedAddress.id}
-                                        onClick={() => {
-                                            setLocation(savedAddress.address, 0, 0);
-                                            setIsMobileMenuOpen(false);
-                                        }}
-                                        className="flex items-start gap-3 p-3 border-b border-gray-100 last:border-0 active:bg-orange-50 transition-colors cursor-pointer"
-                                    >
-                                        <div className="mt-0.5 text-gray-400">
-                                            {savedAddress.type === 'Home' ? <Home size={16} /> : savedAddress.type === 'Work' ? <UtensilsCrossed size={16} /> : <MapPin size={16} />}
-                                        </div>
-                                        <div className="flex-1 pr-2">
-                                            <h5 className="text-xs font-bold text-dark">{savedAddress.type}</h5>
-                                            <p className="text-[11px] text-gray-500 mt-0.5 line-clamp-1">{savedAddress.address}</p>
-                                        </div>
-                                        {address?.includes(savedAddress.address.substring(0, 10)) && (
-                                            <div className="shrink-0 text-primary bg-primary/10 p-1 rounded-full">
-                                                <Check size={12} />
-                                            </div>
-                                        )}
-                                    </div>
-                                ))}
-                                <button 
-                                    onClick={() => {
-                                        setIsMobileMenuOpen(false);
-                                        openLocationModal();
-                                    }}
-                                    className="w-full py-2.5 text-xs font-bold text-primary bg-gray-50 hover:bg-gray-100 transition-colors flex items-center justify-center gap-1 border-t border-gray-100"
-                                >
-                                    <Plus size={14} /> Add new address
-                                </button>
+                {/* User Profile Card */}
+                <div className="px-4 py-5 border-b border-gray-100 bg-gray-50/50 shrink-0">
+                    {user ? (
+                        <Link to="/profile" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center gap-3">
+                            <div className="w-11 h-11 bg-[#03081F] rounded-full flex items-center justify-center shrink-0">
+                                <span className="text-white text-sm font-black uppercase italic">{user.name[0]}</span>
                             </div>
-                        </div>
+                            <div className="flex-1 min-w-0">
+                                <p className="text-sm font-bold text-[#03081F] truncate">{user.name}</p>
+                                <p className="text-[11px] text-gray-400 font-medium truncate">{user.email || user.phone}</p>
+                            </div>
+                            <ChevronRight size={18} className="text-gray-300 shrink-0" />
+                        </Link>
+                    ) : (
+                        <Link
+                            to="/auth"
+                            onClick={() => setIsMobileMenuOpen(false)}
+                            className="flex items-center gap-3 bg-[#FF8A00] text-white px-4 py-3 rounded-xl shadow-sm"
+                        >
+                            <User size={20} />
+                            <span className="text-sm font-bold">Sign In / Create Account</span>
+                        </Link>
                     )}
                 </div>
 
-                {/* Menu Section Title */}
-                <div className="px-4 py-4 flex items-center gap-3 border-b border-gray-100">
-                    <UtensilsCrossed size={20} className="text-[#03081F]" />
-                    <span className="text-lg font-bold text-[#03081F]">Menu</span>
+                {/* Navigation Links */}
+                <div className="flex-1 overflow-y-auto py-3">
+                    <p className="px-4 mb-2 text-[10px] font-black text-gray-400 uppercase tracking-widest">Navigate</p>
+                    {mobileNavLinks.map((link) => {
+                        const Icon = link.icon;
+                        const isActive = location.pathname === link.to;
+                        return (
+                            <Link
+                                key={link.to}
+                                to={link.to}
+                                onClick={() => setIsMobileMenuOpen(false)}
+                                className={`flex items-center gap-3.5 px-4 py-3 text-sm transition-colors ${isActive ? 'text-[#FF8A00] font-bold bg-orange-50/50' : 'text-gray-700 font-medium hover:bg-gray-50 hover:text-[#03081F]'}`}
+                            >
+                                <Icon size={20} className={isActive ? 'text-[#FF8A00]' : 'text-gray-400'} />
+                                <span>{link.label}</span>
+                                {isActive && <div className="ml-auto w-1.5 h-1.5 bg-[#FF8A00] rounded-full" />}
+                            </Link>
+                        );
+                    })}
                 </div>
 
-                {/* Menu Categories */}
-                <div className="py-2 overflow-y-auto max-h-[calc(100vh-280px)]">
-                    {[
-                        { name: 'Pizzas', active: true },
-                        { name: 'Garlic Bread', active: false },
-                        { name: 'Calzone', active: false },
-                        { name: 'Kebabs', active: false },
-                        { name: 'Salads', active: false },
-                        { name: 'Cold drinks', active: false },
-                        { name: 'Happy Meal®', active: false },
-                        { name: 'Desserts', active: false },
-                        { name: 'Hot drinks', active: false },
-                        { name: 'Sauces', active: false },
-                        { name: 'Orbit®', active: false },
-                    ].map((category) => (
+                {/* Bottom Section - Sign Out */}
+                {user && (
+                    <div className="border-t border-gray-100 px-4 py-3 shrink-0">
                         <button
-                            key={category.name}
-                            onClick={() => setIsMobileMenuOpen(false)}
-                            className={`w-full text-left px-4 py-3 transition-colors ${category.active
-                                ? 'bg-[#028643] text-white font-bold'
-                                : 'text-[#03081F] hover:bg-gray-50 font-medium'
-                                }`}
+                            onClick={() => {
+                                logout();
+                                setIsMobileMenuOpen(false);
+                            }}
+                            className="w-full flex items-center gap-3 px-3 py-2.5 text-sm text-red-500 font-bold hover:bg-red-50 rounded-xl transition-colors"
                         >
-                            {category.name}
+                            <LogOut size={18} />
+                            <span>Sign Out</span>
                         </button>
-                    ))}
-                </div>
-
-                {/* Navigation Links at bottom */}
-                <div className="absolute bottom-0 left-0 right-0 border-t border-gray-100 bg-white">
-                    <div className="py-2">
-                        {mobileNavLinks.map((link) => {
-                            const Icon = link.icon;
-                            const isActive = location.pathname === link.to;
-                            return (
-                                <Link
-                                    key={link.to}
-                                    to={link.to}
-                                    onClick={() => setIsMobileMenuOpen(false)}
-                                    className={`flex items-center gap-3 px-4 py-2.5 text-sm transition-colors ${isActive ? 'text-[#FF8A00] font-bold' : 'text-gray-600 font-medium hover:text-[#03081F]'}`}
-                                >
-                                    <Icon size={18} />
-                                    <span>{link.label}</span>
-                                </Link>
-                            );
-                        })}
                     </div>
-                </div>
+                )}
             </div>
         </>
     );
