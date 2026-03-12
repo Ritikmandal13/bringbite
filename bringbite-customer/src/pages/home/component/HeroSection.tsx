@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { MapPin, Search, ChevronDown, Clock, Star, Users } from 'lucide-react';
 import { useLocationStore } from '../../../hooks/useLocationStore';
@@ -9,6 +10,7 @@ interface HeroSectionProps {
 }
 
 const HeroSection = ({ onPostcodeSubmit }: HeroSectionProps) => {
+    const navigate = useNavigate();
     const [postcode, setPostcode] = useState('');
     const { address, openLocationModal } = useLocationStore();
     const { user } = useAppSelector(state => state.user);
@@ -90,9 +92,9 @@ const HeroSection = ({ onPostcodeSubmit }: HeroSectionProps) => {
                             return 'Late night hunger? 🌙';
                         })()}
                     </p>
-                    <h1 className="text-[32px] font-black text-dark leading-[1.05] tracking-tight">
+                    <h1 className="text-[32px] font-semibold text-dark leading-[1.05] tracking-tight">
                         Order food you'll<br/>
-                        <span className="text-primary">actually crave.</span>
+                        <span className="text-primary font-bold">actually crave.</span>
                     </h1>
                 </div>
 
@@ -152,7 +154,7 @@ const HeroSection = ({ onPostcodeSubmit }: HeroSectionProps) => {
                         { name: 'Rolls', icon: '🌯', color: 'bg-purple-50', border: 'border-purple-100', size: 'text-3xl' },
                         { name: 'Desserts', icon: '🍦', color: 'bg-pink-50', border: 'border-pink-100', size: 'text-3xl' },
                     ].map((cat, i) => (
-                        <div key={i} className="flex flex-col items-center gap-2.5 cursor-pointer group shrink-0">
+                        <div key={i} className="flex flex-col items-center gap-2.5 cursor-pointer group shrink-0" onClick={() => navigate(`/restaurants?category=${encodeURIComponent(cat.name)}`)}>
                             <div className={`w-[72px] h-[72px] rounded-[22px] ${cat.color} flex items-center justify-center shadow-sm border ${cat.border} transition-transform active:scale-95`}>
                                 <span className={cat.size}>{cat.icon}</span>
                             </div>

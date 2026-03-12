@@ -174,44 +174,48 @@ const TiffinsView = () => {
                 </div>
 
                 {/* How It Works Section */}
-                <div className="bg-white py-12 md:py-16 px-4">
+                <div className="bg-white py-8 md:py-16 px-4">
                     <div className="max-w-[1200px] mx-auto">
-                        <h2 className="text-2xl md:text-3xl font-semibold text-center text-[#03081F] mb-10 md:mb-12">How Tiffin Subscriptions Work</h2>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 md:gap-12">
+                        <h2 className="text-xl md:text-3xl font-semibold text-center text-[#03081F] mb-6 md:mb-12">How Tiffin Subscriptions Work</h2>
+                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-12">
                             <div className="text-center group">
-                                <div className="w-20 h-20 bg-orange-50 rounded-2xl flex items-center justify-center mx-auto mb-6 group-hover:-translate-y-2 transition-transform shadow-sm">
-                                    <Search size={32} className="text-[#FF8A00]" />
+                                <div className="w-12 h-12 md:w-20 md:h-20 bg-orange-50 rounded-xl md:rounded-2xl flex items-center justify-center mx-auto mb-2.5 md:mb-6 group-hover:-translate-y-2 transition-transform shadow-sm">
+                                    <Search size={20} className="text-[#FF8A00] md:hidden" />
+                                    <Search size={32} className="text-[#FF8A00] hidden md:block" />
                                 </div>
-                                <h3 className="font-bold text-lg text-[#03081F] mb-2 font-semibold">1. Find a Chef</h3>
-                                <p className="text-gray-500 text-sm">Browse curated home chefs and kitchens based on your taste and dietary needs.</p>
+                                <h3 className="font-semibold text-sm md:text-lg text-[#03081F] mb-1 md:mb-2">1. Find a Chef</h3>
+                                <p className="text-gray-500 text-xs md:text-sm leading-relaxed">Browse curated home chefs based on your taste.</p>
                             </div>
                             <div className="text-center group">
-                                <div className="w-20 h-20 bg-green-50 rounded-2xl flex items-center justify-center mx-auto mb-6 group-hover:-translate-y-2 transition-transform shadow-sm">
-                                    <Calendar size={32} className="text-[#028643]" />
+                                <div className="w-12 h-12 md:w-20 md:h-20 bg-green-50 rounded-xl md:rounded-2xl flex items-center justify-center mx-auto mb-2.5 md:mb-6 group-hover:-translate-y-2 transition-transform shadow-sm">
+                                    <Calendar size={20} className="text-[#028643] md:hidden" />
+                                    <Calendar size={32} className="text-[#028643] hidden md:block" />
                                 </div>
-                                <h3 className="font-bold text-lg text-[#03081F] mb-2 font-semibold">2. Pick a Plan</h3>
-                                <p className="text-gray-500 text-sm">Choose a weekly or monthly subscription. Select lunch, dinner, or both.</p>
+                                <h3 className="font-semibold text-sm md:text-lg text-[#03081F] mb-1 md:mb-2">2. Pick a Plan</h3>
+                                <p className="text-gray-500 text-xs md:text-sm leading-relaxed">Choose weekly or monthly. Select lunch, dinner, or both.</p>
                             </div>
                             <div className="text-center group">
-                                <div className="w-20 h-20 bg-blue-50 rounded-2xl flex items-center justify-center mx-auto mb-6 group-hover:-translate-y-2 transition-transform shadow-sm">
-                                    <ShieldCheck size={32} className="text-blue-500" />
+                                <div className="w-12 h-12 md:w-20 md:h-20 bg-blue-50 rounded-xl md:rounded-2xl flex items-center justify-center mx-auto mb-2.5 md:mb-6 group-hover:-translate-y-2 transition-transform shadow-sm">
+                                    <ShieldCheck size={20} className="text-blue-500 md:hidden" />
+                                    <ShieldCheck size={32} className="text-blue-500 hidden md:block" />
                                 </div>
-                                <h3 className="font-bold text-lg text-[#03081F] mb-2 font-semibold">3. Flexible Pauses</h3>
-                                <p className="text-gray-500 text-sm">Going out? Pause your meal for the day easily from the app.</p>
+                                <h3 className="font-semibold text-sm md:text-lg text-[#03081F] mb-1 md:mb-2">3. Flexible Pauses</h3>
+                                <p className="text-gray-500 text-xs md:text-sm leading-relaxed">Pause your meal for the day easily from the app.</p>
                             </div>
                             <div className="text-center group">
-                                <div className="w-20 h-20 bg-red-50 rounded-2xl flex items-center justify-center mx-auto mb-6 group-hover:-translate-y-2 transition-transform shadow-sm">
-                                    <Clock size={32} className="text-red-500" />
+                                <div className="w-12 h-12 md:w-20 md:h-20 bg-red-50 rounded-xl md:rounded-2xl flex items-center justify-center mx-auto mb-2.5 md:mb-6 group-hover:-translate-y-2 transition-transform shadow-sm">
+                                    <Clock size={20} className="text-red-500 md:hidden" />
+                                    <Clock size={32} className="text-red-500 hidden md:block" />
                                 </div>
-                                <h3 className="font-bold text-lg text-[#03081F] mb-2 font-semibold">4. Daily Delivery</h3>
-                                <p className="text-gray-500 text-sm">Enjoy hot, fresh, home-cooked meals delivered in your chosen time slots.</p>
+                                <h3 className="font-semibold text-sm md:text-lg text-[#03081F] mb-1 md:mb-2">4. Daily Delivery</h3>
+                                <p className="text-gray-500 text-xs md:text-sm leading-relaxed">Hot, fresh meals delivered in your chosen time slots.</p>
                             </div>
                         </div>
                     </div>
                 </div>
 
                 {/* Popular Categories */}
-                <div className="max-w-[1400px] mx-auto w-full px-4 -mt-6 relative z-20 mb-8">
+                <div className="max-w-[1400px] mx-auto w-full px-4 -mt-6 relative z-20 mb-3 md:mb-8">
                     <div className="bg-white rounded-3xl p-4 shadow-xl border border-gray-100 flex items-center gap-6 overflow-x-auto no-scrollbar">
                         <span className="font-semibold text-gray-400 uppercase tracking-widest text-sm shrink-0 whitespace-nowrap hidden lg:block">Top Categories:</span>
                         {[
@@ -252,7 +256,7 @@ const TiffinsView = () => {
                 </div>
 
                 {/* Main Content */}
-                <div className="min-h-[50vh] max-w-[1400px] mx-auto w-full px-4 py-8">
+                <div className="min-h-[50vh] max-w-[1400px] mx-auto w-full px-4 py-4 md:py-8">
                     <div className="flex flex-col lg:flex-row gap-8">
                         {/* Filter Button (Mobile only) */}
                         <button
