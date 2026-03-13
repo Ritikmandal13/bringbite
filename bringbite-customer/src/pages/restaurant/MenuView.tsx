@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import Navbar from "../../components/layout/component/Navbar";
@@ -17,8 +17,7 @@ import FloatingCart from "../../pages/order/component/FloatingCart";
 import { useCart } from "../../hooks/useCart";
 import Footer from "../../components/layout/component/Footer";
 import { Star, Search, ChevronRight, ChevronLeft, Filter, X, Plus, Minus, ReceiptText, Bike } from 'lucide-react';
-
-import { restaurants, getMenuByRestaurantId } from "../../data/mockData";
+import restaurantService, { Restaurant, MenuItem as APIMenuItem } from "../../services/restaurant.service";
 
 import { MenuItem } from "../../types";
 
@@ -31,10 +30,61 @@ const MenuView = () => {
     const [showMobileSearch, setShowMobileSearch] = useState(false);
     const categoryRefs = useRef<Record<string, HTMLElement | null>>({});
 
-    const restaurantId = id ? parseInt(id) : 1;
-    const restaurant = restaurants.find(r => r.id === restaurantId) || restaurants[0];
-    const menuData = getMenuByRestaurantId(restaurantId) as Record<string, MenuItem[]>;
-    const [activeCategory, setActiveCategory] = useState(Object.keys(menuData)[0]);
+    // API State
+    const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
+    const [menuItems, setMenuItems] = useState<APIMenuItem[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [menuData, setMenuData] = useState<Record<string, MenuItem[]>>({});
+    const [activeCategory, setActiveCategory] = useState("Offers");
+
+    // Fetch restaurant and menu data
+    useEffect(() => {
+        const fetchData = async () => {
+            if (!id) return;
+            
+            setLoading(true);
+            try {
+                const restaurantData = await restaurantService.getRestaurantById(id);
+                setRestaurant(restaurantData);
+                
+                // Transform API menu items to match existing MenuItem type
+                const transformedMenu: Record<string, MenuItem[]> = {};
+                
+                restaurantData.menuItems?.forEach((item: APIMenuItem) => {
+                    const categoryName = item.category.name;
+                    
+                    if (!transformedMenu[categoryName]) {
+                        transformedMenu[categoryName] = [];
+                    }
+                    
+                    transformedMenu[categoryName].push({
+                        id: parseInt(item.id) || Math.random(), // Convert UUID to number for cart compatibility
+                        name: item.name,
+                        description: item.description,
+                        price: item.price,
+                        originalPrice: undefined,
+                        image: item.image || '/images/placeholder-food.jpg',
+                        isVeg: item.veg,
+                        isBestseller: item.popular,
+                        customizable: (item.customizations?.length || 0) > 0,
+                        rating: 4.5,
+                        reviews: 0
+                    });
+                });
+                
+                setMenuData(transformedMenu);
+                if (Object.keys(transformedMenu).length > 0) {
+                    setActiveCategory(Object.keys(transformedMenu)[0]);
+                }
+            } catch (error) {
+                console.error('Error fetching restaurant data:', error);
+            } finally {
+                setLoading(false);
+            }
+        };
+        
+        fetchData();
+    }, [id]);
 
     // Modals state
     const [selectedProduct, setSelectedProduct] = useState<MenuItem | null>(null);
@@ -76,7 +126,7 @@ const MenuView = () => {
         if (product.customizable) {
             setShowCustomModal(true);
         } else {
-            addToCart({ ...product, qty: 1, note: '', restaurantId: restaurant.id });
+            addToCart({ ...product, qty: 1, note: '', restaurantId: mockRestaurant.id });
         }
     };
 
@@ -86,6 +136,53 @@ const MenuView = () => {
     };
 
     const allCategories = ["Offers", ...Object.keys(menuData)];
+
+    // Loading state
+    if (loading) {
+        return (
+            <div className="min-h-screen bg-white flex items-center justify-center">
+                <div className="text-center">
+                    <div className="w-16 h-16 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+                    <p className="text-gray-600 font-semibold">Loading menu...</p>
+                </div>
+            </div>
+        );
+    }
+
+    // Restaurant not found
+    if (!restaurant) {
+        return (
+            <div className="min-h-screen bg-white flex items-center justify-center">
+                <div className="text-center">
+                    <h2 className="text-2xl font-bold text-gray-800 mb-2">Restaurant not found</h2>
+                    <button onClick={() => navigate('/restaurants')} className="text-primary font-semibold">
+                        Back to restaurants
+                    </button>
+                </div>
+            </div>
+        );
+    }
+
+    // Create mock restaurant object for components that expect old format
+    const mockRestaurant = {
+        id: parseInt(restaurant.id) || 1,
+        name: restaurant.businessName,
+        logo: '/logo.svg',
+        bannerImage: '/images/thali.png',
+        featuredMeal: '/images/thali.png',
+        cuisines: ['Indian', 'North Indian'],
+        rating: 4.5,
+        reviews: 100,
+        deliveryTime: 30,
+        minOrder: '₹150',
+        address: restaurant.address,
+        city: restaurant.city,
+        state: restaurant.state,
+        pincode: restaurant.pincode,
+        phone: restaurant.phone || '',
+        latitude: restaurant.latitude || 0,
+        longitude: restaurant.longitude || 0
+    };
 
     return (
         <div className="min-h-screen bg-[#FAFAFA]">
@@ -224,7 +321,7 @@ const MenuView = () => {
             {/* Desktop Header */}
             <div className="hidden md:block pt-6">
                 <RestaurantHeader
-                    restaurant={restaurant}
+                    restaurant={mockRestaurant}
                     onSearch={setSearchQuery}
                 />
             </div>
@@ -287,7 +384,7 @@ const MenuView = () => {
 
                     {/* Offers Section */}
                     <div ref={el => { categoryRefs.current["Offers"] = el; }}>
-                        <RestaurantOffers restaurant={restaurant} />
+                        <RestaurantOffers restaurant={mockRestaurant} />
                     </div>
 
                     {/* Categorized Menu */}
@@ -428,9 +525,9 @@ const MenuView = () => {
                 </div>
             </main>
 
-            <InformationSection restaurant={restaurant} />
-            <MapSection restaurant={restaurant} />
-            <ReviewsSection restaurant={restaurant} />
+            <InformationSection restaurant={mockRestaurant} />
+            <MapSection restaurant={mockRestaurant} />
+            <ReviewsSection restaurant={mockRestaurant} />
             <SimilarRestaurants onRestaurantClick={(res: any) => navigate(`/menu/${res.id}`)} />
 
             <CustomizationModal
@@ -449,7 +546,7 @@ const MenuView = () => {
                 product={selectedProduct}
                 onAdd={(instructions: string) => {
                     if (selectedProduct) {
-                        addToCart({ ...selectedProduct, qty: 1, note: instructions, restaurantId: restaurant.id });
+                        addToCart({ ...selectedProduct, qty: 1, note: instructions, restaurantId: mockRestaurant.id });
                     }
                     setShowSpecialModal(false);
                 }}
