@@ -1,30 +1,68 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Search, ChevronRight, Star, SlidersHorizontal } from 'lucide-react';
 import Navbar from "../../components/layout/component/Navbar";
 import Footer from "../../components/layout/component/Footer";
 import FloatingCart from "../../pages/order/component/FloatingCart";
-import { categories, restaurants as allRestaurants } from "../../data/mockData";
+import restaurantService, { Restaurant, Category } from "../../services/restaurant.service";
 
 const RestaurantListingView = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const searchParams = new URLSearchParams(location.search);
-    const initialCategory = searchParams.get('category') || 'All';
+    const initialCategory = searchParams.get('category') || 'all';
 
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedCategory, setSelectedCategory] = useState(initialCategory);
+    const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
+    const [categories, setCategories] = useState<Category[]>([]);
+    const [loading, setLoading] = useState(true);
 
-    const categoryNames = ['All', ...categories.map(c => c.name)];
+    // Fetch categories
+    useEffect(() => {
+        const fetchCategories = async () => {
+            try {
+                const data = await restaurantService.getAllCategories();
+                setCategories(data);
+            } catch (error) {
+                console.error('Error fetching categories:', error);
+            }
+        };
+        fetchCategories();
+    }, []);
+
+    // Fetch restaurants
+    useEffect(() => {
+        const fetchRestaurants = async () => {
+            setLoading(true);
+            try {
+                const params: any = {};
+                if (selectedCategory !== 'all') {
+                    params.category = selectedCategory;
+                }
+                const data = await restaurantService.getAllRestaurants(params);
+                setRestaurants(data);
+            } catch (error) {
+                console.error('Error fetching restaurants:', error);
+            } finally {
+                setLoading(false);
+            }
+        };
+        fetchRestaurants();
+    }, [selectedCategory]);
+
+    const categoryOptions = [
+        { name: 'All', slug: 'all' },
+        ...categories.map(c => ({ name: c.name, slug: c.slug }))
+    ];
 
     const filteredRestaurants = useMemo(() => {
-        return allRestaurants.filter(res => {
-            const matchesSearch = res.name.toLowerCase().includes(searchQuery.toLowerCase());
-            const matchesCategory = selectedCategory === 'All' || res.cuisines.some(c => c.toLowerCase().includes(selectedCategory.toLowerCase()));
-            return matchesSearch && matchesCategory;
+        return restaurants.filter(res => {
+            const matchesSearch = res.businessName.toLowerCase().includes(searchQuery.toLowerCase());
+            return matchesSearch;
         });
-    }, [searchQuery, selectedCategory]);
+    }, [searchQuery, restaurants]);
 
     return (
         <div className="min-h-screen bg-white">
@@ -65,13 +103,13 @@ const RestaurantListingView = () => {
                             <span className="text-xs font-bold uppercase tracking-widest">Filters</span>
                         </div>
                         <div className="h-6 w-px bg-gray-200 mx-2 shrink-0" />
-                        {categoryNames.map(cat => (
+                        {categoryOptions.map(cat => (
                             <button
-                                key={cat}
-                                onClick={() => setSelectedCategory(cat)}
-                                className={`px-5 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all border-2 ${selectedCategory === cat ? 'bg-primary border-primary text-[#03081F]' : 'bg-white border-gray-100 text-gray-500 hover:border-gray-200'}`}
+                                key={cat.slug}
+                                onClick={() => setSelectedCategory(cat.slug)}
+                                className={`px-5 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all border-2 ${selectedCategory === cat.slug ? 'bg-primary border-primary text-[#03081F]' : 'bg-white border-gray-100 text-gray-500 hover:border-gray-200'}`}
                             >
-                                {cat.toUpperCase()}
+                                {cat.name.toUpperCase()}
                             </button>
                         ))}
                     </div>
@@ -84,7 +122,14 @@ const RestaurantListingView = () => {
                 </div>
 
                 {/* Restaurant Grid */}
-                {filteredRestaurants.length > 0 ? (
+                {loading ? (
+                    <div className="py-32 text-center">
+                        <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-6 animate-pulse">
+                            <Search size={32} className="text-gray-300" />
+                        </div>
+                        <h3 className="text-xl font-black text-[#03081F] uppercase mb-2">Loading Restaurants...</h3>
+                    </div>
+                ) : filteredRestaurants.length > 0 ? (
                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-6">
                         {filteredRestaurants.map((res, idx) => (
                             <motion.div
@@ -95,23 +140,23 @@ const RestaurantListingView = () => {
                                 onClick={() => navigate(`/menu/${res.id}`)}
                                 className="group cursor-pointer"
                             >
-                                <div className="aspect-square rounded-[2rem] overflow-hidden bg-slate-100 mb-4 relative shadow-xl border-4 border-white">
-                                    <div
-                                        className="absolute inset-0 flex items-center justify-center p-8 transition-transform group-hover:scale-110 duration-500"
-                                        style={{ backgroundColor: res.bgColor }}
-                                    >
-                                        <img src={res.logo} alt={res.name} className="w-full h-full object-contain" />
+                                <div className="aspect-square rounded-[2rem] overflow-hidden bg-gradient-to-br from-orange-50 to-orange-100 mb-4 relative shadow-xl border-4 border-white">
+                                    <div className="absolute inset-0 flex items-center justify-center p-8 transition-transform group-hover:scale-110 duration-500">
+                                        <div className="text-center">
+                                            <h3 className="text-2xl font-black text-[#03081F] mb-2">{res.businessName.substring(0, 2).toUpperCase()}</h3>
+                                            <p className="text-xs font-bold text-gray-600">{res.city}</p>
+                                        </div>
                                     </div>
                                     <div className="absolute top-4 right-4 bg-white rounded-xl px-2 py-1 flex items-center gap-1 shadow-lg">
                                         <Star size={12} className="fill-orange-400 text-orange-400" />
-                                        <span className="text-[10px] font-black text-[#03081F]">{res.rating}</span>
+                                        <span className="text-[10px] font-black text-[#03081F]">4.5</span>
                                     </div>
                                 </div>
-                                <h3 className="font-black text-[#03081F] text-sm mb-1 uppercase tracking-tight group-hover:text-primary transition-colors">{res.name}</h3>
+                                <h3 className="font-black text-[#03081F] text-sm mb-1 uppercase tracking-tight group-hover:text-primary transition-colors">{res.businessName}</h3>
                                 <div className="flex items-center gap-2 text-[10px] text-gray-400 font-bold uppercase tracking-wider">
-                                    <span>{res.time} MINS</span>
+                                    <span>{res.city}</span>
                                     <span>•</span>
-                                    <span>{res.price}</span>
+                                    <span>{res.menuItems?.length || 0} Items</span>
                                 </div>
                             </motion.div>
                         ))}

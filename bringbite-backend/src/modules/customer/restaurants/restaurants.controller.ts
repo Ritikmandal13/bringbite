@@ -1,0 +1,141 @@
+import { Request, Response, NextFunction } from 'express';
+import prisma from '../../../config/database';
+
+export class RestaurantsController {
+  // Get all restaurants with their menu items
+  async getAll(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { category, veg } = req.query;
+
+      const where: any = {
+        isActive: true,
+        status: 'APPROVED'
+      };
+
+      const restaurants = await prisma.restaurant.findMany({
+        where,
+        select: {
+          id: true,
+          businessName: true,
+          address: true,
+          city: true,
+          state: true,
+          pincode: true,
+          latitude: true,
+          longitude: true,
+          type: true,
+          menuItems: {
+            where: {
+              available: true,
+              ...(category && { category: { slug: category as string } }),
+              ...(veg === 'true' && { veg: true })
+            },
+            include: {
+              category: true
+            },
+            take: 10
+          }
+        }
+      });
+
+      // Filter restaurants that have menu items
+      const restaurantsWithItems = restaurants.filter(r => r.menuItems.length > 0);
+
+      res.json({
+        success: true,
+        data: restaurantsWithItems
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // Get single restaurant with full menu
+  async getById(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { id } = req.params;
+
+      const restaurant = await prisma.restaurant.findFirst({
+        where: {
+          id: id as string,
+          isActive: true,
+          status: 'APPROVED'
+        },
+        select: {
+          id: true,
+          businessName: true,
+          address: true,
+          city: true,
+          state: true,
+          pincode: true,
+          latitude: true,
+          longitude: true,
+          type: true,
+          phone: true,
+          menuItems: {
+            where: {
+              available: true
+            },
+            include: {
+              category: true,
+              customizations: true
+            },
+            orderBy: {
+              category: {
+                sortOrder: 'asc'
+              }
+            }
+          }
+        }
+      });
+
+      if (!restaurant) {
+        res.status(404).json({ message: 'Restaurant not found' });
+        return;
+      }
+
+      res.json({
+        success: true,
+        data: restaurant
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // Get menu items by category
+  async getMenuByCategory(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { id } = req.params;
+      const { categorySlug } = req.query;
+
+      const menuItems = await prisma.menuItem.findMany({
+        where: {
+          restaurantId: id as string,
+          available: true,
+          ...(categorySlug && {
+            category: {
+              slug: categorySlug as string
+            }
+          })
+        },
+        include: {
+          category: true,
+          customizations: true
+        },
+        orderBy: {
+          popular: 'desc'
+        }
+      });
+
+      res.json({
+        success: true,
+        data: menuItems
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+}
+
+export default new RestaurantsController();
