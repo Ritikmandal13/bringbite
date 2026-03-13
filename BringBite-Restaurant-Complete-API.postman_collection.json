@@ -1,1353 +1,1136 @@
 {
-	"info": {
-		"_postman_id": "bringbite-restaurant-complete-v2",
-		"name": "BringBite Restaurant API - Complete Collection",
-		"description": "Complete REST API collection for BringBite Restaurant Platform.\n\n## Setup Instructions\n1. Import this collection in Postman\n2. Import the Environment file: BringBite-Local.postman_environment.json\n3. Select 'BringBite Local' environment from top-right dropdown\n4. Run 'Login' request first - token will be auto-saved\n5. All protected requests will automatically use the token\n\n## Base URL\nhttp://localhost:5000/api/restaurant\n\n## Authentication\nJWT Bearer Token - auto-saved on login",
-		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
-	},
-	"item": [
-		{
-			"name": "1. Authentication",
-			"description": "Public routes - no token required",
-			"item": [
-				{
-					"name": "Register Restaurant",
-					"event": [
-						{
-							"listen": "test",
-							"script": {
-								"exec": [
-									"if (pm.response.code === 200 || pm.response.code === 201) {",
-									"    var jsonData = pm.response.json();",
-									"    if (jsonData.data && jsonData.data.token) {",
-									"        pm.environment.set('auth_token', jsonData.data.token);",
-									"        pm.environment.set('restaurant_id', jsonData.data.restaurant.id);",
-									"        console.log('Token saved:', jsonData.data.token);",
-									"    }",
-									"}"
-								],
-								"type": "text/javascript"
-							}
-						}
-					],
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"businessName\": \"Arjun Restaurant\",\n  \"ownerName\": \"Arjun Gupta\",\n  \"email\": \"ag.arjungupta15@gmail.com\",\n  \"password\": \"Karan@123\",\n  \"phone\": \"9876543210\",\n  \"address\": \"123 MG Road\",\n  \"city\": \"Mumbai\",\n  \"state\": \"Maharashtra\",\n  \"pincode\": \"400001\",\n  \"type\": \"RESTAURANT\"\n}"
-						},
-						"url": {
-							"raw": "{{base_url}}/auth/register",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"auth",
-								"register"
-							]
-						},
-						"description": "Register a new restaurant. Token auto-saved on success."
-					}
-				},
-				{
-					"name": "Login",
-					"event": [
-						{
-							"listen": "test",
-							"script": {
-								"exec": [
-									"if (pm.response.code === 200) {",
-									"    var jsonData = pm.response.json();",
-									"    if (jsonData.data && jsonData.data.token) {",
-									"        pm.environment.set('auth_token', jsonData.data.token);",
-									"        pm.environment.set('restaurant_id', jsonData.data.restaurant.id);",
-									"        console.log('Login successful. Token saved.');",
-									"    }",
-									"}"
-								],
-								"type": "text/javascript"
-							}
-						}
-					],
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"email\": \"ag.arjungupta15@gmail.com\",\n  \"password\": \"Karan@123\"\n}"
-						},
-						"url": {
-							"raw": "{{base_url}}/auth/login",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"auth",
-								"login"
-							]
-						},
-						"description": "Login with restaurant credentials. JWT token is auto-saved to environment."
-					}
-				},
-				{
-					"name": "Get Profile",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/auth/profile",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"auth",
-								"profile"
-							]
-						},
-						"description": "Get logged-in restaurant profile. Requires token."
-					}
-				}
-			]
-		},
-		{
-			"name": "2. Orders",
-			"description": "Order management - create, view, update status",
-			"item": [
-				{
-					"name": "Create Order",
-					"event": [
-						{
-							"listen": "test",
-							"script": {
-								"exec": [
-									"if (pm.response.code === 201) {",
-									"    var jsonData = pm.response.json();",
-									"    if (jsonData.data && jsonData.data.id) {",
-									"        pm.environment.set('order_id', jsonData.data.id);",
-									"        console.log('Order ID saved:', jsonData.data.id);",
-									"    }",
-									"}"
-								],
-								"type": "text/javascript"
-							}
-						}
-					],
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"customerName\": \"Rahul Sharma\",\n  \"customerPhone\": \"9876543210\",\n  \"customerAddress\": \"Tower A, Flat 402, DLF Phase 3, Gurgaon\",\n  \"items\": [\n    { \"menuItemId\": \"{{menu_item_id}}\", \"qty\": 2 }\n  ],\n  \"paymentMethod\": \"UPI\"\n}"
-						},
-						"url": {
-							"raw": "{{base_url}}/orders",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"orders"
-							]
-						},
-						"description": "Create a new order. Order ID is auto-saved to environment for further use."
-					}
-				},
-				{
-					"name": "Get All Orders",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/orders",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"orders"
-							]
-						},
-						"description": "Get all orders for the logged-in restaurant."
-					}
-				},
-				{
-					"name": "Get Orders - Filter by Status (PENDING)",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/orders?status=PENDING",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"orders"
-							],
-							"query": [
-								{
-									"key": "status",
-									"value": "PENDING",
-									"description": "Filter by status: PENDING, PREPARING, READY, COMPLETED, CANCELLED"
-								}
-							]
-						},
-						"description": "Get orders filtered by status. Values: PENDING, PREPARING, READY, COMPLETED, CANCELLED"
-					}
-				},
-				{
-					"name": "Get Order by ID",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/orders/{{order_id}}",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"orders",
-								"{{order_id}}"
-							]
-						},
-						"description": "Get single order details by ID."
-					}
-				},
-				{
-					"name": "Update Order Status - PREPARING",
-					"request": {
-						"method": "PATCH",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"status\": \"PREPARING\"\n}"
-						},
-						"url": {
-							"raw": "{{base_url}}/orders/{{order_id}}/status",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"orders",
-								"{{order_id}}",
-								"status"
-							]
-						},
-						"description": "Update order status. Values: PENDING → PREPARING → READY → COMPLETED or CANCELLED"
-					}
-				},
-				{
-					"name": "Update Order Status - READY",
-					"request": {
-						"method": "PATCH",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"status\": \"READY\"\n}"
-						},
-						"url": {
-							"raw": "{{base_url}}/orders/{{order_id}}/status",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"orders",
-								"{{order_id}}",
-								"status"
-							]
-						},
-						"description": "Mark order as ready for pickup."
-					}
-				},
-				{
-					"name": "Update Order Status - COMPLETED",
-					"request": {
-						"method": "PATCH",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"status\": \"COMPLETED\"\n}"
-						},
-						"url": {
-							"raw": "{{base_url}}/orders/{{order_id}}/status",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"orders",
-								"{{order_id}}",
-								"status"
-							]
-						},
-						"description": "Mark order as completed/delivered."
-					}
-				},
-				{
-					"name": "Update Order Status - CANCELLED",
-					"request": {
-						"method": "PATCH",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"status\": \"CANCELLED\"\n}"
-						},
-						"url": {
-							"raw": "{{base_url}}/orders/{{order_id}}/status",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"orders",
-								"{{order_id}}",
-								"status"
-							]
-						},
-						"description": "Cancel an order."
-					}
-				},
-				{
-					"name": "Get Order Stats",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/orders/stats",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"orders",
-								"stats"
-							]
-						},
-						"description": "Get order statistics - total, pending, preparing, ready, completed counts."
-					}
-				}
-			]
-		},
-		{
-			"name": "3. Menu Items",
-			"description": "Manage menu items - CRUD operations",
-			"item": [
-				{
-					"name": "Get All Menu Items",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/menu/items",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"menu",
-								"items"
-							]
-						},
-						"description": "Get all menu items for the restaurant."
-					}
-				},
-				{
-					"name": "Create Menu Item",
-					"event": [
-						{
-							"listen": "test",
-							"script": {
-								"exec": [
-									"if (pm.response.code === 201) {",
-									"    var jsonData = pm.response.json();",
-									"    if (jsonData.data && jsonData.data.id) {",
-									"        pm.environment.set('menu_item_id', jsonData.data.id);",
-									"        console.log('Menu Item ID saved:', jsonData.data.id);",
-									"    }",
-									"}"
-								],
-								"type": "text/javascript"
-							}
-						}
-					],
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"name\": \"Paneer Butter Masala\",\n  \"description\": \"Creamy paneer cooked in rich tomato-butter gravy\",\n  \"price\": 280,\n  \"categoryId\": \"{{category_id}}\",\n  \"available\": true,\n  \"veg\": true\n}"
-						},
-						"url": {
-							"raw": "{{base_url}}/menu/items",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"menu",
-								"items"
-							]
-						},
-						"description": "Create a new menu item. Category ID required."
-					}
-				},
-				{
-					"name": "Update Menu Item",
-					"request": {
-						"method": "PUT",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"name\": \"Paneer Butter Masala\",\n  \"description\": \"Updated description - Rich and creamy\",\n  \"price\": 320,\n  \"available\": true,\n  \"veg\": true\n}"
-						},
-						"url": {
-							"raw": "{{base_url}}/menu/items/{{menu_item_id}}",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"menu",
-								"items",
-								"{{menu_item_id}}"
-							]
-						},
-						"description": "Update menu item details."
-					}
-				},
-				{
-					"name": "Toggle Menu Item Availability",
-					"request": {
-						"method": "PATCH",
-						"header": [
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/menu/items/{{menu_item_id}}/toggle",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"menu",
-								"items",
-								"{{menu_item_id}}",
-								"toggle"
-							]
-						},
-						"description": "Toggle menu item available/unavailable."
-					}
-				},
-				{
-					"name": "Delete Menu Item",
-					"request": {
-						"method": "DELETE",
-						"header": [
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/menu/items/{{menu_item_id}}",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"menu",
-								"items",
-								"{{menu_item_id}}"
-							]
-						},
-						"description": "Delete a menu item permanently."
-					}
-				},
-				{
-					"name": "Upload Menu Item Image",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"body": {
-							"mode": "formdata",
-							"formdata": [
-								{
-									"key": "image",
-									"type": "file",
-									"src": "",
-									"description": "Image file (jpg, png, webp)"
-								}
-							]
-						},
-						"url": {
-							"raw": "{{base_url}}/menu/upload-image",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"menu",
-								"upload-image"
-							]
-						},
-						"description": "Upload image for menu item. Send as form-data with key 'image'."
-					}
-				}
-			]
-		},
-		{
-			"name": "4. Menu Categories",
-			"description": "Manage menu categories",
-			"item": [
-				{
-					"name": "Get All Categories",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/menu/categories",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"menu",
-								"categories"
-							]
-						},
-						"description": "Get all menu categories."
-					}
-				},
-				{
-					"name": "Create Category",
-					"event": [
-						{
-							"listen": "test",
-							"script": {
-								"exec": [
-									"if (pm.response.code === 201) {",
-									"    var jsonData = pm.response.json();",
-									"    if (jsonData.data && jsonData.data.id) {",
-									"        pm.environment.set('category_id', jsonData.data.id);",
-									"        console.log('Category ID saved:', jsonData.data.id);",
-									"    }",
-									"}"
-								],
-								"type": "text/javascript"
-							}
-						}
-					],
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"name\": \"Main Course\",\n  \"description\": \"Main course dishes\",\n  \"sortOrder\": 1\n}"
-						},
-						"url": {
-							"raw": "{{base_url}}/menu/categories",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"menu",
-								"categories"
-							]
-						},
-						"description": "Create a new menu category. Category ID is auto-saved."
-					}
-				},
-				{
-					"name": "Update Category",
-					"request": {
-						"method": "PUT",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"name\": \"Main Course - Updated\",\n  \"description\": \"Updated description\",\n  \"sortOrder\": 2\n}"
-						},
-						"url": {
-							"raw": "{{base_url}}/menu/categories/{{category_id}}",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"menu",
-								"categories",
-								"{{category_id}}"
-							]
-						},
-						"description": "Update category details."
-					}
-				},
-				{
-					"name": "Delete Category",
-					"request": {
-						"method": "DELETE",
-						"header": [
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/menu/categories/{{category_id}}",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"menu",
-								"categories",
-								"{{category_id}}"
-							]
-						},
-						"description": "Delete a menu category."
-					}
-				}
-			]
-		},
-		{
-			"name": "5. Dashboard",
-			"description": "Dashboard stats and overview",
-			"item": [
-				{
-					"name": "Get Dashboard Stats",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/dashboard/stats",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"dashboard",
-								"stats"
-							]
-						},
-						"description": "Get dashboard stats - total orders, today orders, today revenue, and active menu items count."
-					}
-				},
-				{
-					"name": "Get Recent Orders",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/dashboard/recent-orders?limit=5",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"dashboard",
-								"recent-orders"
-							],
-							"query": [
-								{
-									"key": "limit",
-									"value": "5",
-									"description": "Number of recent orders to fetch (default: 5)"
-								}
-							]
-						},
-						"description": "Get recent orders for dashboard overview."
-					}
-				},
-				{
-					"name": "Get Best Sellers",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/dashboard/best-sellers",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"dashboard",
-								"best-sellers"
-							]
-						},
-						"description": "Get top 5 best-selling menu items."
-					}
-				}
-			]
-		},
-		{
-			"name": "6. Earnings",
-			"description": "Earnings and revenue data",
-			"item": [
-				{
-					"name": "Get Earnings Summary",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/earnings/summary",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"earnings",
-								"summary"
-							]
-						},
-						"description": "Get today's earnings, weekly revenue, pending payout and total commission."
-					}
-				},
-				{
-					"name": "Get Payout History",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/earnings/payouts",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"earnings",
-								"payouts"
-							]
-						},
-						"description": "Get last 10 payout transactions."
-					}
-				},
-				{
-					"name": "Get Chart Data (7 days)",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/earnings/chart?period=7days",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"earnings",
-								"chart"
-							],
-							"query": [
-								{
-									"key": "period",
-									"value": "7days",
-									"description": "Period: 7days or 30days"
-								}
-							]
-						},
-						"description": "Get earnings chart data for last 7 or 30 days."
-					}
-				},
-				{
-					"name": "Get Chart Data (30 days)",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/earnings/chart?period=30days",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"earnings",
-								"chart"
-							],
-							"query": [
-								{
-									"key": "period",
-									"value": "30days"
-								}
-							]
-						},
-						"description": "Get earnings chart data for last 30 days."
-					}
-				}
-			]
-		},
-		{
-			"name": "7. Analytics",
-			"description": "Business analytics data",
-			"item": [
-				{
-					"name": "Get Analytics Overview",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/analytics/overview",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"analytics",
-								"overview"
-							]
-						},
-						"description": "Get overall analytics overview."
-					}
-				},
-				{
-					"name": "Get Sales Analytics",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/analytics/sales",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"analytics",
-								"sales"
-							]
-						},
-						"description": "Get sales analytics data."
-					}
-				},
-				{
-					"name": "Get Popular Items",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/analytics/popular-items",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"analytics",
-								"popular-items"
-							]
-						},
-						"description": "Get most popular/ordered menu items."
-					}
-				},
-				{
-					"name": "Get Customer Analytics",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/analytics/customers",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"analytics",
-								"customers"
-							]
-						},
-						"description": "Get customer analytics - repeat customers, new customers etc."
-					}
-				}
-			]
-		},
-		{
-			"name": "8. Settings",
-			"description": "Restaurant settings management",
-			"item": [
-				{
-					"name": "Get Profile Settings",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/settings/profile",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"settings",
-								"profile"
-							]
-						},
-						"description": "Get restaurant profile settings."
-					}
-				},
-				{
-					"name": "Update Profile Settings",
-					"request": {
-						"method": "PUT",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"businessName\": \"Arjun's Kitchen\",\n  \"ownerName\": \"Arjun Gupta\",\n  \"phone\": \"9876543210\",\n  \"address\": \"456 New MG Road\",\n  \"city\": \"Mumbai\",\n  \"state\": \"Maharashtra\",\n  \"pincode\": \"400002\"\n}"
-						},
-						"url": {
-							"raw": "{{base_url}}/settings/profile",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"settings",
-								"profile"
-							]
-						},
-						"description": "Update restaurant profile information."
-					}
-				},
-				{
-					"name": "Get General Settings",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/settings/general",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"settings",
-								"general"
-							]
-						},
-						"description": "Get general restaurant settings."
-					}
-				},
-				{
-					"name": "Update General Settings",
-					"request": {
-						"method": "PUT",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"minOrderAmount\": 200,\n  \"deliveryRadius\": 5,\n  \"preparationTime\": 30\n}"
-						},
-						"url": {
-							"raw": "{{base_url}}/settings/general",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"settings",
-								"general"
-							]
-						},
-						"description": "Update general settings."
-					}
-				},
-				{
-					"name": "Get Operations Settings",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/settings/operations",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"settings",
-								"operations"
-							]
-						},
-						"description": "Get operations settings - timing, delivery options."
-					}
-				},
-				{
-					"name": "Update Operations Settings",
-					"request": {
-						"method": "PUT",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"openTime\": \"09:00\",\n  \"closeTime\": \"23:00\",\n  \"isDeliveryEnabled\": true,\n  \"isPickupEnabled\": true\n}"
-						},
-						"url": {
-							"raw": "{{base_url}}/settings/operations",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"settings",
-								"operations"
-							]
-						},
-						"description": "Update operations settings."
-					}
-				},
-				{
-					"name": "Get Business Settings",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/settings/business",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"settings",
-								"business"
-							]
-						},
-						"description": "Get business/legal settings - GST, FSSAI, PAN."
-					}
-				},
-				{
-					"name": "Update Business Settings",
-					"request": {
-						"method": "PUT",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"gstNumber\": \"27ABCDE1234F1Z5\",\n  \"fssaiNumber\": \"12345678901234\",\n  \"panNumber\": \"ABCDE1234F\"\n}"
-						},
-						"url": {
-							"raw": "{{base_url}}/settings/business",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"settings",
-								"business"
-							]
-						},
-						"description": "Update business/legal information."
-					}
-				},
-				{
-					"name": "Get Bank Details",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/settings/bank",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"settings",
-								"bank"
-							]
-						},
-						"description": "Get bank account details for payouts."
-					}
-				},
-				{
-					"name": "Update Bank Details",
-					"request": {
-						"method": "PUT",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							},
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"accountHolderName\": \"Arjun Gupta\",\n  \"accountNumber\": \"1234567890\",\n  \"ifscCode\": \"HDFC0001234\",\n  \"bankName\": \"HDFC Bank\"\n}"
-						},
-						"url": {
-							"raw": "{{base_url}}/settings/bank",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"settings",
-								"bank"
-							]
-						},
-						"description": "Update bank account details."
-					}
-				},
-				{
-					"name": "Toggle Restaurant Status",
-					"request": {
-						"method": "PATCH",
-						"header": [
-							{
-								"key": "Authorization",
-								"value": "Bearer {{auth_token}}"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/settings/toggle-status",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"settings",
-								"toggle-status"
-							]
-						},
-						"description": "Toggle restaurant open/closed status."
-					}
-				}
-			]
-		},
-		{
-			"name": "Health Check",
-			"item": [
-				{
-					"name": "Health Check",
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": {
-							"raw": "http://localhost:5000/health",
-							"protocol": "http",
-							"host": [
-								"localhost"
-							],
-							"port": "5000",
-							"path": [
-								"health"
-							]
-						},
-						"description": "Check if the API server is running."
-					}
-				}
-			]
-		}
-	],
-	"variable": [
-		{
-			"key": "base_url",
-			"value": "http://localhost:5000/api/restaurant",
-			"type": "string"
-		}
-	]
+  "info": {
+    "_postman_id": "bringbite-restaurant-complete-v2",
+    "name": "BringBite Restaurant API - Complete Collection",
+    "description": "Complete REST API collection for BringBite Restaurant Platform.\n\n## Setup Instructions\n1. Import this collection in Postman\n2. Import the Environment file: BringBite-Local.postman_environment.json\n3. Select 'BringBite Local' environment from top-right dropdown\n4. Run 'Login' request first - token will be auto-saved\n5. All protected requests will automatically use the token\n\n## Base URL\nhttp://localhost:5000/api/restaurant\n\n## Authentication\nJWT Bearer Token - auto-saved on login",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Authentication",
+      "description": "Public routes - no token required",
+      "item": [
+        {
+          "name": "Register Restaurant",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "    var jsonData = pm.response.json();",
+                  "    if (jsonData.data && jsonData.data.token) {",
+                  "        pm.environment.set('auth_token', jsonData.data.token);",
+                  "        pm.environment.set('restaurant_id', jsonData.data.restaurant.id);",
+                  "        console.log('Token saved:', jsonData.data.token);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"businessName\": \"Arjun Restaurant\",\n  \"ownerName\": \"Arjun Gupta\",\n  \"email\": \"ag.arjungupta15@gmail.com\",\n  \"password\": \"Karan@123\",\n  \"phone\": \"9876543210\",\n  \"address\": \"123 MG Road\",\n  \"city\": \"Mumbai\",\n  \"state\": \"Maharashtra\",\n  \"pincode\": \"400001\",\n  \"type\": \"RESTAURANT\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "description": "Register a new restaurant. Token auto-saved on success."
+          }
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    var jsonData = pm.response.json();",
+                  "    if (jsonData.data && jsonData.data.token) {",
+                  "        pm.environment.set('auth_token', jsonData.data.token);",
+                  "        pm.environment.set('restaurant_id', jsonData.data.restaurant.id);",
+                  "        console.log('Login successful. Token saved.');",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"ag.arjungupta15@gmail.com\",\n  \"password\": \"Karan@123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Login with restaurant credentials. JWT token is auto-saved to environment."
+          }
+        },
+        {
+          "name": "Get Profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/profile",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "profile"
+              ]
+            },
+            "description": "Get logged-in restaurant profile. Requires token."
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Orders",
+      "description": "Order management - create, view, update status",
+      "item": [
+        {
+          "name": "Create Order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    var jsonData = pm.response.json();",
+                  "    if (jsonData.data && jsonData.data.id) {",
+                  "        pm.environment.set('order_id', jsonData.data.id);",
+                  "        console.log('Order ID saved:', jsonData.data.id);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerName\": \"Rahul Sharma\",\n  \"customerPhone\": \"9876543210\",\n  \"customerAddress\": \"Tower A, Flat 402, DLF Phase 3, Gurgaon\",\n  \"items\": [\n    { \"menuItemId\": \"{{menu_item_id}}\", \"qty\": 2 }\n  ],\n  \"paymentMethod\": \"UPI\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/orders",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Create a new order. Order ID is auto-saved to environment for further use."
+          }
+        },
+        {
+          "name": "Get All Orders",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Get all orders for the logged-in restaurant."
+          }
+        },
+        {
+          "name": "Get Orders - Filter by Status (PENDING)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders?status=PENDING",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "PENDING",
+                  "description": "Filter by status: PENDING, PREPARING, READY, COMPLETED, CANCELLED"
+                }
+              ]
+            },
+            "description": "Get orders filtered by status. Values: PENDING, PREPARING, READY, COMPLETED, CANCELLED"
+          }
+        },
+        {
+          "name": "Get Order by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders/{{order_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders",
+                "{{order_id}}"
+              ]
+            },
+            "description": "Get single order details by ID."
+          }
+        },
+        {
+          "name": "Update Order Status - PREPARING",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"PREPARING\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/orders/{{order_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders",
+                "{{order_id}}",
+                "status"
+              ]
+            },
+            "description": "Update order status. Values: PENDING → PREPARING → READY → COMPLETED or CANCELLED"
+          }
+        },
+        {
+          "name": "Update Order Status - READY",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"READY\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/orders/{{order_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders",
+                "{{order_id}}",
+                "status"
+              ]
+            },
+            "description": "Mark order as ready for pickup."
+          }
+        },
+        {
+          "name": "Update Order Status - COMPLETED",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"COMPLETED\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/orders/{{order_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders",
+                "{{order_id}}",
+                "status"
+              ]
+            },
+            "description": "Mark order as completed/delivered."
+          }
+        },
+        {
+          "name": "Update Order Status - CANCELLED",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CANCELLED\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/orders/{{order_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders",
+                "{{order_id}}",
+                "status"
+              ]
+            },
+            "description": "Cancel an order."
+          }
+        },
+        {
+          "name": "Get Order Stats",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders/stats",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders",
+                "stats"
+              ]
+            },
+            "description": "Get order statistics - total, pending, preparing, ready, completed counts."
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Menu Items",
+      "description": "Manage menu items - CRUD operations",
+      "item": [
+        {
+          "name": "Get All Menu Items",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/menu/items",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "menu",
+                "items"
+              ]
+            },
+            "description": "Get all menu items for the restaurant."
+          }
+        },
+        {
+          "name": "Create Menu Item",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    var jsonData = pm.response.json();",
+                  "    if (jsonData.data && jsonData.data.id) {",
+                  "        pm.environment.set('menu_item_id', jsonData.data.id);",
+                  "        console.log('Menu Item ID saved:', jsonData.data.id);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Paneer Butter Masala\",\n  \"description\": \"Creamy paneer cooked in rich tomato-butter gravy\",\n  \"price\": 280,\n  \"categoryId\": \"{{category_id}}\",\n  \"available\": true,\n  \"veg\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/menu/items",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "menu",
+                "items"
+              ]
+            },
+            "description": "Create a new menu item. Category ID required."
+          }
+        },
+        {
+          "name": "Update Menu Item",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Paneer Butter Masala\",\n  \"description\": \"Updated description - Rich and creamy\",\n  \"price\": 320,\n  \"available\": true,\n  \"veg\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/menu/items/{{menu_item_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "menu",
+                "items",
+                "{{menu_item_id}}"
+              ]
+            },
+            "description": "Update menu item details."
+          }
+        },
+        {
+          "name": "Toggle Menu Item Availability",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/menu/items/{{menu_item_id}}/toggle",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "menu",
+                "items",
+                "{{menu_item_id}}",
+                "toggle"
+              ]
+            },
+            "description": "Toggle menu item available/unavailable."
+          }
+        },
+        {
+          "name": "Delete Menu Item",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/menu/items/{{menu_item_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "menu",
+                "items",
+                "{{menu_item_id}}"
+              ]
+            },
+            "description": "Delete a menu item permanently."
+          }
+        },
+        {
+          "name": "Upload Menu Item Image",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "image",
+                  "type": "file",
+                  "src": "",
+                  "description": "Image file (jpg, png, webp)"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/menu/upload-image",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "menu",
+                "upload-image"
+              ]
+            },
+            "description": "Upload image for menu item. Send as form-data with key 'image'."
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Menu Categories",
+      "description": "Manage menu categories",
+      "item": [
+        {
+          "name": "Get All Categories",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/menu/categories",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "menu",
+                "categories"
+              ]
+            },
+            "description": "Get all menu categories."
+          }
+        },
+        {
+          "name": "Create Category",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    var jsonData = pm.response.json();",
+                  "    if (jsonData.data && jsonData.data.id) {",
+                  "        pm.environment.set('category_id', jsonData.data.id);",
+                  "        console.log('Category ID saved:', jsonData.data.id);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Main Course\",\n  \"description\": \"Main course dishes\",\n  \"sortOrder\": 1\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/menu/categories",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "menu",
+                "categories"
+              ]
+            },
+            "description": "Create a new menu category. Category ID is auto-saved."
+          }
+        },
+        {
+          "name": "Update Category",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Main Course - Updated\",\n  \"description\": \"Updated description\",\n  \"sortOrder\": 2\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/menu/categories/{{category_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "menu",
+                "categories",
+                "{{category_id}}"
+              ]
+            },
+            "description": "Update category details."
+          }
+        },
+        {
+          "name": "Delete Category",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/menu/categories/{{category_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "menu",
+                "categories",
+                "{{category_id}}"
+              ]
+            },
+            "description": "Delete a menu category."
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Dashboard",
+      "description": "Dashboard stats and overview",
+      "item": [
+        {
+          "name": "Get Dashboard Stats",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/dashboard/stats",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboard",
+                "stats"
+              ]
+            },
+            "description": "Get dashboard stats - total orders, today orders, today revenue, and active menu items count."
+          }
+        },
+        {
+          "name": "Get Recent Orders",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/dashboard/recent-orders?limit=5",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboard",
+                "recent-orders"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "5",
+                  "description": "Number of recent orders to fetch (default: 5)"
+                }
+              ]
+            },
+            "description": "Get recent orders for dashboard overview."
+          }
+        },
+        {
+          "name": "Get Best Sellers",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/dashboard/best-sellers",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboard",
+                "best-sellers"
+              ]
+            },
+            "description": "Get top 5 best-selling menu items."
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Earnings",
+      "description": "Earnings and revenue data",
+      "item": [
+        {
+          "name": "Get Earnings Summary",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/earnings/summary",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "earnings",
+                "summary"
+              ]
+            },
+            "description": "Get today's earnings, weekly revenue, pending payout and total commission."
+          }
+        },
+        {
+          "name": "Get Payout History",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/earnings/payouts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "earnings",
+                "payouts"
+              ]
+            },
+            "description": "Get last 10 payout transactions."
+          }
+        },
+        {
+          "name": "Get Chart Data (7 days)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/earnings/chart?period=7days",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "earnings",
+                "chart"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "7days",
+                  "description": "Period: 7days or 30days"
+                }
+              ]
+            },
+            "description": "Get earnings chart data for last 7 or 30 days."
+          }
+        },
+        {
+          "name": "Get Chart Data (30 days)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/earnings/chart?period=30days",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "earnings",
+                "chart"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "30days"
+                }
+              ]
+            },
+            "description": "Get earnings chart data for last 30 days."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Health Check",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:5000/health",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "health"
+              ]
+            },
+            "description": "Check if the API server is running."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Earnings",
+      "item": [
+        {
+          "name": "Get Earnings Summary",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/earnings/summary",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "earnings",
+                "summary"
+              ]
+            },
+            "description": "Get today's earnings, weekly revenue, pending payout, and total commission"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Payout History",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/earnings/payouts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "earnings",
+                "payouts"
+              ]
+            },
+            "description": "Get last 10 payout transactions"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Chart Data (7 days)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/earnings/chart?period=7days",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "earnings",
+                "chart"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "7days"
+                }
+              ]
+            },
+            "description": "Get earnings chart data for last 7 days"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Chart Data (30 days)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/earnings/chart?period=30days",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "earnings",
+                "chart"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "30days"
+                }
+              ]
+            },
+            "description": "Get earnings chart data for last 30 days"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Bank Settings",
+      "item": [
+        {
+          "name": "Get Bank Details",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/settings/bank",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "settings",
+                "bank"
+              ]
+            },
+            "description": "Get restaurant's saved bank account details"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Bank Details",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bankName\": \"HDFC Bank\",\n  \"accountNumber\": \"12345678901234\",\n  \"ifscCode\": \"HDFC0001234\",\n  \"accountHolderName\": \"Spice Garden Restaurant\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/settings/bank",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "settings",
+                "bank"
+              ]
+            },
+            "description": "Update bank account details for payouts"
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:5000/api/restaurant",
+      "type": "string"
+    }
+  ]
 }
