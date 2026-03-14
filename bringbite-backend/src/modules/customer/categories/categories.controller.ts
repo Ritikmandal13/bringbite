@@ -38,7 +38,7 @@ export class CategoriesController {
 
       const category = await prisma.category.findFirst({
         where: {
-          slug,
+          slug: slug as string,
           isActive: true
         },
         include: {
