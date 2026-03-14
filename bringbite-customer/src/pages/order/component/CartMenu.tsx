@@ -9,6 +9,7 @@ const CartMenu = () => {
         cart,
         cartTotal,
         removeItem,
+        updateQty,
         isCartOpen,
         setIsCartOpen,
     } = useCart();
@@ -16,8 +17,6 @@ const CartMenu = () => {
     const [orderMode, setOrderMode] = useState('delivery');
 
     const deliveryFee = 40;
-    const discounts = 50;
-    const finalTotal = cartTotal > 0 ? (cartTotal + deliveryFee - discounts) : 0;
 
     return (
         <AnimatePresence>
@@ -38,7 +37,7 @@ const CartMenu = () => {
                         animate={{ x: 0 }}
                         exit={{ x: '100%' }}
                         transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-                        className="fixed top-0 right-0 h-full w-full max-w-[400px] bg-white z-[101] shadow-2xl flex flex-col overflow-hidden"
+                        className="fixed top-0 right-0 h-full w-full md:max-w-[400px] bg-white z-[101] shadow-2xl flex flex-col overflow-hidden"
                     >
                         {/* Clean Header */}
                         <div className="bg-white px-5 py-4 flex items-center justify-between border-b border-gray-100 shrink-0">
@@ -65,12 +64,10 @@ const CartMenu = () => {
                                 <Clock size={14} className="text-[#FF8A00]" />
                                 <span className="text-[#FF8A00] font-bold text-[11px] uppercase tracking-wider">Open until 3:00 AM</span>
                             </div>
-                            {discounts > 0 && (
-                                <div className="flex items-center gap-1 text-[11px] font-bold text-green-600">
-                                    <Sparkles size={12} />
-                                    <span>₹{discounts} savings applied</span>
-                                </div>
-                            )}
+                            <div className="flex items-center gap-1 text-[11px] font-bold text-gray-500">
+                                <ShoppingBag size={12} />
+                                <span>{cart?.reduce((acc, item) => acc + item.qty, 0) || 0} items</span>
+                            </div>
                         </div>
 
                         {/* Scrollable Content */}
@@ -99,18 +96,29 @@ const CartMenu = () => {
 
                                                 <div className="flex-1 min-w-0">
                                                     <h4 className="text-[#03081F] font-bold text-sm leading-tight truncate pr-4">{item.name}</h4>
-                                                    <div className="flex items-center gap-2 mt-1">
-                                                        <span className="text-[#FF8A00] font-black text-base">₹{Number(item.price).toFixed(0)}</span>
-                                                        <span className="text-[10px] text-gray-400 font-bold uppercase tracking-widest leading-none">Original Taste</span>
+                                                    <div className="flex items-center gap-2 mt-1.5">
+                                                        <span className="text-[#FF8A00] font-black text-base">₹{(Number(item.price) * item.qty).toFixed(0)}</span>
+                                                        {item.qty > 1 && (
+                                                            <span className="text-[11px] text-gray-400 font-bold">₹{Number(item.price).toFixed(0)} × {item.qty}</span>
+                                                        )}
                                                     </div>
                                                 </div>
 
-                                                <button
-                                                    onClick={() => removeItem(item.id)}
-                                                    className="w-8 h-8 rounded-lg flex items-center justify-center opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-all bg-red-50 lg:bg-transparent hover:bg-red-100 text-red-500"
-                                                >
-                                                    <Trash2 size={16} />
-                                                </button>
+                                                <div className="flex items-center gap-1 shrink-0">
+                                                    <button
+                                                        onClick={() => updateQty(item.id, -1)}
+                                                        className="w-8 h-8 rounded-lg flex items-center justify-center bg-gray-100 hover:bg-red-50 text-gray-600 hover:text-red-500 transition-colors font-bold text-lg"
+                                                    >
+                                                        −
+                                                    </button>
+                                                    <span className="w-8 text-center text-sm font-black text-[#03081F]">{item.qty}</span>
+                                                    <button
+                                                        onClick={() => updateQty(item.id, 1)}
+                                                        className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#028643] hover:bg-[#02743a] text-white transition-colors font-bold text-lg"
+                                                    >
+                                                        +
+                                                    </button>
+                                                </div>
                                             </div>
                                         </motion.div>
                                     ))}
@@ -142,40 +150,24 @@ const CartMenu = () => {
                         {/* Professional Footer - Compact */}
                         {cart && cart.length > 0 && (
                             <div className="bg-white border-t border-gray-100 shrink-0 p-5 shadow-[0_-10px_40px_rgba(0,0,0,0.05)]">
-                                {/* Order Mode - Tighter */}
-                                <div className="flex p-1 bg-gray-100 rounded-xl mb-4">
-                                    <button
-                                        onClick={() => setOrderMode('delivery')}
-                                        className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-black transition-all ${orderMode === 'delivery' ? 'bg-white text-[#03081F] shadow-sm' : 'text-gray-500'}`}
-                                    >
-                                        <Bike size={14} /> Delivery
-                                    </button>
-                                    <button
-                                        onClick={() => setOrderMode('collection')}
-                                        className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-black transition-all ${orderMode === 'collection' ? 'bg-white text-[#03081F] shadow-sm' : 'text-gray-500'}`}
-                                    >
-                                        <Store size={14} /> Collection
-                                    </button>
-                                </div>
 
-                                {/* Compact Pricing Row */}
-                                <div className="flex items-center justify-between mb-4 px-2">
-                                    <div className="flex flex-col">
-                                        <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Total to pay</span>
-                                        <div className="flex items-baseline gap-1">
-                                            <span className="text-2xl font-black text-[#03081F]">₹{finalTotal.toFixed(0)}</span>
-                                            {discounts > 0 && <span className="text-xs text-green-500 font-bold line-through ml-1 opacity-60">₹{(finalTotal + discounts).toFixed(0)}</span>}
-                                        </div>
+
+                                {/* Price Breakdown */}
+                                <div className="space-y-2 mb-4 px-1">
+                                    <div className="flex justify-between text-sm">
+                                        <span className="text-gray-500 font-medium">Subtotal</span>
+                                        <span className="font-bold text-[#03081F]">₹{cartTotal.toFixed(0)}</span>
                                     </div>
-
-                                    {/* Small utility buttons */}
-                                    <div className="flex gap-2">
-                                        <button className="w-10 h-10 bg-purple-50 text-purple-600 rounded-xl flex items-center justify-center border border-purple-100 hover:bg-purple-100 transition-colors">
-                                            <Gift size={18} />
-                                        </button>
-                                        <button className="w-10 h-10 bg-orange-50 text-[#FF8A00] rounded-xl flex items-center justify-center border border-orange-100 hover:bg-orange-100 transition-colors">
-                                            <Tag size={18} />
-                                        </button>
+                                    <div className="flex justify-between text-sm">
+                                        <span className="text-gray-500 font-medium">Delivery Fee</span>
+                                        <span className="font-bold text-[#03081F]">₹{deliveryFee}</span>
+                                    </div>
+                                    <div className="h-px bg-gray-100 my-1" />
+                                    <div className="flex justify-between items-baseline">
+                                        <span className="text-xs font-black text-gray-400 uppercase tracking-widest">Total</span>
+                                        <span className="text-2xl font-black text-[#03081F]">
+                                            ₹{(cartTotal + deliveryFee).toFixed(0)}
+                                        </span>
                                     </div>
                                 </div>
 

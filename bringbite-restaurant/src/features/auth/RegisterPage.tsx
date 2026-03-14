@@ -6,7 +6,8 @@ import {
     CheckCircle2, Store,
     MapPin, Phone, Mail, FileText, Star,
     ArrowRight, Award, Zap, ChefHat, AlertCircle, Lock,
-    Navigation
+    Navigation, Clock, CreditCard, Building2, BadgeCheck,
+    Eye, EyeOff, Calendar, Coffee, Sunrise, Sunset, Hash, Truck
 } from 'lucide-react';
 import {
     useJsApiLoader,
@@ -49,6 +50,11 @@ const RestaurantRegistrationView = () => {
         email: '',
         phone: '+91 ',
         cuisine: '',
+        restaurantType: '' as string,
+        openingTime: '09:00',
+        closingTime: '22:00',
+        fssaiNumber: '',
+        gstNumber: '',
         address: '',
         password: '',
         confirmPassword: '',
@@ -57,13 +63,27 @@ const RestaurantRegistrationView = () => {
         pincode: '',
         lat: 0,
         lng: 0,
+        bankAccountNumber: '',
+        confirmBankAccountNumber: '',
+        bankIfsc: '',
+        accountHolderName: '',
+        // Tiffin specific fields
+        mealType: 'both',
+        planTypes: [] as string[],
+        serviceDays: 'all',
+        maxCapacity: '',
+        serviceType: 'both',
     });
+
+    const [isAddressSelected, setIsAddressSelected] = useState(false);
 
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [isSubmitted, setIsSubmitted] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const [formStep, setFormStep] = useState(1);
     const [validationErrors, setValidationErrors] = useState<string[]>([]);
+    const [showPassword, setShowPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [markerPosition, setMarkerPosition] = useState(DEFAULT_CENTER);
     const [mapCenter, setMapCenter] = useState(DEFAULT_CENTER);
     const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
@@ -108,6 +128,7 @@ const RestaurantRegistrationView = () => {
         setFormData(prev => ({ ...prev, address, city, state, pincode, lat, lng }));
         setMarkerPosition({ lat, lng });
         setMapCenter({ lat, lng });
+        setIsAddressSelected(true);
         // Clear related errors
         setErrors(prev => ({ ...prev, address: '', city: '', state: '', pincode: '' }));
     }, []);
@@ -130,6 +151,7 @@ const RestaurantRegistrationView = () => {
                 const pincode = extractAddressComponent(components, 'postal_code');
                 const address = results[0].formatted_address || '';
                 setFormData(prev => ({ ...prev, address, city, state, pincode }));
+                setIsAddressSelected(true);
                 setErrors(prev => ({ ...prev, address: '', city: '', state: '', pincode: '' }));
             }
         });
@@ -137,113 +159,251 @@ const RestaurantRegistrationView = () => {
 
     const validateStep1 = () => {
         const newErrors: Record<string, string> = {};
+        
+        // Restaurant Name
         if (!formData.restaurantName.trim()) {
-            newErrors.restaurantName = `${formData.partnerType === 'restaurant' ? 'Restaurant' : 'Tiffin Service'} name is required`;
-        } else if (formData.restaurantName.length < 3) {
-            newErrors.restaurantName = 'Name must be at least 3 characters long';
+            newErrors.restaurantName = "Restaurant name is required";
+        } else if (formData.restaurantName.length < 3 || formData.restaurantName.length > 60) {
+            newErrors.restaurantName = "Restaurant name must be at least 3 characters";
+        } else if (!/^[A-Za-z0-9\s&-]+$/.test(formData.restaurantName)) {
+            newErrors.restaurantName = "Special characters like @, #, $ are not allowed";
         }
+
+        // Owner Name
         if (!formData.ownerName.trim()) {
-            newErrors.ownerName = 'Owner name is required';
-        } else if (formData.ownerName.length < 3) {
-            newErrors.ownerName = 'Owner name must be at least 3 characters long';
+            newErrors.ownerName = "Owner name is required";
+        } else if (formData.ownerName.length < 3 || formData.ownerName.length > 50 || !/^[A-Za-z\s]+$/.test(formData.ownerName)) {
+            newErrors.ownerName = "Please enter a valid full name";
         }
+
+        // Phone
+        const phoneDigits = formData.phone.replace(/^\+91\s*/, '').replace(/\D/g, '');
+        if (!phoneDigits) {
+            newErrors.phone = "Phone number is required";
+        } else if (!/^[6-9][0-9]{9}$/.test(phoneDigits)) {
+            newErrors.phone = "Enter a valid 10-digit Indian mobile number";
+        }
+
+        // Email
         if (!formData.email.trim()) {
-            newErrors.email = 'Email is required';
-        } else if (!/^\S+@\S+\.\S+$/.test(formData.email)) {
-            newErrors.email = 'Please enter a valid email address';
+            newErrors.email = "Email is required";
+        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+            newErrors.email = "Enter a valid email address";
         }
-        if (!formData.phone.replace(/^\+91\s*/, '').trim()) {
-            newErrors.phone = 'Phone number is required';
-        } else if (!/^\+91\s[0-9]{10}$/.test(formData.phone)) {
-            newErrors.phone = 'Please enter a valid 10-digit phone number';
+
+        // Password
+        if (!formData.password) {
+            newErrors.password = "Password is required";
+        } else if (formData.password.length < 8 || !/[A-Z]/.test(formData.password) || !/[0-9]/.test(formData.password) || !/[@#$!%]/.test(formData.password)) {
+            newErrors.password = "Password must be 8+ characters with uppercase, number and special character";
         }
+
+        // Confirm Password
+        if (formData.confirmPassword !== formData.password) {
+            newErrors.confirmPassword = "Passwords do not match";
+        }
+
         setErrors(prev => ({ ...prev, ...newErrors }));
         return Object.keys(newErrors).length === 0;
     };
 
-    // Inline on-blur validation for individual fields
+    const validateStep2 = () => {
+        const newErrors: Record<string, string> = {};
+        
+        if (formData.partnerType === 'restaurant') {
+            // Restaurant Specific Validation
+            if (!formData.cuisine.trim() || formData.cuisine.trim().length < 3) {
+                newErrors.cuisine = "Please select or enter a cuisine type";
+            }
+            if (!formData.restaurantType) {
+                newErrors.restaurantType = "Please select your restaurant type";
+            }
+            if (!formData.openingTime) {
+                newErrors.openingTime = "Please select an opening time";
+            }
+            if (!formData.closingTime) {
+                newErrors.closingTime = "Please select a closing time";
+            } else {
+                const [h1, m1] = formData.openingTime.split(':').map(Number);
+                const [h2, m2] = formData.closingTime.split(':').map(Number);
+                const openTotal = h1 * 60 + m1;
+                let closeTotal = h2 * 60 + m2;
+                if (closeTotal <= openTotal) closeTotal += 1440;
+                if (closeTotal - openTotal < 60) {
+                    newErrors.operatingHours = "Closing time must be at least 1 hour after opening";
+                }
+            }
+        } else {
+            // Tiffin Specific Validation
+            if (!formData.mealType) {
+                newErrors.mealType = "Please select meal type";
+            }
+            if (formData.planTypes.length === 0) {
+                newErrors.planTypes = "Select at least one plan type";
+            }
+            if (!formData.serviceDays) {
+                newErrors.serviceDays = "Select service days";
+            }
+            if (!formData.maxCapacity || isNaN(Number(formData.maxCapacity)) || Number(formData.maxCapacity) < 1) {
+                newErrors.maxCapacity = "Enter valid capacity";
+            }
+        }
+
+        // Shared Step 2 Validation
+        if (!formData.fssaiNumber.trim()) {
+            newErrors.fssaiNumber = "FSSAI license number is required";
+        } else if (!/^\d{14}$/.test(formData.fssaiNumber)) {
+            newErrors.fssaiNumber = "FSSAI number must be exactly 14 digits";
+        } else {
+            const stateCode = parseInt(formData.fssaiNumber.substring(0, 2));
+            if (stateCode < 1 || stateCode > 37) {
+                newErrors.fssaiNumber = "FSSAI must start with a valid state code";
+            }
+        }
+
+        if (formData.gstNumber.trim()) {
+            if (!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(formData.gstNumber)) {
+                newErrors.gstNumber = "Enter a valid GST number";
+            }
+        }
+
+        setErrors(prev => ({ ...prev, ...newErrors }));
+        return Object.keys(newErrors).length === 0;
+    };
+
+    const validateStep3 = () => {
+        const newErrors: Record<string, string> = {};
+
+        // Address
+        if (!isAddressSelected) {
+            newErrors.address = "Please search and select your restaurant address from the suggestions";
+        }
+
+        // City & State
+        if (!formData.city.trim() || !/^[A-Za-z\s]+$/.test(formData.city)) {
+            newErrors.city = "City is required";
+        }
+        if (!formData.state.trim() || !/^[A-Za-z\s]+$/.test(formData.state)) {
+            newErrors.state = "State is required";
+        }
+
+        // Pincode
+        if (!/^[1-9][0-9]{5}$/.test(formData.pincode)) {
+            newErrors.pincode = "Enter a valid 6-digit pincode";
+        }
+
+        // Bank Details
+        if (formData.accountHolderName.length < 3 || !/^[A-Za-z\s]+$/.test(formData.accountHolderName)) {
+            newErrors.accountHolderName = "Enter account holder name as per bank records";
+        }
+
+        if (!/^\d{9,18}$/.test(formData.bankAccountNumber)) {
+            newErrors.bankAccountNumber = "Enter a valid bank account number";
+        }
+        
+        if (formData.confirmBankAccountNumber !== formData.bankAccountNumber) {
+            newErrors.confirmBankAccountNumber = "Account numbers do not match";
+        }
+
+        if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(formData.bankIfsc)) {
+            newErrors.bankIfsc = "Enter a valid IFSC code (e.g. SBIN0001234)";
+        }
+
+        setErrors(prev => ({ ...prev, ...newErrors }));
+        return Object.keys(newErrors).length === 0;
+    };
+
     const validateField = (field: string) => {
         let error = '';
         switch (field) {
             case 'restaurantName':
-                if (!formData.restaurantName.trim()) error = `${formData.partnerType === 'restaurant' ? 'Restaurant' : 'Tiffin Service'} name is required`;
-                else if (formData.restaurantName.length < 3) error = 'Name must be at least 3 characters long';
+                if (!formData.restaurantName.trim() || formData.restaurantName.length < 3) error = "Restaurant name must be at least 3 characters";
+                else if (formData.restaurantName.length > 60) error = "Too long";
+                else if (!/^[A-Za-z0-9\s&-]+$/.test(formData.restaurantName)) error = "No special characters allowed";
                 break;
             case 'ownerName':
-                if (!formData.ownerName.trim()) error = 'Owner name is required';
-                else if (formData.ownerName.length < 3) error = 'Owner name must be at least 3 characters long';
+                if (!formData.ownerName.trim() || formData.ownerName.length < 3 || !/^[A-Za-z\s]+$/.test(formData.ownerName)) error = "Please enter a valid full name";
                 break;
+            case 'phone': {
+                const phoneDigits = formData.phone.replace(/^\+91\s*/, '').replace(/\D/g, '');
+                if (!/^[6-9][0-9]{9}$/.test(phoneDigits)) error = "Enter a valid 10-digit Indian mobile number";
+                break;
+            }
             case 'email':
-                if (!formData.email.trim()) error = 'Email is required';
-                else if (!/^\S+@\S+\.\S+$/.test(formData.email)) error = 'Please enter a valid email address';
+                if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) error = "Enter a valid email address";
                 break;
-            case 'phone':
-                if (!formData.phone.replace(/^\+91\s*/, '').trim()) error = 'Phone number is required';
-                else if (!/^\+91\s[0-9]{10}$/.test(formData.phone)) error = 'Please enter a valid 10-digit phone number';
+            case 'password':
+                if (formData.password.length < 8 || !/[A-Z]/.test(formData.password) || !/[0-9]/.test(formData.password) || !/[@#$!%]/.test(formData.password)) 
+                    error = "Password must be 8+ characters with uppercase, number and special character";
                 break;
             case 'confirmPassword':
-                if (formData.confirmPassword && formData.password !== formData.confirmPassword) error = 'Passwords do not match';
+                if (formData.confirmPassword !== formData.password) error = "Passwords do not match";
+                break;
+            case 'cuisine':
+                if (!formData.cuisine.trim() || formData.cuisine.trim().length < 3) error = "Please select or enter a cuisine type";
+                break;
+            case 'operatingHours':
+                if (!formData.openingTime) error = "Opening time required";
+                else if (!formData.closingTime) error = "Closing time required";
+                else {
+                    const [h1, m1] = formData.openingTime.split(':').map(Number);
+                    const [h2, m2] = formData.closingTime.split(':').map(Number);
+                    const openTotal = h1 * 60 + m1;
+                    let closeTotal = h2 * 60 + m2;
+                    if (closeTotal <= openTotal) closeTotal += 1440;
+                    if (closeTotal - openTotal < 60) error = "Opening hours must be at least 1 hour";
+                }
+                break;
+            case 'fssaiNumber':
+                if (!/^\d{14}$/.test(formData.fssaiNumber)) error = "FSSAI number must be exactly 14 digits";
+                else {
+                    const sc = parseInt(formData.fssaiNumber.substring(0, 2));
+                    if (sc < 1 || sc > 37) error = "Invalid state code";
+                }
+                break;
+            case 'gstNumber':
+                if (formData.gstNumber.trim() && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(formData.gstNumber)) 
+                    error = "Enter a valid GST number";
+                break;
+            case 'bankIfsc':
+                if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(formData.bankIfsc)) error = "Invalid IFSC code";
+                break;
+            case 'pincode':
+                if (!/^[1-9][0-9]{5}$/.test(formData.pincode)) error = "Invalid Pincode";
+                break;
+            case 'bankAccountNumber':
+                if (!/^\d{9,18}$/.test(formData.bankAccountNumber)) error = "Enter a valid 9-18 digit account number";
+                break;
+            case 'confirmBankAccountNumber':
+                if (formData.confirmBankAccountNumber !== formData.bankAccountNumber) error = "Account numbers do not match";
+                break;
+            case 'accountHolderName':
+                if (formData.accountHolderName.length < 3 || !/^[A-Za-z\s]+$/.test(formData.accountHolderName)) error = "Enter valid name as per bank records";
+                break;
+            case 'address':
+                if (!isAddressSelected) error = "Please select address from suggestions";
+                break;
+            case 'city':
+                if (!formData.city.trim() || !/^[A-Za-z\s]+$/.test(formData.city)) error = "City required";
+                break;
+            case 'state':
+                if (!formData.state.trim() || !/^[A-Za-z\s]+$/.test(formData.state)) error = "State required";
+                break;
+            case 'mealType':
+                if (!formData.mealType) error = "Select meal type";
+                break;
+            case 'planTypes':
+                if (formData.planTypes.length === 0) error = "Select at least one plan";
+                break;
+            case 'maxCapacity':
+                if (!formData.maxCapacity || isNaN(Number(formData.maxCapacity)) || Number(formData.maxCapacity) < 1) error = "Enter valid capacity";
                 break;
         }
         setErrors(prev => ({ ...prev, [field]: error }));
     };
 
     const validateForm = () => {
-        const newErrors: Record<string, string> = {};
-        if (!formData.restaurantName.trim()) {
-            newErrors.restaurantName = `${formData.partnerType === 'restaurant' ? 'Restaurant' : 'Tiffin Service'} name is required`;
-        } else if (formData.restaurantName.length < 3) {
-            newErrors.restaurantName = 'Name must be at least 3 characters long';
-        }
-
-        if (!formData.ownerName.trim()) {
-            newErrors.ownerName = 'Owner name is required';
-        } else if (formData.ownerName.length < 3) {
-            newErrors.ownerName = 'Owner name must be at least 3 characters long';
-        }
-
-        if (!formData.email.trim()) {
-            newErrors.email = 'Email is required';
-        } else if (!/^\S+@\S+\.\S+$/.test(formData.email)) {
-            newErrors.email = 'Please enter a valid email address';
-        }
-
-        if (!formData.phone.replace(/^\+91\s*/, '').trim()) {
-            newErrors.phone = 'Phone number is required';
-        } else if (!/^\+91\s[0-9]{10}$/.test(formData.phone)) {
-            newErrors.phone = 'Please enter a valid 10-digit phone number';
-        }
-
-        if (!formData.address.trim()) {
-            newErrors.address = 'Location address is required';
-        } else if (formData.address.length < 10) {
-            newErrors.address = 'Please provide a detailed address';
-        }
-
-        if (!formData.city.trim()) {
-            newErrors.city = 'City is required';
-        } else if (formData.city.length < 2) {
-            newErrors.city = 'City name must be at least 2 characters';
-        }
-
-        if (!formData.state.trim()) {
-            newErrors.state = 'State is required';
-        } else if (formData.state.length < 2) {
-            newErrors.state = 'State name must be at least 2 characters';
-        }
-
-        if (!formData.pincode.trim()) {
-            newErrors.pincode = 'Pincode is required';
-        } else if (!/^\d{6}$/.test(formData.pincode)) {
-            newErrors.pincode = 'Pincode must be 6 digits';
-        }
-
-        if (formData.password !== formData.confirmPassword) {
-            newErrors.confirmPassword = 'Passwords do not match';
-        }
-
-        setErrors(newErrors);
-        return Object.keys(newErrors).length === 0;
+        return validateStep1() && validateStep2() && validateStep3();
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -264,6 +424,12 @@ const RestaurantRegistrationView = () => {
                 ownerName: formData.ownerName.trim(),
                 phone: formData.phone.replace(/^\+91\s*/, '').replace(/\D/g, ''),
                 type: formData.partnerType === 'restaurant' ? 'RESTAURANT' as const : 'TIFFIN' as const,
+                cuisine: formData.cuisine.trim(),
+                restaurantType: formData.restaurantType,
+                openingTime: formData.openingTime,
+                closingTime: formData.closingTime,
+                fssaiNumber: formData.fssaiNumber.trim(),
+                gstNumber: formData.gstNumber.trim(),
                 address: formData.address.trim(),
                 city: formData.city.trim(),
                 state: formData.state.trim(),
@@ -272,6 +438,9 @@ const RestaurantRegistrationView = () => {
                 lng: formData.lng,
                 latitude: formData.lat,
                 longitude: formData.lng,
+                bankAccountNumber: formData.bankAccountNumber.trim(),
+                bankIfsc: formData.bankIfsc.trim(),
+                accountHolderName: formData.accountHolderName.trim(),
             };
 
             console.log('API Request Data:', apiData);
@@ -446,17 +615,24 @@ const RestaurantRegistrationView = () => {
                                     <p className="text-slate-400 text-[9px] font-semibold uppercase tracking-widest mb-3 sm:mb-4">Start Selling in under 48 hours</p>
 
                                     {/* Step Indicator */}
-                                    <div className="flex items-start justify-center gap-0 mb-4 sm:mb-5 mx-auto max-w-[240px]">
+                                    <div className="flex items-start justify-center gap-0 mb-4 sm:mb-5 mx-auto max-w-[340px]">
                                         <button type="button" onClick={() => setFormStep(1)} className="flex flex-col items-center gap-1.5 w-16">
-                                            <span className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all ${formStep === 1 ? 'bg-primary text-white shadow-md shadow-primary/25' : 'border-2 border-slate-300 text-slate-400 bg-white'}`}>1</span>
+                                            <span className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all ${formStep >= 1 ? 'bg-primary text-white shadow-md shadow-primary/25' : 'border-2 border-slate-300 text-slate-400 bg-white'}`}>1</span>
                                             <span className={`text-[9px] font-bold uppercase tracking-widest transition-colors ${formStep === 1 ? 'text-slate-900' : 'text-slate-400'}`}>Details</span>
                                         </button>
                                         <div className="flex-1 h-0.5 mt-4 rounded-full overflow-hidden bg-slate-200">
-                                            <div className={`h-full bg-primary rounded-full transition-all duration-500 ${formStep === 2 ? 'w-full' : 'w-0'}`} />
+                                            <div className={`h-full bg-primary rounded-full transition-all duration-500 ${formStep >= 2 ? 'w-full' : 'w-0'}`} />
                                         </div>
                                         <button type="button" onClick={() => { if (validateStep1()) setFormStep(2); }} className="flex flex-col items-center gap-1.5 w-16">
-                                            <span className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all ${formStep === 2 ? 'bg-primary text-white shadow-md shadow-primary/25' : 'border-2 border-slate-300 text-slate-400 bg-white'}`}>2</span>
-                                            <span className={`text-[9px] font-bold uppercase tracking-widest transition-colors ${formStep === 2 ? 'text-slate-900' : 'text-slate-400'}`}>Location</span>
+                                            <span className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all ${formStep >= 2 ? 'bg-primary text-white shadow-md shadow-primary/25' : 'border-2 border-slate-300 text-slate-400 bg-white'}`}>2</span>
+                                            <span className={`text-[9px] font-bold uppercase tracking-widest transition-colors ${formStep === 2 ? 'text-slate-900' : 'text-slate-400'}`}>Profile</span>
+                                        </button>
+                                        <div className="flex-1 h-0.5 mt-4 rounded-full overflow-hidden bg-slate-200">
+                                            <div className={`h-full bg-primary rounded-full transition-all duration-500 ${formStep >= 3 ? 'w-full' : 'w-0'}`} />
+                                        </div>
+                                        <button type="button" onClick={() => { if (validateStep1() && validateStep2()) setFormStep(3); }} className="flex flex-col items-center gap-1.5 w-16">
+                                            <span className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all ${formStep >= 3 ? 'bg-primary text-white shadow-md shadow-primary/25' : 'border-2 border-slate-300 text-slate-400 bg-white'}`}>3</span>
+                                            <span className={`text-[9px] font-bold uppercase tracking-widest transition-colors ${formStep === 3 ? 'text-slate-900' : 'text-slate-400'}`}>Location</span>
                                         </button>
                                     </div>
 
@@ -597,7 +773,10 @@ const RestaurantRegistrationView = () => {
                                                                     setFormData({ ...formData, email: e.target.value });
                                                                     if (errors.email) setErrors({ ...errors, email: '' });
                                                                 }}
-                                                                onBlur={() => validateField('email')}
+                                                                onBlur={() => {
+                                                                    setFormData(prev => ({ ...prev, email: prev.email.toLowerCase().trim() }));
+                                                                    validateField('email');
+                                                                }}
                                                             />
                                                         </div>
                                                         {errors.email && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.email}</p>}
@@ -610,15 +789,23 @@ const RestaurantRegistrationView = () => {
                                                         <div className="relative">
                                                             <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-primary transition-colors" size={18} />
                                                             <input
-                                                                type="password" required
-                                                                className={`w-full pl-12 pr-4 py-2.5 sm:py-3 rounded-xl bg-white border-2 focus:outline-none transition-all font-bold text-sm text-slate-900 placeholder:text-slate-400 shadow-sm ${errors.password ? 'border-red-500 focus:border-red-500' : 'border-slate-100 focus:border-primary'}`}
+                                                                type={showPassword ? "text" : "password"} required
+                                                                className={`w-full pl-12 pr-12 py-2.5 sm:py-3 rounded-xl bg-white border-2 focus:outline-none transition-all font-bold text-sm text-slate-900 placeholder:text-slate-400 shadow-sm ${errors.password ? 'border-red-500 focus:border-red-500' : 'border-slate-100 focus:border-primary'}`}
                                                                 placeholder="Min 8 characters"
                                                                 value={formData.password}
                                                                 onChange={(e) => {
                                                                     setFormData({ ...formData, password: e.target.value });
                                                                     if (errors.password) setErrors({ ...errors, password: '' });
                                                                 }}
+                                                                onBlur={() => validateField('password')}
                                                             />
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setShowPassword(!showPassword)}
+                                                                className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-300 hover:text-primary transition-colors"
+                                                            >
+                                                                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                                                            </button>
                                                         </div>
                                                         {errors.password && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.password}</p>}
                                                     </div>
@@ -627,8 +814,8 @@ const RestaurantRegistrationView = () => {
                                                         <div className="relative">
                                                             <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-primary transition-colors" size={18} />
                                                             <input
-                                                                type="password" required
-                                                                className={`w-full pl-12 pr-4 py-2.5 sm:py-3 rounded-xl bg-white border-2 focus:outline-none transition-all font-bold text-sm text-slate-900 placeholder:text-slate-400 shadow-sm ${errors.confirmPassword ? 'border-red-500 focus:border-red-500' : 'border-slate-100 focus:border-primary'}`}
+                                                                type={showConfirmPassword ? "text" : "password"} required
+                                                                className={`w-full pl-12 pr-12 py-2.5 sm:py-3 rounded-xl bg-white border-2 focus:outline-none transition-all font-bold text-sm text-slate-900 placeholder:text-slate-400 shadow-sm ${errors.confirmPassword ? 'border-red-500 focus:border-red-500' : 'border-slate-100 focus:border-primary'}`}
                                                                 placeholder="Re-enter password"
                                                                 value={formData.confirmPassword}
                                                                 onChange={(e) => {
@@ -637,6 +824,13 @@ const RestaurantRegistrationView = () => {
                                                                 }}
                                                                 onBlur={() => validateField('confirmPassword')}
                                                             />
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                                                className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-300 hover:text-primary transition-colors"
+                                                            >
+                                                                {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                                                            </button>
                                                         </div>
                                                         {errors.confirmPassword && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.confirmPassword}</p>}
                                                     </div>
@@ -647,17 +841,287 @@ const RestaurantRegistrationView = () => {
                                                     onClick={() => { if (validateStep1()) setFormStep(2); }}
                                                     className="w-full py-3 rounded-xl bg-primary text-white text-[10px] font-semibold uppercase tracking-[0.2em] shadow-2xl shadow-primary/30 mt-2 h-12 relative overflow-hidden group flex items-center justify-center gap-2 hover:bg-primary/90 transition-all"
                                                 >
-                                                    Next — Set Location
+                                                    Next — {formData.partnerType === 'restaurant' ? 'Restaurant Profile' : 'Tiffin Profile'}
                                                     <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
-                                                    <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300" />
                                                 </button>
                                             </motion.div>
                                         )}
 
-                                        {/* ── STEP 2: Location ── */}
+                                        {/* ── STEP 2: Restaurant Profile ── */}
                                         {formStep === 2 && (
                                             <motion.div
                                                 key="step2"
+                                                initial={{ opacity: 0, x: 20 }}
+                                                animate={{ opacity: 1, x: 0 }}
+                                                exit={{ opacity: 0, x: -20 }}
+                                                transition={{ duration: 0.25 }}
+                                                className="space-y-2.5 sm:space-y-3"
+                                            >
+                                                {formData.partnerType === 'restaurant' ? (
+                                                    /* Restaurant Profile Fields */
+                                                    <div className="space-y-2.5 sm:space-y-3">
+                                                        <div className="space-y-1.5 group">
+                                                            <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-900 ml-1 mb-1 block">Cuisine Type</label>
+                                                            <div className="relative">
+                                                                <Utensils className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-primary transition-colors" size={18} />
+                                                                <input
+                                                                    type="text"
+                                                                    className={`w-full pl-12 pr-4 py-2.5 sm:py-3 rounded-xl bg-white border-2 focus:outline-none transition-all font-bold text-sm text-slate-900 placeholder:text-slate-400 shadow-sm ${errors.cuisine ? 'border-red-500 focus:border-red-500' : 'border-slate-100 focus:border-primary'}`}
+                                                                    placeholder="e.g. North Indian, Chinese, South Indian"
+                                                                    value={formData.cuisine}
+                                                                    onChange={(e) => {
+                                                                        setFormData({ ...formData, cuisine: e.target.value });
+                                                                        if (errors.cuisine) setErrors({ ...errors, cuisine: '' });
+                                                                    }}
+                                                                    onBlur={() => validateField('cuisine')}
+                                                                />
+                                                            </div>
+                                                            {errors.cuisine && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.cuisine}</p>}
+                                                        </div>
+
+                                                        <div className="space-y-1.5">
+                                                            <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-900 ml-1 mb-1 block">Restaurant Type</label>
+                                                            <div className="grid grid-cols-2 gap-2">
+                                                                {[
+                                                                    { value: 'dine-in', label: 'Dine-in', icon: Store },
+                                                                    { value: 'takeaway', label: 'Takeaway', icon: Utensils },
+                                                                    { value: 'delivery', label: 'Delivery Only', icon: Zap },
+                                                                    { value: 'cloud', label: 'Cloud Kitchen', icon: ChefHat },
+                                                                ].map((type) => (
+                                                                    <button
+                                                                        key={type.value}
+                                                                        type="button"
+                                                                        onClick={() => {
+                                                                            setFormData({ ...formData, restaurantType: type.value });
+                                                                            if (errors.restaurantType) setErrors({ ...errors, restaurantType: '' });
+                                                                        }}
+                                                                        className={`p-2.5 rounded-xl border-2 transition-all flex items-center gap-2 text-left ${formData.restaurantType === type.value
+                                                                            ? 'border-primary bg-primary/5 text-primary shadow-lg shadow-primary/10'
+                                                                            : 'border-slate-200 hover:border-slate-300 text-slate-500 bg-slate-50/50'
+                                                                            }`}
+                                                                    >
+                                                                        <type.icon size={16} />
+                                                                        <span className="text-[10px] font-black uppercase tracking-wider">{type.label}</span>
+                                                                    </button>
+                                                                ))}
+                                                            </div>
+                                                            {errors.restaurantType && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.restaurantType}</p>}
+                                                        </div>
+
+                                                        <div className="grid grid-cols-2 gap-2.5">
+                                                            <div className="space-y-1.5 group">
+                                                                <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-900 ml-1 mb-1 block">Opening Time</label>
+                                                                <div className="relative">
+                                                                    <Clock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-primary transition-colors" size={18} />
+                                                                    <input
+                                                                        type="time"
+                                                                        className={`w-full pl-12 pr-4 py-2.5 sm:py-3 rounded-xl bg-white border-2 focus:outline-none transition-all font-bold text-sm text-slate-900 shadow-sm ${errors.operatingHours ? 'border-red-500 focus:border-red-500' : 'border-slate-100 focus:border-primary'}`}
+                                                                        value={formData.openingTime}
+                                                                        onChange={(e) => {
+                                                                            setFormData({ ...formData, openingTime: e.target.value });
+                                                                            if (errors.operatingHours) setErrors({ ...errors, operatingHours: '' });
+                                                                        }}
+                                                                        onBlur={() => validateField('operatingHours')}
+                                                                    />
+                                                                </div>
+                                                            </div>
+                                                            <div className="space-y-1.5 group">
+                                                                <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-900 ml-1 mb-1 block">Closing Time</label>
+                                                                <div className="relative">
+                                                                    <Clock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-primary transition-colors" size={18} />
+                                                                    <input
+                                                                        type="time"
+                                                                        className={`w-full pl-12 pr-4 py-2.5 sm:py-3 rounded-xl bg-white border-2 focus:outline-none transition-all font-bold text-sm text-slate-900 shadow-sm ${errors.operatingHours ? 'border-red-500 focus:border-red-500' : 'border-slate-100 focus:border-primary'}`}
+                                                                        value={formData.closingTime}
+                                                                        onChange={(e) => {
+                                                                            setFormData({ ...formData, closingTime: e.target.value });
+                                                                            if (errors.operatingHours) setErrors({ ...errors, operatingHours: '' });
+                                                                        }}
+                                                                        onBlur={() => validateField('operatingHours')}
+                                                                    />
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        {errors.operatingHours && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.operatingHours}</p>}
+                                                    </div>
+                                                ) : (
+                                                    /* Tiffin Profile Fields */
+                                                    <div className="space-y-2.5 sm:space-y-3">
+                                                        <div className="grid grid-cols-2 gap-2.5">
+                                                            <div className="space-y-1.5">
+                                                                <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-900 ml-1 mb-1 block">Meal Type</label>
+                                                                <div className="grid grid-cols-1 gap-1.5">
+                                                                    {['veg', 'both'].map((type) => (
+                                                                        <button
+                                                                            key={type}
+                                                                            type="button"
+                                                                            onClick={() => setFormData({ ...formData, mealType: type })}
+                                                                            className={`p-2 rounded-xl border-2 transition-all flex items-center gap-2 ${formData.mealType === type ? 'border-primary bg-primary/5 text-primary' : 'border-slate-100 text-slate-500'}`}
+                                                                        >
+                                                                            <Utensils size={14} />
+                                                                            <span className="text-[10px] font-black uppercase">{type === 'veg' ? 'Pure Veg' : 'Veg & Non-Veg'}</span>
+                                                                        </button>
+                                                                    ))}
+                                                                </div>
+                                                            </div>
+                                                            <div className="space-y-1.5">
+                                                                <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-900 ml-1 mb-1 block flex justify-between items-center">
+                                                                    Plan Types
+                                                                    <span className="text-[8px] font-bold text-slate-400 normal-case">Select all that apply</span>
+                                                                </label>
+                                                                <div className="grid grid-cols-1 gap-1.5">
+                                                                    {[
+                                                                        { id: 'breakfast', label: 'Breakfast', icon: Coffee },
+                                                                        { id: 'lunch', label: 'Lunch', icon: Sunrise },
+                                                                        { id: 'dinner', label: 'Dinner', icon: Sunset }
+                                                                    ].map((plan) => (
+                                                                        <button
+                                                                            key={plan.id}
+                                                                            type="button"
+                                                                            onClick={() => {
+                                                                                const plans = formData.planTypes.includes(plan.id)
+                                                                                    ? formData.planTypes.filter(p => p !== plan.id)
+                                                                                    : [...formData.planTypes, plan.id];
+                                                                                setFormData({ ...formData, planTypes: plans });
+                                                                                if (errors.planTypes) setErrors({ ...errors, planTypes: '' });
+                                                                            }}
+                                                                            className={`p-2 rounded-xl border-2 transition-all flex items-center justify-between group ${formData.planTypes.includes(plan.id) 
+                                                                                ? 'border-primary bg-primary/5 text-primary' 
+                                                                                : 'border-slate-100 text-slate-500 hover:border-slate-200'}`}
+                                                                        >
+                                                                            <div className="flex items-center gap-2">
+                                                                                <plan.icon size={14} className={formData.planTypes.includes(plan.id) ? 'text-primary' : 'text-slate-300'} />
+                                                                                <span className="text-[10px] font-black uppercase">{plan.label}</span>
+                                                                            </div>
+                                                                            <div className={`w-3.5 h-3.5 rounded-full border-2 flex items-center justify-center transition-all ${formData.planTypes.includes(plan.id) ? 'border-primary bg-primary' : 'border-slate-200'}`}>
+                                                                                {formData.planTypes.includes(plan.id) && <div className="w-1.5 h-1.5 bg-white rounded-full" />}
+                                                                            </div>
+                                                                        </button>
+                                                                    ))}
+                                                                </div>
+                                                                {errors.planTypes && <p className="text-red-500 text-[8px] font-bold mt-1 ml-1">{errors.planTypes}</p>}
+                                                            </div>
+                                                        </div>
+
+                                                        <div className="grid grid-cols-2 gap-2.5">
+                                                            <div className="space-y-1.5">
+                                                                <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-900 ml-1 mb-1 block">Service Days</label>
+                                                                <select
+                                                                    className="w-full px-3 py-2.5 rounded-xl bg-white border-2 border-slate-100 focus:border-primary focus:outline-none transition-all font-bold text-xs text-slate-900 shadow-sm"
+                                                                    value={formData.serviceDays}
+                                                                    onChange={(e) => setFormData({ ...formData, serviceDays: e.target.value })}
+                                                                >
+                                                                    <option value="all">All 7 Days</option>
+                                                                    <option value="weekdays">Weekdays Only</option>
+                                                                    <option value="weekends">Weekends Only</option>
+                                                                </select>
+                                                            </div>
+                                                            <div className="space-y-1.5">
+                                                                <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-900 ml-1 mb-1 block">Max Capacity</label>
+                                                                <div className="relative">
+                                                                    <Hash className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300" size={14} />
+                                                                    <input
+                                                                        type="number"
+                                                                        className={`w-full pl-9 pr-3 py-2.5 rounded-xl bg-white border-2 focus:outline-none transition-all font-bold text-xs text-slate-900 shadow-sm ${errors.maxCapacity ? 'border-red-500' : 'border-slate-100'}`}
+                                                                        placeholder="e.g. 50"
+                                                                        value={formData.maxCapacity}
+                                                                        onChange={(e) => setFormData({ ...formData, maxCapacity: e.target.value })}
+                                                                    />
+                                                                </div>
+                                                            </div>
+                                                        </div>
+
+                                                        <div className="space-y-1.5">
+                                                            <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-900 ml-1 mb-1 block">Service Type</label>
+                                                            <div className="grid grid-cols-3 gap-2">
+                                                                {[
+                                                                    { id: 'delivery', label: 'Delivery', icon: Truck },
+                                                                    { id: 'pickup', label: 'Pickup', icon: MapPin },
+                                                                    { id: 'both', label: 'Both', icon: Zap }
+                                                                ].map((s) => (
+                                                                    <button
+                                                                        key={s.id}
+                                                                        type="button"
+                                                                        onClick={() => setFormData({ ...formData, serviceType: s.id })}
+                                                                        className={`p-2 rounded-xl border-2 transition-all flex flex-col items-center gap-1 ${formData.serviceType === s.id ? 'border-primary bg-primary/5 text-primary' : 'border-slate-100 text-slate-500'}`}
+                                                                    >
+                                                                        <s.icon size={14} />
+                                                                        <span className="text-[8px] font-black uppercase">{s.label}</span>
+                                                                    </button>
+                                                                ))}
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                )}
+
+                                                {/* Shared FSSAI & GST Section */}
+                                                <div className="grid md:grid-cols-2 gap-2.5 sm:gap-3">
+                                                    <div className="space-y-1.5 group">
+                                                        <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-900 ml-1 mb-1 block">FSSAI License No. <span className="text-red-400">*</span></label>
+                                                        <div className="relative">
+                                                            <BadgeCheck className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-primary transition-colors" size={18} />
+                                                            <input
+                                                                type="text"
+                                                                maxLength={14}
+                                                                className={`w-full pl-12 pr-4 py-2.5 sm:py-3 rounded-xl bg-white border-2 focus:outline-none transition-all font-bold text-sm text-slate-900 placeholder:text-slate-400 shadow-sm ${errors.fssaiNumber ? 'border-red-500 focus:border-red-500' : 'border-slate-100 focus:border-primary'}`}
+                                                                placeholder="14-digit FSSAI number"
+                                                                value={formData.fssaiNumber}
+                                                                onChange={(e) => {
+                                                                    const val = e.target.value.replace(/\D/g, '').slice(0, 14);
+                                                                    setFormData({ ...formData, fssaiNumber: val });
+                                                                    if (errors.fssaiNumber) setErrors({ ...errors, fssaiNumber: '' });
+                                                                }}
+                                                                onBlur={() => validateField('fssaiNumber')}
+                                                            />
+                                                        </div>
+                                                        {errors.fssaiNumber && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.fssaiNumber}</p>}
+                                                    </div>
+                                                    <div className="space-y-1.5 group">
+                                                        <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-900 ml-1 mb-1 block">GST Number <span className="text-slate-300 text-[8px]">(Optional)</span></label>
+                                                        <div className="relative">
+                                                            <Building2 className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-primary transition-colors" size={18} />
+                                                            <input
+                                                                type="text"
+                                                                maxLength={15}
+                                                                className={`w-full pl-12 pr-4 py-2.5 sm:py-3 rounded-xl bg-white border-2 focus:outline-none transition-all font-bold text-sm text-slate-900 placeholder:text-slate-400 shadow-sm uppercase ${errors.gstNumber ? 'border-red-500 focus:border-red-500' : 'border-slate-100 focus:border-primary'}`}
+                                                                placeholder="e.g. 27AADCB2230M1Z5"
+                                                                value={formData.gstNumber}
+                                                                onChange={(e) => {
+                                                                    setFormData({ ...formData, gstNumber: e.target.value.toUpperCase().slice(0, 15) });
+                                                                    if (errors.gstNumber) setErrors({ ...errors, gstNumber: '' });
+                                                                }}
+                                                                onBlur={() => validateField('gstNumber')}
+                                                            />
+                                                        </div>
+                                                        {errors.gstNumber && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.gstNumber}</p>}
+                                                    </div>
+                                                </div>
+
+                                                {/* Step 2 navigation */}
+                                                <div className="flex gap-2.5 mt-2">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setFormStep(1)}
+                                                        className="px-5 py-3 rounded-xl border-2 border-slate-200 text-slate-500 text-[10px] font-semibold uppercase tracking-wider hover:border-slate-300 hover:text-slate-700 transition-all h-12 flex items-center"
+                                                    >
+                                                        ← Back
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => { if (validateStep2()) setFormStep(3); }}
+                                                        className="flex-1 py-3 rounded-xl bg-primary text-white text-[10px] font-semibold uppercase tracking-[0.2em] shadow-2xl shadow-primary/30 h-12 relative overflow-hidden group flex items-center justify-center gap-2 hover:bg-primary/90 transition-all"
+                                                    >
+                                                        Next — Location & Bank
+                                                        <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
+                                                    </button>
+                                                </div>
+                                            </motion.div>
+                                        )}
+
+                                        {/* ── STEP 3: Location + Bank ── */}
+                                        {formStep === 3 && (
+                                            <motion.div
+                                                key="step3"
                                                 initial={{ opacity: 0, x: 20 }}
                                                 animate={{ opacity: 1, x: 0 }}
                                                 exit={{ opacity: 0, x: -20 }}
@@ -686,8 +1150,9 @@ const RestaurantRegistrationView = () => {
                                                                     <input
                                                                         type="text"
                                                                         className={`w-full pl-12 pr-4 py-2.5 sm:py-3 rounded-xl bg-white border-2 focus:outline-none transition-all font-bold text-sm text-slate-900 placeholder:text-slate-400 shadow-sm ${errors.address ? 'border-red-500 focus:border-red-500' : 'border-slate-100 focus:border-primary'}`}
-                                                                        placeholder="Search your restaurant address..."
+                                                                        placeholder={formData.partnerType === 'restaurant' ? "Search your restaurant address..." : "Search your kitchen address..."}
                                                                         defaultValue={formData.address}
+                                                                        onBlur={() => validateField('address')}
                                                                     />
                                                                 </div>
                                                             </Autocomplete>
@@ -755,6 +1220,7 @@ const RestaurantRegistrationView = () => {
                                                                     setFormData({ ...formData, city: e.target.value });
                                                                     if (errors.city) setErrors({ ...errors, city: '' });
                                                                 }}
+                                                                onBlur={() => validateField('city')}
                                                             />
                                                             {errors.city && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.city}</p>}
                                                         </div>
@@ -769,6 +1235,7 @@ const RestaurantRegistrationView = () => {
                                                                     setFormData({ ...formData, state: e.target.value });
                                                                     if (errors.state) setErrors({ ...errors, state: '' });
                                                                 }}
+                                                                onBlur={() => validateField('state')}
                                                             />
                                                             {errors.state && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.state}</p>}
                                                         </div>
@@ -785,17 +1252,105 @@ const RestaurantRegistrationView = () => {
                                                                     setFormData({ ...formData, pincode: rawInput });
                                                                     if (errors.pincode) setErrors({ ...errors, pincode: '' });
                                                                 }}
+                                                                onBlur={() => validateField('pincode')}
                                                             />
                                                             {errors.pincode && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.pincode}</p>}
                                                         </div>
                                                     </div>
                                                 </div>
 
-                                                {/* Step 2 buttons */}
+                                                {/* Bank Details */}
+                                                <div className="space-y-2.5">
+                                                    <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-900 ml-1 mb-1 block flex items-center gap-2">
+                                                        <CreditCard size={14} className="text-primary" /> Bank Details for Payouts
+                                                    </label>
+                                                    <div className="grid md:grid-cols-2 gap-2.5">
+                                                        <div className="space-y-1.5 group">
+                                                            <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-900 ml-1 block">Account Holder Name</label>
+                                                            <div className="relative">
+                                                                <FileText className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-primary transition-colors" size={18} />
+                                                                <input
+                                                                    type="text"
+                                                                    className={`w-full pl-12 pr-4 py-2.5 sm:py-3 rounded-xl bg-white border-2 focus:outline-none transition-all font-bold text-sm text-slate-900 placeholder:text-slate-400 shadow-sm ${errors.accountHolderName ? 'border-red-500 focus:border-red-500' : 'border-slate-100 focus:border-primary'}`}
+                                                                    placeholder="As per bank records"
+                                                                    value={formData.accountHolderName}
+                                                                    onChange={(e) => {
+                                                                        setFormData({ ...formData, accountHolderName: e.target.value });
+                                                                        if (errors.accountHolderName) setErrors({ ...errors, accountHolderName: '' });
+                                                                    }}
+                                                                    onBlur={() => validateField('accountHolderName')}
+                                                                />
+                                                            </div>
+                                                            {errors.accountHolderName && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.accountHolderName}</p>}
+                                                        </div>
+                                                        <div className="space-y-1.5 group">
+                                                            <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-900 ml-1 block">Account Number</label>
+                                                            <div className="relative">
+                                                                <CreditCard className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-primary transition-colors" size={18} />
+                                                                <input
+                                                                    type="text"
+                                                                    className={`w-full pl-12 pr-4 py-2.5 sm:py-3 rounded-xl bg-white border-2 focus:outline-none transition-all font-bold text-sm text-slate-900 placeholder:text-slate-400 shadow-sm ${errors.bankAccountNumber ? 'border-red-500 focus:border-red-500' : 'border-slate-100 focus:border-primary'}`}
+                                                                    placeholder="Bank account number"
+                                                                    value={formData.bankAccountNumber}
+                                                                    onChange={(e) => {
+                                                                        const val = e.target.value.replace(/\D/g, '');
+                                                                        setFormData({ ...formData, bankAccountNumber: val });
+                                                                        if (errors.bankAccountNumber) setErrors({ ...errors, bankAccountNumber: '' });
+                                                                    }}
+                                                                    onBlur={() => validateField('bankAccountNumber')}
+                                                                />
+                                                            </div>
+                                                            {errors.bankAccountNumber && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.bankAccountNumber}</p>}
+                                                        </div>
+                                                    </div>
+                                                    <div className="grid md:grid-cols-2 gap-2.5">
+                                                        <div className="space-y-1.5 group">
+                                                            <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-900 ml-1 block">Confirm Account Number</label>
+                                                            <div className="relative">
+                                                                <CreditCard className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-primary transition-colors" size={18} />
+                                                                <input
+                                                                    type="password"
+                                                                    onPaste={(e) => e.preventDefault()}
+                                                                    className={`w-full pl-12 pr-4 py-2.5 sm:py-3 rounded-xl bg-white border-2 focus:outline-none transition-all font-bold text-sm text-slate-900 placeholder:text-slate-400 shadow-sm ${errors.confirmBankAccountNumber ? 'border-red-500 focus:border-red-500' : 'border-slate-100 focus:border-primary'}`}
+                                                                    placeholder="Re-enter account number"
+                                                                    value={formData.confirmBankAccountNumber}
+                                                                    onChange={(e) => {
+                                                                        const val = e.target.value.replace(/\D/g, '');
+                                                                        setFormData({ ...formData, confirmBankAccountNumber: val });
+                                                                        if (errors.confirmBankAccountNumber) setErrors({ ...errors, confirmBankAccountNumber: '' });
+                                                                    }}
+                                                                    onBlur={() => validateField('confirmBankAccountNumber')}
+                                                                />
+                                                            </div>
+                                                            {errors.confirmBankAccountNumber && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.confirmBankAccountNumber}</p>}
+                                                        </div>
+                                                        <div className="space-y-1.5 group">
+                                                            <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-900 ml-1 block">IFSC Code</label>
+                                                            <div className="relative">
+                                                                <Building2 className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-primary transition-colors" size={18} />
+                                                                <input
+                                                                    type="text"
+                                                                    maxLength={11}
+                                                                    className={`w-full pl-12 pr-4 py-2.5 sm:py-3 rounded-xl bg-white border-2 focus:outline-none transition-all font-bold text-sm text-slate-900 placeholder:text-slate-400 shadow-sm uppercase ${errors.bankIfsc ? 'border-red-500 focus:border-red-500' : 'border-slate-100 focus:border-primary'}`}
+                                                                    placeholder="e.g. SBIN0001234"
+                                                                    value={formData.bankIfsc}
+                                                                    onChange={(e) => {
+                                                                        setFormData({ ...formData, bankIfsc: e.target.value.toUpperCase().slice(0, 11) });
+                                                                        if (errors.bankIfsc) setErrors({ ...errors, bankIfsc: '' });
+                                                                    }}
+                                                                    onBlur={() => validateField('bankIfsc')}
+                                                                />
+                                                            </div>
+                                                            {errors.bankIfsc && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.bankIfsc}</p>}
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                {/* Step 3 buttons */}
                                                 <div className="flex gap-2.5 mt-2">
                                                     <button
                                                         type="button"
-                                                        onClick={() => setFormStep(1)}
+                                                        onClick={() => setFormStep(2)}
                                                         className="px-5 py-3 rounded-xl border-2 border-slate-200 text-slate-500 text-[10px] font-semibold uppercase tracking-wider hover:border-slate-300 hover:text-slate-700 transition-all h-12 flex items-center"
                                                     >
                                                         ← Back
@@ -811,7 +1366,6 @@ const RestaurantRegistrationView = () => {
                                                         ) : (
                                                             <>
                                                                 Submit Application
-                                                                <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300" />
                                                             </>
                                                         )}
                                                     </Button>
