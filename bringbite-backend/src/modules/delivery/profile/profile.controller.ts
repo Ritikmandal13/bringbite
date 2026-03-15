@@ -116,6 +116,9 @@ export class DeliveryProfileController {
         select: { id: true, isAvailable: true, status: true },
       });
       if (!partner) throw new AppError('Partner not found', 404);
+      
+      console.log(`Toggle Availability - ID: ${partnerId}, Status: ${partner.status}`);
+      
       if (partner.status !== 'APPROVED') throw new AppError('Account not approved yet. Cannot go online.', 403);
 
       // Can't go offline if has active order
@@ -216,6 +219,145 @@ export class DeliveryProfileController {
       res.status(200).json({
         status: 'success',
         data: { logs, count: logs.length },
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+  // ─── GET PERFORMANCE STATS ────────────────────────────────────────────────
+  // Full performance dashboard data
+  async getStats(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const partnerId = req.user?.id;
+      if (!partnerId) throw new AppError('Authentication required', 401);
+
+      const partner = await prisma.deliveryPartner.findUnique({
+        where: { id: partnerId },
+        select: {
+          totalDeliveries: true,
+          totalEarnings: true,
+          rating: true,
+          totalRatings: true,
+          createdAt: true,
+        },
+      });
+      if (!partner) throw new AppError('Partner not found', 404);
+
+      // ── Completion Rate: DELIVERED / (DELIVERED + FAILED) ──
+      const [deliveredCount, failedCount] = await prisma.$transaction([
+        prisma.order.count({
+          where: { deliveryPartnerId: partnerId, deliveryStatus: 'DELIVERED' },
+        }),
+        prisma.order.count({
+          where: { deliveryPartnerId: partnerId, deliveryStatus: 'FAILED' },
+        }),
+      ]);
+      const totalAttempted = deliveredCount + failedCount;
+      const completionRate = totalAttempted > 0
+        ? parseFloat(((deliveredCount / totalAttempted) * 100).toFixed(1))
+        : 100;
+
+      // ── Last 7 Days: daily delivery counts ──
+      const last7Days: { date: string; day: string; count: number }[] = [];
+      for (let i = 6; i >= 0; i--) {
+        const dayStart = new Date();
+        dayStart.setDate(dayStart.getDate() - i);
+        dayStart.setHours(0, 0, 0, 0);
+
+        const dayEnd = new Date(dayStart);
+        dayEnd.setHours(23, 59, 59, 999);
+
+        const count = await prisma.order.count({
+          where: {
+            deliveryPartnerId: partnerId,
+            deliveryStatus: 'DELIVERED',
+            deliveredAt: { gte: dayStart, lte: dayEnd },
+          },
+        });
+
+        last7Days.push({
+          date: dayStart.toISOString().split('T')[0],
+          day: i === 0
+            ? 'Today'
+            : dayStart.toLocaleDateString('en-IN', { weekday: 'short' }),
+          count,
+        });
+      }
+
+      // ── This week's deliveries ──
+      const weekStart = new Date();
+      weekStart.setDate(weekStart.getDate() - weekStart.getDay());
+      weekStart.setHours(0, 0, 0, 0);
+      const weekDeliveries = await prisma.order.count({
+        where: {
+          deliveryPartnerId: partnerId,
+          deliveryStatus: 'DELIVERED',
+          deliveredAt: { gte: weekStart },
+        },
+      });
+
+      // ── Avg earning per delivery ──
+      const avgPerDelivery = partner.totalDeliveries > 0
+        ? Math.round(partner.totalEarnings / partner.totalDeliveries)
+        : 0;
+
+      // ── Tier calculation based on total deliveries ──
+      let tier = 'Bronze';
+      let tierProgress = 0;
+      let tierTarget = 50;
+      let nextTier = 'Silver';
+
+      if (partner.totalDeliveries >= 500) {
+        tier = 'Platinum';
+        tierProgress = 100;
+        tierTarget = 500;
+        nextTier = 'Platinum';
+      } else if (partner.totalDeliveries >= 200) {
+        tier = 'Gold';
+        tierProgress = Math.round(((partner.totalDeliveries - 200) / 300) * 100);
+        tierTarget = 500;
+        nextTier = 'Platinum';
+      } else if (partner.totalDeliveries >= 50) {
+        tier = 'Silver';
+        tierProgress = Math.round(((partner.totalDeliveries - 50) / 150) * 100);
+        tierTarget = 200;
+        nextTier = 'Gold';
+      } else {
+        tier = 'Bronze';
+        tierProgress = Math.round((partner.totalDeliveries / 50) * 100);
+        tierTarget = 50;
+        nextTier = 'Silver';
+      }
+
+      res.status(200).json({
+        status: 'success',
+        data: {
+          overview: {
+            totalDeliveries: partner.totalDeliveries,
+            totalEarnings: partner.totalEarnings,
+            rating: partner.rating,
+            totalRatings: partner.totalRatings,
+            avgPerDelivery,
+            memberSince: partner.createdAt,
+          },
+          performance: {
+            completionRate,
+            deliveredCount,
+            failedCount,
+            weekDeliveries,
+          },
+          tier: {
+            current: tier,
+            next: nextTier,
+            progress: tierProgress,
+            target: tierTarget,
+            current_count: partner.totalDeliveries,
+          },
+          chart: {
+            last7Days,
+            weekTotal: last7Days.reduce((sum, d) => sum + d.count, 0),
+          },
+        },
       });
     } catch (error) {
       next(error);

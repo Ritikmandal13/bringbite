@@ -189,8 +189,27 @@ export class DeliveryOrdersController {
           deliveryAddress: true,
           deliveryLat: true,
           deliveryLng: true,
+          deliveryEarningAmount: true,
+          paymentMethod: true,
+          paymentStatus: true,
+          status: true,
           deliveryStatus: true,
+          acceptedAt: true,
           pickedUpAt: true,
+          totalAmount: true,
+          restaurant: {
+            select: {
+              businessName: true,
+              address: true,
+              city: true,
+              phone: true,
+              latitude: true,
+              longitude: true,
+            },
+          },
+          items: {
+            select: { name: true, quantity: true, price: true },
+          },
         },
       });
 

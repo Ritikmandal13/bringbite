@@ -1,22 +1,28 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-    Bike, Zap, DollarSign, Calendar,
+    Bike, Zap, DollarSign, Clock,
     ChevronRight, CheckCircle2, Shield, Heart,
-    Smartphone, CreditCard, Clock, MapPin,
-    SmartphoneIcon, User, Star, ArrowRight,
-    TrendingUp, ShieldCheck, Coffee, Lock, Eye, EyeOff
+    Smartphone, CreditCard, MapPin,
+    SmartphoneIcon, User, Star, ArrowRight, Mail,
+    TrendingUp, ShieldCheck, Coffee, Lock, Eye, EyeOff, XCircle
 } from 'lucide-react';
 import Navbar from '../../shared/Navbar';
 import Footer from '../../components/Footer';
 import Button from '../../shared/Button';
+import { useAppDispatch, useAppSelector } from '../../store/hooks';
+import { register, clearError } from '../../store/slices/authSlice';
 
 const RiderRegistrationView = () => {
+    const navigate = useNavigate();
+    const dispatch = useAppDispatch();
+    const { isLoading, error, isAuthenticated } = useAppSelector(state => state.auth);
+
     const [formData, setFormData] = useState({
         fullName: '',
         email: '',
-        phone: '+91 ',
+        phone: '',
         city: '',
         vehicleType: 'Bike',
         password: '',
@@ -25,58 +31,64 @@ const RiderRegistrationView = () => {
 
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-
     const [isSubmitted, setIsSubmitted] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
 
+    useEffect(() => {
+        dispatch(clearError());
+        if (isAuthenticated) {
+            navigate('/delivery');
+        }
+        return () => {
+            dispatch(clearError());
+        };
+    }, [isAuthenticated, navigate, dispatch]);
+
     const validateForm = () => {
         const newErrors: Record<string, string> = {};
-        if (!formData.fullName.trim()) {
-            newErrors.fullName = 'Full name is required';
-        } else if (formData.fullName.length < 3) {
-            newErrors.fullName = 'Name must be at least 3 characters long';
-        }
-
-        if (!formData.phone.replace(/^\+91\s*/, '').trim()) {
+        if (!formData.fullName.trim()) newErrors.fullName = 'Full name is required';
+        if (!formData.email.trim()) newErrors.email = 'Email is required';
+        
+        const phoneDigits = formData.phone.replace(/^\+91\s*/, '').replace(/\s/g, '');
+        if (!phoneDigits) {
             newErrors.phone = 'Phone number is required';
-        } else if (!/^\+91\s[0-9]{10}$/.test(formData.phone)) {
-            newErrors.phone = 'Please enter a valid 10-digit phone number';
+        } else if (!/^[6-9]\d{9}$/.test(phoneDigits)) {
+            newErrors.phone = 'Invalid 10-digit Indian number';
         }
 
-        if (!formData.city.trim()) {
-            newErrors.city = 'City is required';
-        } else if (formData.city.length < 2) {
-            newErrors.city = 'Please enter a valid city name';
-        }
-
+        if (!formData.city.trim()) newErrors.city = 'City is required';
+        
         if (!formData.password) {
             newErrors.password = 'Password is required';
-        } else {
-            const missing = [];
-            if (formData.password.length < 8) missing.push('8+ chars');
-            if (!/[A-Z]/.test(formData.password)) missing.push('uppercase');
-            if (!/[a-z]/.test(formData.password)) missing.push('lowercase');
-            if (!/[0-9]/.test(formData.password)) missing.push('number');
-            if (!/[!@#$%^&*(),.?":{}|<>]/.test(formData.password)) missing.push('special char');
-
-            if (missing.length > 0) {
-                newErrors.password = `Must include: ${missing.join(', ')}`;
-            }
+        } else if (formData.password.length < 8) {
+            newErrors.password = 'Min 8 characters required';
+        } else if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])/.test(formData.password)) {
+            newErrors.password = 'Must include A-Z, a-z, 0-9 & @$!%*?&';
         }
 
-        if (!formData.confirmPassword) {
-            newErrors.confirmPassword = 'Confirm Password is required';
-        } else if (formData.password !== formData.confirmPassword) {
-            newErrors.confirmPassword = 'Passwords do not match';
-        }
+        if (formData.password !== formData.confirmPassword) newErrors.confirmPassword = 'Passwords do not match';
 
         setErrors(newErrors);
         return Object.keys(newErrors).length === 0;
     };
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (validateForm()) {
+        if (!validateForm()) return;
+
+        const cleanedPhone = formData.phone.replace(/^\+91\s*/, '').replace(/\s/g, '');
+        const formattedVehicleType = formData.vehicleType.toUpperCase();
+
+        const resultAction = await dispatch(register({
+            email: formData.email,
+            password: formData.password,
+            fullName: formData.fullName,
+            phone: cleanedPhone,
+            vehicleType: formattedVehicleType,
+            vehicleNumber: 'N/A' // Default for now
+        }));
+
+        if (register.fulfilled.match(resultAction)) {
             setIsSubmitted(true);
         }
     };
@@ -206,23 +218,51 @@ const RiderRegistrationView = () => {
                                             </div>
                                         </div>
 
-                                        <form onSubmit={handleSubmit} noValidate className="grid gap-5">
-                                            <div className="space-y-1.5">
-                                                <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-500 ml-1">Full Name</label>
-                                                <div className="relative group">
-                                                    <User className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-colors" size={18} />
-                                                    <input
-                                                        type="text"
-                                                        className={`w-full pl-12 pr-4 py-4 rounded-2xl bg-white/50 border-2 focus:outline-none transition-all font-bold text-sm shadow-sm ${errors.fullName ? 'border-red-500 focus:border-red-500' : 'border-slate-100 focus:border-primary focus:bg-white'}`}
-                                                        placeholder="Name"
-                                                        value={formData.fullName}
-                                                        onChange={(e) => {
-                                                            setFormData({ ...formData, fullName: e.target.value });
-                                                            if (errors.fullName) setErrors({ ...errors, fullName: '' });
-                                                        }}
-                                                    />
+                                        {error && (
+                                            <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-2xl flex items-center gap-3 text-red-600 text-sm font-bold">
+                                                <div className="w-8 h-8 bg-red-100 rounded-lg flex items-center justify-center shrink-0">
+                                                    <XCircle size={18} />
                                                 </div>
-                                                {errors.fullName && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.fullName}</p>}
+                                                {error}
+                                            </div>
+                                        )}
+
+                                        <form onSubmit={handleSubmit} noValidate className="grid gap-5">
+                                             <div className="grid md:grid-cols-2 gap-4">
+                                                <div className="space-y-1.5">
+                                                    <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-500 ml-1">Full Name</label>
+                                                    <div className="relative group">
+                                                        <User className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-colors" size={18} />
+                                                        <input
+                                                            type="text"
+                                                            className={`w-full pl-12 pr-4 py-4 rounded-2xl bg-white/50 border-2 focus:outline-none transition-all font-bold text-sm shadow-sm ${errors.fullName ? 'border-red-500 focus:border-red-500' : 'border-slate-100 focus:border-primary focus:bg-white'}`}
+                                                            placeholder="Name"
+                                                            value={formData.fullName}
+                                                            onChange={(e) => {
+                                                                setFormData({ ...formData, fullName: e.target.value });
+                                                                if (errors.fullName) setErrors({ ...errors, fullName: '' });
+                                                            }}
+                                                        />
+                                                    </div>
+                                                    {errors.fullName && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.fullName}</p>}
+                                                </div>
+                                                <div className="space-y-1.5">
+                                                    <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-500 ml-1">Email Address</label>
+                                                    <div className="relative group">
+                                                        <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-colors" size={18} />
+                                                        <input
+                                                            type="email"
+                                                            className={`w-full pl-12 pr-4 py-4 rounded-2xl bg-white/50 border-2 focus:outline-none transition-all font-bold text-sm shadow-sm ${errors.email ? 'border-red-500 focus:border-red-500' : 'border-slate-100 focus:border-primary focus:bg-white'}`}
+                                                            placeholder="Email"
+                                                            value={formData.email}
+                                                            onChange={(e) => {
+                                                                setFormData({ ...formData, email: e.target.value });
+                                                                if (errors.email) setErrors({ ...errors, email: '' });
+                                                            }}
+                                                        />
+                                                    </div>
+                                                    {errors.email && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.email}</p>}
+                                                </div>
                                             </div>
 
                                             <div className="grid md:grid-cols-2 gap-4">
@@ -334,12 +374,17 @@ const RiderRegistrationView = () => {
                                             <Button
                                                 variant="primary"
                                                 type="submit"
+                                                disabled={isLoading}
                                                 className="w-full py-5 rounded-2xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-primary/30 mt-4 group h-16"
                                             >
-                                                <span className="flex items-center justify-center gap-2">
-                                                    Start Earning Now
-                                                    <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
-                                                </span>
+                                                {isLoading ? (
+                                                    <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin mx-auto"></div>
+                                                ) : (
+                                                    <span className="flex items-center justify-center gap-2">
+                                                        Start Earning Now
+                                                        <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
+                                                    </span>
+                                                )}
                                             </Button>
                                         </form>
                                     </>

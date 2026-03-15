@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect } from 'react';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { toggleOnlineStatus } from '../../store/slices/riderSlice';
+import { toggleAvailability, fetchSummary, fetchActiveTask, fetchOrderHistory } from '../../store/slices/riderSlice';
 import OnlineStatusCard from './components/OnlineStatusCard';
 import ActiveMissionCard from './components/ActiveMissionCard';
 import TodayStatsCard from './components/TodayStatsCard';
@@ -8,38 +8,73 @@ import RecentDeliveriesList from './components/RecentDeliveriesList';
 
 const DeliveryDashboard = () => {
     const dispatch = useAppDispatch();
-    const isOnline = useAppSelector((state) => state.rider.isOnline);
-    
-    const [activeMission] = useState({
-        restaurant: 'Burger King',
-        customer: 'Rohan Sharma',
-        distance: '1.2 km',
-        timeLeft: '8:45',
-        status: 'pickup'
-    });
+    const { isOnline, stats, earnings, currentTask, orderHistory, isLoading, error } = useAppSelector((state) => state.rider);
+    const { user } = useAppSelector((state) => state.auth);
 
-    const todayStats = {
-        earnings: 1240,
-        deliveries: 14,
-        hours: 6.5,
-        rating: 4.9
-    };
-
-    const recentDeliveries = [
-        { id: 'DEL1234', restaurant: 'Burger King', customer: 'Rohan S.', amount: 85, time: '12 mins ago', status: 'completed' },
-        { id: 'DEL1235', restaurant: 'Pizza Hut', customer: 'Priya M.', amount: 95, time: '28 mins ago', status: 'completed' },
-        { id: 'DEL1236', restaurant: 'KFC', customer: 'Amit K.', amount: 75, time: '45 mins ago', status: 'completed' }
-    ];
+    useEffect(() => {
+        dispatch(fetchSummary());
+        dispatch(fetchActiveTask());
+        dispatch(fetchOrderHistory());
+    }, [dispatch]);
 
     const handleToggleOnline = () => {
-        dispatch(toggleOnlineStatus());
+        dispatch(toggleAvailability());
     };
+
+    const todayStats = {
+        earnings: earnings.today,
+        deliveries: earnings.todayDeliveries,
+        hours: 0,
+        rating: stats.rating || 0
+    };
+
+    // Map backend order history to what RecentDeliveriesList expects
+    const recentDeliveries = orderHistory.slice(0, 5).map((order: any) => ({
+        id: order.id,
+        restaurant: order.restaurant?.businessName || 'Restaurant',
+        customer: order.customerName || 'Customer',
+        amount: order.deliveryEarningAmount || 40,
+        time: order.deliveredAt
+            ? new Date(order.deliveredAt).toLocaleString('en-IN', {
+                  day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+              })
+            : 'N/A',
+        status: order.deliveryStatus,
+    }));
 
     return (
         <div className="space-y-6">
-            <OnlineStatusCard isOnline={isOnline} onToggle={handleToggleOnline} />
-            {isOnline && <ActiveMissionCard mission={activeMission} />}
+            <div className="mb-2">
+                <h1 className="text-2xl font-bold text-slate-900">Welcome, {user?.fullName || 'Rider'}</h1>
+                <p className="text-slate-500 text-sm">You are {isOnline ? 'Online' : 'Offline'}</p>
+            </div>
+
+            {error && (
+                <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-2xl flex items-center gap-3 text-red-600 text-sm font-bold">
+                    <div className="w-8 h-8 bg-red-100 rounded-lg flex items-center justify-center shrink-0">
+                        <span className="text-lg">!</span>
+                    </div>
+                    {error}
+                </div>
+            )}
+
+            <OnlineStatusCard
+                isOnline={isOnline}
+                onToggle={handleToggleOnline}
+                isLoading={isLoading}
+            />
+            {currentTask && (
+                <ActiveMissionCard mission={{
+                    restaurant: currentTask?.restaurant?.businessName || 'Restaurant',
+                    customer: currentTask?.customerName || 'Customer',
+                    distance: 'N/A',
+                    timeLeft: 'Pending',
+                    status: currentTask?.deliveryStatus === 'ASSIGNED' ? 'pickup' : 'delivery'
+                }} />
+            )}
+
             <TodayStatsCard stats={todayStats} />
+
             <RecentDeliveriesList deliveries={recentDeliveries} />
         </div>
     );

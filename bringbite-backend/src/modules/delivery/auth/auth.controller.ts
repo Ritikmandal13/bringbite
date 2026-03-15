@@ -13,6 +13,7 @@ export class DeliveryAuthController {
       // Validate request
       const errors = validationResult(req);
       if (!errors.isEmpty()) {
+        console.log('Registration Validation Errors:', JSON.stringify(errors.array(), null, 2));
         res.status(400).json({ status: 'error', errors: errors.array() });
         return;
       }
@@ -90,7 +91,8 @@ export class DeliveryAuthController {
         message: 'Registration successful. Await admin verification.',
         data: { partner, token },
       });
-    } catch (error) {
+    } catch (error: any) {
+      console.error('Registration Error:', error);
       next(error);
     }
   }

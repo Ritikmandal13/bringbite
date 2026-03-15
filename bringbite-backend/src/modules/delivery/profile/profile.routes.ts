@@ -40,4 +40,7 @@ router.patch(
 // GET  /api/delivery/profile/location/:orderId — location trail for an order
 router.get('/location/:orderId', deliveryProfileController.getLocationHistory);
 
+// GET  /api/delivery/profile/stats — performance stats dashboard
+router.get('/stats', deliveryProfileController.getStats);
+
 export { router as deliveryProfileRoutes };

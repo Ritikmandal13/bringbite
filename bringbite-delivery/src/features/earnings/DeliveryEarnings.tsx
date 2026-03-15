@@ -1,48 +1,74 @@
-import React, { useState } from 'react';
-import { motion } from 'framer-motion';
+import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
-    IndianRupee, TrendingUp, Calendar, Download,
-    ArrowUpRight, Clock, Package, Wallet
+    IndianRupee, TrendingUp, Calendar,
+    ArrowUpRight, Package, Star, CheckCircle2, Clock
 } from 'lucide-react';
-import Button from '../../shared/Button';
+import { useAppDispatch, useAppSelector } from '../../store/hooks';
+import { fetchSummary, fetchEarningsHistory } from '../../store/slices/riderSlice';
+
+// ─── Helper: Last 7 days labels ───────────────────────────────────────────────
+const getLast7Days = () => {
+    const days = [];
+    for (let i = 6; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        days.push({
+            label: i === 0 ? 'Today' : d.toLocaleDateString('en-IN', { weekday: 'short' }),
+            date: d.toISOString().split('T')[0], // YYYY-MM-DD
+        });
+    }
+    return days;
+};
 
 const DeliveryEarnings = () => {
-    const [timeRange, setTimeRange] = useState('week');
+    const dispatch = useAppDispatch();
+    const { earnings, stats, earningsHistory, earningsLoading } = useAppSelector(s => s.rider);
+    const [timeRange, setTimeRange] = useState<'today' | 'week' | 'month'>('week');
 
-    const earnings = {
-        today: 1240,
-        week: 5090,
-        month: 18450,
-        total: 45230
+    useEffect(() => {
+        dispatch(fetchSummary());
+        dispatch(fetchEarningsHistory());
+    }, [dispatch]);
+
+    // ─── Weekly chart data from earningsHistory ────────────────────────────
+    const last7Days = getLast7Days();
+
+    const weeklyData = last7Days.map(({ label, date }) => {
+        const dayEarnings = earningsHistory
+            .filter((e: any) => {
+                const eDate = new Date(e.createdAt).toISOString().split('T')[0];
+                return eDate === date;
+            })
+            .reduce((sum: number, e: any) => sum + (e.totalAmount || 0), 0);
+        return { day: label, earning: dayEarnings };
+    });
+
+    const maxEarning = Math.max(...weeklyData.map(d => d.earning), 1);
+
+    // ─── Avg per delivery ─────────────────────────────────────────────────
+    const avgPerDelivery = stats.totalDeliveries > 0
+        ? Math.round(stats.totalEarnings / stats.totalDeliveries)
+        : 0;
+
+    // ─── Summary card amount based on tab ─────────────────────────────────
+    const summaryAmount =
+        timeRange === 'today' ? earnings.today :
+        timeRange === 'week' ? earnings.week :
+        earnings.month;
+
+    const summaryDeliveries =
+        timeRange === 'today' ? earnings.todayDeliveries :
+        timeRange === 'week' ? earnings.weekDeliveries :
+        earnings.monthDeliveries;
+
+    // ─── Status badge helper ───────────────────────────────────────────────
+    const statusColor = (status: string) => {
+        if (status === 'SETTLED') return 'bg-emerald-100 text-emerald-700';
+        if (status === 'PROCESSING') return 'bg-blue-100 text-blue-700';
+        if (status === 'FAILED') return 'bg-red-100 text-red-700';
+        return 'bg-amber-100 text-amber-700'; // PENDING
     };
-
-    const stats = {
-        deliveries: 342,
-        avgPerDelivery: 85,
-        peakEarning: 2100,
-        hours: 156
-    };
-
-    const historicalData = [
-        { date: 'Today', day: 'Jan 12', orders: 14, earning: 1240, hours: 6.5 },
-        { date: 'Yesterday', day: 'Jan 11', orders: 18, earning: 1650, hours: 8 },
-        { date: 'Thursday', day: 'Jan 10', orders: 12, earning: 1100, hours: 5.5 },
-        { date: 'Wednesday', day: 'Jan 09', orders: 22, earning: 2100, hours: 9 },
-        { date: 'Tuesday', day: 'Jan 08', orders: 16, earning: 1480, hours: 7 },
-        { date: 'Monday', day: 'Jan 07', earning: 1520, orders: 17, hours: 7.5 }
-    ];
-
-    const weeklyData = [
-        { day: 'Mon', earning: 1520 },
-        { day: 'Tue', earning: 1480 },
-        { day: 'Wed', earning: 2100 },
-        { day: 'Thu', earning: 1100 },
-        { day: 'Fri', earning: 1650 },
-        { day: 'Sat', earning: 1240 },
-        { day: 'Sun', earning: 0 }
-    ];
-
-    const maxEarning = Math.max(...weeklyData.map(d => d.earning));
 
     return (
         <div className="space-y-6">
@@ -54,34 +80,40 @@ const DeliveryEarnings = () => {
 
             {/* Time Range Selector */}
             <div className="flex gap-2 bg-white p-1.5 rounded-xl border border-slate-200">
-                {['today', 'week', 'month'].map((range) => (
+                {(['today', 'week', 'month'] as const).map((range) => (
                     <button
                         key={range}
                         onClick={() => setTimeRange(range)}
-                        className={`flex-1 px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-widest transition-all ${timeRange === range
-                            ? 'bg-slate-900 text-white shadow-sm'
-                            : 'text-slate-400 hover:text-slate-900'
-                            }`}
+                        className={`flex-1 px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-widest transition-all ${
+                            timeRange === range
+                                ? 'bg-slate-900 text-white shadow-sm'
+                                : 'text-slate-400 hover:text-slate-900'
+                        }`}
                     >
                         {range}
                     </button>
                 ))}
             </div>
 
-            {/* Total Balance Card */}
+            {/* ─── Total Balance Card ─────────────────────────────────────── */}
             <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
+                key={timeRange}
+                initial={{ opacity: 0, scale: 0.97 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-3xl p-6 sm:p-8 shadow-xl text-white"
+                transition={{ duration: 0.3 }}
+                className="bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-3xl p-6 sm:p-8 shadow-xl shadow-emerald-200 text-white"
             >
-                <div className="flex items-center justify-between mb-6">
+                <div className="flex items-start justify-between mb-4">
                     <div>
                         <p className="text-emerald-100 text-[10px] sm:text-xs font-bold uppercase tracking-widest mb-2">
                             {timeRange === 'today' ? "Today's Earnings" : timeRange === 'week' ? 'This Week' : 'This Month'}
                         </p>
                         <h2 className="text-4xl sm:text-5xl font-semibold">
-                            ₹{timeRange === 'today' ? earnings.today : timeRange === 'week' ? earnings.week : earnings.month}
+                            ₹{summaryAmount.toLocaleString('en-IN')}
                         </h2>
+                        <p className="text-emerald-100 text-sm mt-2">
+                            {summaryDeliveries} {summaryDeliveries === 1 ? 'delivery' : 'deliveries'}
+                        </p>
                     </div>
                     <div className="w-12 h-12 sm:w-16 sm:h-16 bg-white/20 rounded-2xl flex items-center justify-center backdrop-blur-sm">
                         <IndianRupee size={28} className="sm:hidden" />
@@ -89,34 +121,39 @@ const DeliveryEarnings = () => {
                     </div>
                 </div>
 
-                <div className="flex items-center gap-2 text-emerald-100 text-xs sm:text-sm mb-6">
-                    <TrendingUp size={16} />
-                    <span className="font-bold">+12.5% from last {timeRange}</span>
-                </div>
+                <div className="h-px bg-white/20 mb-4" />
 
-                <Button
-                    variant="secondary"
-                    fullWidth
-                    className="py-3.5 sm:py-4 rounded-2xl font-bold bg-white text-emerald-600 hover:bg-emerald-50 text-sm"
-                >
-                    <Wallet size={18} className="inline mr-2" />
-                    Withdraw to Bank
-                </Button>
+                <div className="grid grid-cols-3 gap-4 text-center">
+                    <div>
+                        <p className="text-emerald-100 text-[10px] uppercase tracking-wider mb-1">All Time</p>
+                        <p className="text-white font-black text-base">₹{stats.totalEarnings.toLocaleString('en-IN')}</p>
+                    </div>
+                    <div>
+                        <p className="text-emerald-100 text-[10px] uppercase tracking-wider mb-1">Deliveries</p>
+                        <p className="text-white font-black text-base">{stats.totalDeliveries}</p>
+                    </div>
+                    <div>
+                        <p className="text-emerald-100 text-[10px] uppercase tracking-wider mb-1">Rating</p>
+                        <p className="text-white font-black text-base flex items-center justify-center gap-1">
+                            <Star size={12} fill="white" /> {stats.rating > 0 ? stats.rating.toFixed(1) : 'N/A'}
+                        </p>
+                    </div>
+                </div>
             </motion.div>
 
-            {/* Stats Grid */}
+            {/* ─── Stats Grid ──────────────────────────────────────────────── */}
             <div className="grid grid-cols-2 gap-3 sm:gap-4">
                 {[
-                    { label: 'Total Deliveries', value: stats.deliveries, icon: Package, color: 'blue' },
-                    { label: 'Avg per Delivery', value: `₹${stats.avgPerDelivery}`, icon: IndianRupee, color: 'emerald' },
-                    { label: 'Peak Earning', value: `₹${stats.peakEarning}`, icon: TrendingUp, color: 'orange' },
-                    { label: 'Hours Worked', value: `${stats.hours}h`, icon: Clock, color: 'purple' }
+                    { label: 'Total Deliveries', value: stats.totalDeliveries, icon: Package, color: 'blue' },
+                    { label: 'Avg per Delivery', value: `₹${avgPerDelivery}`, icon: IndianRupee, color: 'emerald' },
+                    { label: 'All Time Earned', value: `₹${stats.totalEarnings.toLocaleString('en-IN')}`, icon: TrendingUp, color: 'orange' },
+                    { label: 'Ride Rating', value: stats.rating > 0 ? `${stats.rating.toFixed(1)} ★` : 'N/A', icon: Star, color: 'purple' }
                 ].map((stat, index) => (
                     <motion.div
                         key={stat.label}
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: index * 0.1 }}
+                        transition={{ delay: index * 0.08 }}
                         className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm"
                     >
                         <div className={`w-8 h-8 sm:w-10 sm:h-10 bg-${stat.color}-100 rounded-xl flex items-center justify-center mb-3`}>
@@ -128,76 +165,117 @@ const DeliveryEarnings = () => {
                 ))}
             </div>
 
-            {/* Weekly Chart */}
+            {/* ─── Weekly Chart (real data) ─────────────────────────────────── */}
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
                 <div className="flex items-center justify-between mb-6">
                     <div>
-                        <h3 className="font-semibold text-slate-900 text-lg">Weekly Overview</h3>
+                        <h3 className="font-semibold text-slate-900 text-lg">Last 7 Days</h3>
                         <p className="text-slate-500 text-xs mt-0.5">Daily earnings breakdown</p>
                     </div>
-                    <button className="text-primary text-xs font-bold hover:underline flex items-center gap-1">
-                        <Download size={14} />
-                        Export
-                    </button>
+                    <div className="text-right">
+                        <p className="text-xs text-slate-400">Peak Day</p>
+                        <p className="text-sm font-black text-emerald-600">
+                            ₹{Math.max(...weeklyData.map(d => d.earning)).toLocaleString('en-IN')}
+                        </p>
+                    </div>
                 </div>
 
                 <div className="space-y-3">
                     {weeklyData.map((data, index) => (
                         <div key={data.day} className="flex items-center gap-3">
-                            <span className="text-xs font-bold text-slate-500 w-10">{data.day}</span>
-                            <div className="flex-1 bg-slate-100 rounded-lg h-10 relative overflow-hidden">
+                            <span className="text-xs font-bold text-slate-500 w-12 shrink-0">{data.day}</span>
+                            <div className="flex-1 bg-slate-100 rounded-lg h-9 relative overflow-hidden">
                                 <motion.div
                                     initial={{ width: 0 }}
                                     animate={{ width: `${(data.earning / maxEarning) * 100}%` }}
-                                    transition={{ duration: 1, delay: 0.2 + index * 0.1 }}
-                                    className="h-full bg-gradient-to-r from-emerald-500 to-emerald-600 rounded-lg flex items-center justify-end pr-3"
+                                    transition={{ duration: 0.8, delay: 0.1 + index * 0.08, ease: 'easeOut' }}
+                                    className="h-full bg-gradient-to-r from-emerald-500 to-emerald-600 rounded-lg flex items-center justify-end pr-3 min-w-0"
                                 >
                                     {data.earning > 0 && (
-                                        <span className="text-white text-xs font-bold">₹{data.earning}</span>
+                                        <span className="text-white text-xs font-bold whitespace-nowrap">
+                                            ₹{data.earning.toLocaleString('en-IN')}
+                                        </span>
                                     )}
                                 </motion.div>
+                                {data.earning === 0 && (
+                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-medium">₹0</span>
+                                )}
                             </div>
                         </div>
                     ))}
                 </div>
             </div>
 
-            {/* Transaction History */}
+            {/* ─── Transaction History (real data) ─────────────────────────── */}
             <div>
                 <div className="flex items-center justify-between mb-4">
-                    <h3 className="font-semibold text-slate-900 text-lg">Recent History</h3>
-                    <button className="text-primary text-xs font-bold hover:underline">View All →</button>
+                    <h3 className="font-semibold text-slate-900 text-lg">Transaction History</h3>
+                    <span className="text-xs text-slate-400 font-medium">{earningsHistory.length} records</span>
                 </div>
-                <div className="space-y-3">
-                    {historicalData.map((data, index) => (
-                        <motion.div
-                            key={index}
-                            initial={{ opacity: 0, x: -20 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            transition={{ delay: index * 0.05 }}
-                            className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm hover:shadow-md transition-shadow"
-                        >
-                            <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-3">
-                                    <div className="w-12 h-12 bg-emerald-100 rounded-xl flex items-center justify-center">
-                                        <Calendar className="text-emerald-600" size={20} />
+
+                {earningsLoading ? (
+                    <div className="flex justify-center py-10">
+                        <div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
+                    </div>
+                ) : earningsHistory.length > 0 ? (
+                    <div className="space-y-3">
+                        <AnimatePresence>
+                            {earningsHistory.map((item: any, index: number) => (
+                                <motion.div
+                                    key={item.id}
+                                    initial={{ opacity: 0, x: -20 }}
+                                    animate={{ opacity: 1, x: 0 }}
+                                    transition={{ delay: index * 0.04 }}
+                                    className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm hover:shadow-md transition-shadow"
+                                >
+                                    <div className="flex items-center justify-between">
+                                        <div className="flex items-center gap-3">
+                                            <div className="w-11 h-11 bg-emerald-100 rounded-xl flex items-center justify-center shrink-0">
+                                                <CheckCircle2 className="text-emerald-600" size={20} />
+                                            </div>
+                                            <div className="min-w-0">
+                                                <h4 className="font-semibold text-slate-900 text-sm truncate">
+                                                    {item.order?.restaurant?.businessName || 'Delivery'}
+                                                </h4>
+                                                <p className="text-slate-500 text-xs truncate">
+                                                    {item.order?.customerName || '—'}
+                                                    {item.order?.deliveryAddress ? ` · ${item.order.deliveryAddress}` : ''}
+                                                </p>
+                                                <p className="text-slate-400 text-xs mt-0.5 flex items-center gap-1">
+                                                    <Clock size={10} />
+                                                    {new Date(item.createdAt).toLocaleString('en-IN', {
+                                                        day: 'numeric', month: 'short', year: 'numeric',
+                                                        hour: '2-digit', minute: '2-digit'
+                                                    })}
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <div className="text-right shrink-0 ml-2">
+                                            <p className="text-lg font-black text-emerald-600 flex items-center justify-end gap-0.5">
+                                                <ArrowUpRight size={14} />
+                                                ₹{item.totalAmount}
+                                            </p>
+                                            {item.bonusAmount > 0 && (
+                                                <p className="text-xs text-amber-600 font-bold">+₹{item.bonusAmount} bonus</p>
+                                            )}
+                                            <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full mt-1 inline-block ${statusColor(item.status)}`}>
+                                                {item.status}
+                                            </span>
+                                        </div>
                                     </div>
-                                    <div>
-                                        <h4 className="font-semibold text-slate-900 text-sm">{data.date}</h4>
-                                        <p className="text-slate-500 text-xs">{data.orders} orders • {data.hours}h</p>
-                                    </div>
-                                </div>
-                                <div className="text-right">
-                                    <p className="text-xl font-semibold text-emerald-600">₹{data.earning}</p>
-                                    <div className="flex items-center gap-1 text-emerald-600 text-xs font-bold">
-                                        <ArrowUpRight size={12} />
-                                        Paid
-                                    </div>
-                                </div>
-                            </div>
-                        </motion.div>
-                    ))}
-                </div>
+                                </motion.div>
+                            ))}
+                        </AnimatePresence>
+                    </div>
+                ) : (
+                    <div className="bg-white rounded-2xl p-12 text-center border border-slate-200">
+                        <div className="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                            <Calendar className="text-slate-300" size={32} />
+                        </div>
+                        <h3 className="text-lg font-semibold text-slate-900 mb-2">No transactions yet</h3>
+                        <p className="text-slate-500 text-sm">Complete deliveries to see your earnings here</p>
+                    </div>
+                )}
             </div>
         </div>
     );

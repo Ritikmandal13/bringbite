@@ -1,58 +1,55 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Mail, Lock, Bike, Eye, EyeOff, IndianRupee, Zap, User } from 'lucide-react';
-import { useAppDispatch } from '../../store/hooks';
-import { loginSuccess } from '../../store/slices/authSlice';
+import { ArrowLeft, Mail, Lock, Bike, Eye, EyeOff, IndianRupee, Zap, User, XCircle } from 'lucide-react';
+import { useAppDispatch, useAppSelector } from '../../store/hooks';
+import { login, clearError } from '../../store/slices/authSlice';
 
 const RiderAuthView = () => {
     const navigate = useNavigate();
     const dispatch = useAppDispatch();
+    const { isLoading, error, isAuthenticated } = useAppSelector(state => state.auth);
+    
     const [mode, setMode] = useState('login');
-    const [isLoading, setIsLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [loginId, setLoginId] = useState('');
     const [password, setPassword] = useState('');
     const [errors, setErrors] = useState<{ loginId?: string; password?: string }>({});
 
+    useEffect(() => {
+        if (isAuthenticated) {
+            navigate('/delivery');
+        }
+    }, [isAuthenticated, navigate]);
+
+    useEffect(() => {
+        return () => {
+            dispatch(clearError());
+        };
+    }, [dispatch]);
+
     const validateForm = () => {
         const newErrors: { loginId?: string; password?: string } = {};
         if (!loginId.trim()) {
             newErrors.loginId = 'Email or Phone is required';
-        } else {
-            const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(loginId);
-            const isPhone = /^\+?[0-9]{10,12}$/.test(loginId.replace(/\s/g, ''));
-            if (!isEmail && !isPhone) {
-                newErrors.loginId = 'Please enter a valid email or phone number';
-            }
         }
 
         if (!password) {
             newErrors.password = 'Password is required';
-        } else if (password.length < 8) {
-            newErrors.password = 'Password must be at least 8 characters';
         }
 
         setErrors(newErrors);
         return Object.keys(newErrors).length === 0;
     };
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!validateForm()) return;
-        setIsLoading(true);
 
-        // Simulate auth
-        setTimeout(() => {
-            dispatch(loginSuccess({
-                id: '1',
-                name: 'Rohan Sharma',
-                email: 'rohan@example.com',
-                phone: '+91 98765 43210',
-            }));
-            setIsLoading(false);
+        const resultAction = await dispatch(login({ email: loginId, password }));
+        if (login.fulfilled.match(resultAction)) {
             navigate('/delivery');
-        }, 1500);
+        }
     };
 
     return (
@@ -143,6 +140,15 @@ const RiderAuthView = () => {
                             {mode === 'login' ? "Access your earnings and next delivery tasks." : "Join the fastest delivery fleet in the country."}
                         </p>
                     </div>
+
+                    {error && (
+                        <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-2xl flex items-center gap-3 text-red-600 text-sm font-bold animate-shake">
+                            <div className="w-8 h-8 bg-red-100 rounded-lg flex items-center justify-center shrink-0">
+                                <XCircle size={18} />
+                            </div>
+                            {error}
+                        </div>
+                    )}
 
                     <form onSubmit={handleSubmit} noValidate className="space-y-6">
                         <div className="space-y-2">

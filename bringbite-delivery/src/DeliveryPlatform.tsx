@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import Navbar from './shared/Navbar';
 import { motion } from 'framer-motion';
-import { Routes, Route, Link, useLocation } from 'react-router-dom';
+import { Routes, Route, Link, useLocation, Navigate } from 'react-router-dom';
 import {
     Home, Package, IndianRupee, User, BarChart3
 } from 'lucide-react';
@@ -13,8 +13,33 @@ import DeliveryEarnings from './features/earnings/DeliveryEarnings';
 import DeliveryStats from './features/stats/DeliveryStats';
 import DeliveryProfile from './features/profile/DeliveryProfile';
 
+import { useAppDispatch, useAppSelector } from './store/hooks';
+import { getMe } from './store/slices/authSlice';
+
 const DeliveryPlatform = () => {
     const location = useLocation();
+    const dispatch = useAppDispatch();
+    const { isAuthenticated, isLoading, user } = useAppSelector(state => state.auth);
+
+    useEffect(() => {
+        if (!user && localStorage.getItem('token')) {
+            dispatch(getMe());
+        }
+    }, [dispatch, user]);
+
+    if (!isAuthenticated && !localStorage.getItem('token')) {
+        return <Navigate to="/auth" replace />;
+    }
+
+    if (isLoading) {
+        return (
+            <div className="min-h-screen flex items-center justify-center bg-slate-50">
+                <div className="w-10 h-10 border-4 border-primary/30 border-t-primary rounded-full animate-spin"></div>
+            </div>
+        );
+    }
+
+    if (!isAuthenticated) return null;
 
     const navItems = [
         { name: 'Home', path: '/delivery', icon: Home },

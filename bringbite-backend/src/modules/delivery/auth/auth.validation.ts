@@ -4,25 +4,23 @@ export const registerValidation = [
   body('email')
     .isEmail()
     .withMessage('Valid email is required')
-    .normalizeEmail()
+    .trim()
     .toLowerCase(),
 
   body('password')
     .isLength({ min: 8 })
-    .withMessage('Password must be at least 8 characters')
-    .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/)
-    .withMessage('Password must contain uppercase, lowercase, number and special character'),
+    .withMessage('Password must be at least 8 characters'),
 
   body('fullName')
     .trim()
     .notEmpty()
     .withMessage('Full name is required')
-    .isLength({ min: 3, max: 100 })
-    .withMessage('Full name must be between 3-100 characters'),
+    .isLength({ min: 2, max: 100 })
+    .withMessage('Full name must be between 2-100 characters'),
 
   body('phone')
-    .matches(/^[6-9]\d{9}$/)
-    .withMessage('Valid 10-digit Indian phone number is required'),
+    .matches(/^\d{10}$/)
+    .withMessage('Valid 10-digit phone number is required'),
 
   body('vehicleType')
     .optional()
@@ -32,8 +30,8 @@ export const registerValidation = [
   body('vehicleNumber')
     .optional()
     .trim()
-    .isLength({ min: 4, max: 20 })
-    .withMessage('Vehicle number must be between 4-20 characters'),
+    .isLength({ min: 2, max: 20 })
+    .withMessage('Vehicle number must be between 2-20 characters'),
 
   body('aadharNumber')
     .optional()
@@ -50,7 +48,7 @@ export const loginValidation = [
   body('email')
     .isEmail()
     .withMessage('Valid email is required')
-    .normalizeEmail()
+    .trim()
     .toLowerCase(),
 
   body('password')
