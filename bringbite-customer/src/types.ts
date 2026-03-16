@@ -1,5 +1,5 @@
 export interface MenuItem {
-    id: number;
+    id: string | number;
     name: string;
     price: number;
     originalPrice?: number;

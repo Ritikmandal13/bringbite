@@ -14,7 +14,7 @@ const RestaurantListingView = () => {
     const initialCategory = searchParams.get('category') || 'all';
 
     const [searchQuery, setSearchQuery] = useState('');
-    const [selectedCategory, setSelectedCategory] = useState(initialCategory);
+    const [selectedCategory, setSelectedCategory] = useState('all');  // always start with all
     const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
     const [categories, setCategories] = useState<Category[]>([]);
     const [loading, setLoading] = useState(true);
@@ -137,7 +137,7 @@ const RestaurantListingView = () => {
                                 initial={{ opacity: 0, y: 20 }}
                                 animate={{ opacity: 1, y: 0 }}
                                 transition={{ delay: idx * 0.05 }}
-                                onClick={() => navigate(`/menu/${res.id}`)}
+                                onClick={() => navigate(`/menu/${res.id}?category=${selectedCategory}`)}
                                 className="group cursor-pointer"
                             >
                                 <div className="aspect-square rounded-[2rem] overflow-hidden bg-gradient-to-br from-orange-50 to-orange-100 mb-4 relative shadow-xl border-4 border-white">
