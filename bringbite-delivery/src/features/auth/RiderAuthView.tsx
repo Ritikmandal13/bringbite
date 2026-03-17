@@ -165,6 +165,7 @@ const RiderAuthView = () => {
                                         setLoginId(e.target.value);
                                         if (errors.loginId) setErrors({ ...errors, loginId: undefined });
                                     }}
+                                    maxLength={50}
                                     className={`w-full bg-slate-50 border-2 pl-12 sm:pl-14 pr-4 sm:pr-6 py-3.5 sm:py-4 rounded-2xl focus:outline-none focus:bg-white transition-all text-slate-900 font-bold placeholder:text-slate-400 text-sm ${errors.loginId ? 'border-red-500 focus:border-red-500' : 'border-slate-200 focus:border-primary'}`}
                                 />
                             </div>

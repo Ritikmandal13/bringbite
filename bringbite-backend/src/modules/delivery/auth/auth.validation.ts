@@ -8,6 +8,7 @@ export const registerValidation = [
     .toLowerCase(),
 
   body('password')
+    .optional({ checkFalsy: true })
     .isLength({ min: 8 })
     .withMessage('Password must be at least 8 characters'),
 

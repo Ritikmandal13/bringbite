@@ -33,7 +33,7 @@ model Restaurant {
   // Business Documents
   gstNumber       String?           @unique
   fssaiNumber     String?           @unique
-  panNumber       String?           @unique
+  panNumber       String?
 
   // Bank Details
   bankName          String?
@@ -167,7 +167,7 @@ model DeliveryPartner {
 
   // Identity & Vehicle Documents
   aadharNumber  String?  @unique
-  panNumber     String?  @unique
+  panNumber     String?
   vehicleType   VehicleType @default(BIKE)
   vehicleNumber String?
 

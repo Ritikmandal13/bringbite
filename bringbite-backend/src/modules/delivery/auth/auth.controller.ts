@@ -6,7 +6,65 @@ import prisma from '../../../config/database';
 import { config } from '../../../config/env';
 import { AppError } from '../../../middlewares/error.middleware';
 
+// MOCK IN-MEMORY OTP STORE FOR DEVELOPMENT
+// In production, use Redis or a DB table for OTPs
+const otpStore = new Map<string, { otp: string; expiresAt: number }>();
+
 export class DeliveryAuthController {
+  // ─── SEND OTP ──────────────────────────────────────────────────────────────
+  async sendOtp(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { phone } = req.body;
+      if (!phone) throw new AppError('Phone number is required', 400);
+
+      const mockOtp = '123456'; 
+      otpStore.set(phone, { otp: mockOtp, expiresAt: Date.now() + 10 * 60 * 1000 });
+
+      console.log(`[OTP] Generated dummy OTP for ${phone}: ${mockOtp}`);
+
+      res.status(200).json({ status: 'success', message: 'OTP sent successfully (Use 123456 in dev)' });
+    } catch (error) { next(error); }
+  }
+
+  // ─── VERIFY OTP ────────────────────────────────────────────────────────────
+  async verifyOtp(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { phone, otp } = req.body;
+      if (!phone || !otp) throw new AppError('Phone and OTP are required', 400);
+
+      const record = otpStore.get(phone);
+      if (!record || record.otp !== otp || record.expiresAt < Date.now()) {
+        throw new AppError('Invalid or expired OTP', 400);
+      }
+
+      otpStore.delete(phone);
+
+      const partner = await prisma.deliveryPartner.findUnique({ where: { phone } });
+
+      if (partner) {
+        if (!partner.isActive) throw new AppError('Account suspended', 403);
+        if (partner.status === 'REJECTED') throw new AppError('Application rejected', 403);
+
+        const token = jwt.sign(
+          { id: partner.id, email: partner.email, role: 'DELIVERY' },
+          config.jwtSecret, { expiresIn: config.jwtExpire }
+        );
+
+        res.status(200).json({
+          status: 'success',
+          message: 'Login successful via OTP',
+          data: { isNewUser: false, partner, token },
+        });
+      } else {
+        res.status(200).json({
+          status: 'success',
+          message: 'OTP verified. Proceed to register.',
+          data: { isNewUser: true, phone },
+        });
+      }
+    } catch (error) { next(error); }
+  }
+
   // ─── REGISTER ─────────────────────────────────────────────────────────────
   async register(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
@@ -50,8 +108,9 @@ export class DeliveryAuthController {
           throw new AppError('PAN number already registered', 409);
       }
 
-      // Hash password
-      const hashedPassword = await bcrypt.hash(password, 12);
+      // Hash password if provided, else dummy password (since we use OTP mostly)
+      const rawPassword = password || Math.random().toString(36).slice(-10);
+      const hashedPassword = await bcrypt.hash(rawPassword, 12);
 
       // Create delivery partner
       const partner = await prisma.deliveryPartner.create({

@@ -12,6 +12,12 @@ const router = Router();
 // POST /api/delivery/auth/register
 router.post('/register', registerValidation, deliveryAuthController.register);
 
+// POST /api/delivery/auth/send-otp
+router.post('/send-otp', deliveryAuthController.sendOtp);
+
+// POST /api/delivery/auth/verify-otp
+router.post('/verify-otp', deliveryAuthController.verifyOtp);
+
 // POST /api/delivery/auth/login
 router.post('/login', loginValidation, deliveryAuthController.login);
 

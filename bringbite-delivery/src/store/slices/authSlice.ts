@@ -36,6 +36,32 @@ const extractData = (response: any) => {
     return response;
 };
 
+export const requestOtp = createAsyncThunk(
+  'auth/requestOtp',
+  async (phone: string, { rejectWithValue }) => {
+    try {
+      const response: any = await api.post('/delivery/auth/send-otp', { phone });
+      return extractData(response);
+    } catch (error: any) {
+      return rejectWithValue(error);
+    }
+  }
+);
+
+export const verifyOtp = createAsyncThunk(
+  'auth/verifyOtp',
+  async (payload: { phone: string; otp: string }, { rejectWithValue }) => {
+    try {
+      const response: any = await api.post('/delivery/auth/verify-otp', payload);
+      const data = extractData(response);
+      if (data.token) localStorage.setItem('token', data.token);
+      return data;
+    } catch (error: any) {
+      return rejectWithValue(error);
+    }
+  }
+);
+
 export const login = createAsyncThunk(
   'auth/login',
   async (credentials: any, { rejectWithValue }) => {
@@ -104,6 +130,35 @@ const authSlice = createSlice({
         state.token = action.payload?.token || null;
       })
       .addCase(login.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload as string;
+      })
+      // Request OTP
+      .addCase(requestOtp.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(requestOtp.fulfilled, (state) => {
+        state.isLoading = false;
+      })
+      .addCase(requestOtp.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload as string;
+      })
+      // Verify OTP
+      .addCase(verifyOtp.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(verifyOtp.fulfilled, (state, action) => {
+        state.isLoading = false;
+        if (!action.payload.isNewUser && action.payload.token) {
+          state.isAuthenticated = true;
+          state.user = action.payload.partner || null;
+          state.token = action.payload.token || null;
+        }
+      })
+      .addCase(verifyOtp.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload as string;
       })
