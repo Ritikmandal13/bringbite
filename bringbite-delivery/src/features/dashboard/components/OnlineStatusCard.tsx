@@ -5,9 +5,10 @@ import Button from '../../../shared/Button';
 interface OnlineStatusCardProps {
   isOnline: boolean;
   onToggle: () => void;
+  isLoading?: boolean;
 }
 
-const OnlineStatusCard = ({ isOnline, onToggle }: OnlineStatusCardProps) => {
+const OnlineStatusCard = ({ isOnline, onToggle, isLoading }: OnlineStatusCardProps) => {
   return (
     <motion.div
       initial={{ opacity: 0, y: -20 }}
@@ -54,10 +55,15 @@ const OnlineStatusCard = ({ isOnline, onToggle }: OnlineStatusCardProps) => {
       <Button
         variant={isOnline ? 'secondary' : 'primary'}
         fullWidth
-        className="py-4 text-base font-bold rounded-2xl"
+        className="py-4 text-base font-bold rounded-2xl h-16"
         onClick={onToggle}
+        disabled={isLoading}
       >
-        {isOnline ? 'Go Offline' : 'Go Online'}
+        {isLoading ? (
+          <div className="w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin mx-auto" />
+        ) : (
+          isOnline ? 'Go Offline' : 'Go Online'
+        )}
       </Button>
     </motion.div>
   );

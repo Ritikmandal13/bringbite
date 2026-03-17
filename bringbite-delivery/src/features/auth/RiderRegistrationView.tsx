@@ -1,83 +1,172 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-    Bike, Zap, DollarSign, Calendar,
+    Bike, Zap, DollarSign, Clock,
     ChevronRight, CheckCircle2, Shield, Heart,
-    Smartphone, CreditCard, Clock, MapPin,
-    SmartphoneIcon, User, Star, ArrowRight,
-    TrendingUp, ShieldCheck, Coffee, Lock, Eye, EyeOff
+    Smartphone, CreditCard, MapPin,
+    SmartphoneIcon, User, Star, ArrowRight, Mail,
+    TrendingUp, ShieldCheck, Coffee, Lock, Eye, EyeOff, XCircle,
+    ArrowLeft, Car, Fuel, FileText, Building2
 } from 'lucide-react';
 import Navbar from '../../shared/Navbar';
 import Footer from '../../components/Footer';
 import Button from '../../shared/Button';
+import { useAppDispatch, useAppSelector } from '../../store/hooks';
+import { register, clearError, requestOtp, verifyOtp } from '../../store/slices/authSlice';
+import api from '../../api/axios';
 
 const RiderRegistrationView = () => {
+    const navigate = useNavigate();
+    const dispatch = useAppDispatch();
+    const { isLoading, error, isAuthenticated } = useAppSelector(state => state.auth);
+
+    // Form Steps & OTP
+    const [step, setStep] = useState(1);
+    const [otpStep, setOtpStep] = useState<'IDLE' | 'SENT' | 'VERIFIED'>('IDLE');
+    const [otpInput, setOtpInput] = useState('');
+
     const [formData, setFormData] = useState({
+        phone: '',
         fullName: '',
         email: '',
-        phone: '+91 ',
         city: '',
         vehicleType: 'Bike',
-        password: '',
-        confirmPassword: ''
+        vehicleNumber: '',
+        aadharNumber: '',
+        panNumber: '',
+        accountNumber: '',
+        ifscCode: '',
+        bankName: '',
+        accountHolderName: ''
     });
 
-    const [showPassword, setShowPassword] = useState(false);
-    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-
     const [isSubmitted, setIsSubmitted] = useState(false);
-    const [errors, setErrors] = useState<Record<string, string>>({});
+    const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
 
-    const validateForm = () => {
-        const newErrors: Record<string, string> = {};
-        if (!formData.fullName.trim()) {
-            newErrors.fullName = 'Full name is required';
-        } else if (formData.fullName.length < 3) {
-            newErrors.fullName = 'Name must be at least 3 characters long';
+    useEffect(() => {
+        dispatch(clearError());
+        if (isAuthenticated && step < 6) {
+            navigate('/delivery');
         }
+        return () => {
+            dispatch(clearError());
+        };
+    }, [isAuthenticated, navigate, dispatch, step]);
 
-        if (!formData.phone.replace(/^\+91\s*/, '').trim()) {
-            newErrors.phone = 'Phone number is required';
-        } else if (!/^\+91\s[0-9]{10}$/.test(formData.phone)) {
-            newErrors.phone = 'Please enter a valid 10-digit phone number';
-        }
-
-        if (!formData.city.trim()) {
-            newErrors.city = 'City is required';
-        } else if (formData.city.length < 2) {
-            newErrors.city = 'Please enter a valid city name';
-        }
-
-        if (!formData.password) {
-            newErrors.password = 'Password is required';
-        } else {
-            const missing = [];
-            if (formData.password.length < 8) missing.push('8+ chars');
-            if (!/[A-Z]/.test(formData.password)) missing.push('uppercase');
-            if (!/[a-z]/.test(formData.password)) missing.push('lowercase');
-            if (!/[0-9]/.test(formData.password)) missing.push('number');
-            if (!/[!@#$%^&*(),.?":{}|<>]/.test(formData.password)) missing.push('special char');
-
-            if (missing.length > 0) {
-                newErrors.password = `Must include: ${missing.join(', ')}`;
+    const validateStep = () => {
+        const errors: Record<string, string> = {};
+        
+        if (step === 1) {
+            const phoneDigits = formData.phone.replace(/\D/g, '');
+            if (!phoneDigits || phoneDigits.length !== 10) errors.phone = '* 10-digits required';
+            if (otpStep === 'SENT' && otpInput.length < 6) errors.otp = '* Enter 6-digit OTP';
+        } 
+        else if (step === 2) {
+            if (!formData.fullName.trim()) errors.fullName = '* Required';
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(formData.email)) errors.email = '* Invalid email address';
+            if (!formData.city.trim()) errors.city = '* Required';
+        } 
+        else if (step === 3) {
+            if (formData.vehicleType !== 'Cycle' && !formData.vehicleNumber.trim()) {
+                errors.vehicleNumber = '* Vehicle registration number required';
+            }
+        } 
+        else if (step === 4) {
+            if (formData.aadharNumber.replace(/\D/g, '').length !== 12) errors.aadharNumber = '* 12-digit Aadhar required';
+            
+            const cleanPan = formData.panNumber.replace(/\s/g, '').toUpperCase();
+            if (!/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(cleanPan)) {
+                errors.panNumber = '* Invalid PAN format (Example: ABCDE1234F)';
             }
         }
-
-        if (!formData.confirmPassword) {
-            newErrors.confirmPassword = 'Confirm Password is required';
-        } else if (formData.password !== formData.confirmPassword) {
-            newErrors.confirmPassword = 'Passwords do not match';
+        else if (step === 5) {
+            if (!formData.accountNumber.trim()) errors.accountNumber = '* Required';
+            const ifscRegex = /^[A-Z]{4}0[A-Z0-9]{6}$/;
+            if (!ifscRegex.test(formData.ifscCode.toUpperCase())) {
+                errors.ifscCode = '* Invalid IFSC (Example: HDFC0001234)';
+            }
+            if (!formData.bankName.trim()) errors.bankName = '* Required';
+            if (!formData.accountHolderName.trim()) errors.accountHolderName = '* Required';
         }
 
-        setErrors(newErrors);
-        return Object.keys(newErrors).length === 0;
+        setLocalErrors(errors);
+        return Object.keys(errors).length === 0;
     };
 
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        if (validateForm()) {
+    const handleNext = async () => {
+        if (!validateStep()) return;
+
+        if (step === 1) {
+            if (otpStep === 'IDLE') {
+                const result = await dispatch(requestOtp(formData.phone.replace(/\D/g, '')));
+                if (requestOtp.fulfilled.match(result)) {
+                    setOtpStep('SENT');
+                }
+            } else if (otpStep === 'SENT') {
+                const result = await dispatch(verifyOtp({ phone: formData.phone.replace(/\D/g, ''), otp: otpInput }));
+                if (verifyOtp.fulfilled.match(result)) {
+                    const data = result.payload as any;
+                    if (data.isNewUser) {
+                        setOtpStep('VERIFIED');
+                        setStep(2);
+                    }
+                }
+            }
+            return;
+        }
+
+        setStep(s => s + 1);
+    };
+
+    const handlePrev = () => {
+        if (step === 2) {
+            setStep(1);
+            setOtpStep('IDLE');
+            setOtpInput('');
+        } else {
+            setStep(s => Math.max(1, s - 1));
+        }
+        setLocalErrors({});
+        dispatch(clearError());
+    };
+
+    const handleSubmitComplete = async () => {
+        if (!validateStep()) return;
+
+        const cleanedPhone = formData.phone.replace(/\D/g, '');
+        const formattedVehicleType = formData.vehicleType.toUpperCase();
+
+        const payload = {
+            email: formData.email,
+            password: 'DUMMYPASSWORD123', 
+            fullName: formData.fullName,
+            phone: cleanedPhone,
+            vehicleType: formattedVehicleType,
+            vehicleNumber: formData.vehicleNumber.trim() || 'N/A',
+            aadharNumber: formData.aadharNumber.replace(/\D/g, ''),
+            panNumber: formData.panNumber.replace(/\s/g, '').toUpperCase()
+        };
+
+        const resultAction = await dispatch(register(payload));
+
+        if (register.fulfilled.match(resultAction)) {
+            try {
+                if (formData.accountNumber) {
+                    await api.put('/delivery/auth/bank', {
+                        accountNumber: formData.accountNumber,
+                        ifscCode: formData.ifscCode.toUpperCase(),
+                        bankName: formData.bankName,
+                        accountHolderName: formData.accountHolderName
+                    });
+                }
+            } catch (err) {
+                console.log('Bank details failed:', err);
+            }
+            
             setIsSubmitted(true);
+            setStep(6);
         }
     };
 
@@ -109,6 +198,54 @@ const RiderRegistrationView = () => {
         { title: "Age Limit", desc: "Drivers must be 18 years or older to apply.", icon: User }
     ];
 
+    const renderInput = (
+        name: keyof typeof formData, 
+        label: string, 
+        icon: any, 
+        type = "text", 
+        placeholder = "",
+        uppercase = false,
+        disabled = false,
+        maxLength?: number,
+        typeNumberOnly = false,
+        typeAlphanumericOnly = false
+    ) => {
+        const Icon = icon;
+        return (
+            <div className="space-y-1.5 w-full">
+                <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-500 ml-1">
+                    {label} {localErrors[name] && <span className="text-red-500 normal-case ml-2">{localErrors[name]}</span>}
+                </label>
+                <div className="relative group">
+                    <Icon className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-colors" size={18} />
+                    <input
+                        type={type}
+                        disabled={disabled}
+                        maxLength={maxLength}
+                        className={`w-full pl-12 pr-4 py-4 rounded-2xl bg-white/50 border-2 focus:outline-none transition-all font-bold text-sm shadow-sm ${localErrors[name] ? 'border-red-500 focus:border-red-500 bg-red-50/50' : 'border-slate-100 focus:border-primary focus:bg-white'} ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                        placeholder={placeholder}
+                        value={formData[name]}
+                        onChange={(e) => {
+                            let val = e.target.value;
+                            if (typeNumberOnly) {
+                                val = val.replace(/\D/g, '');
+                            }
+                            if (typeAlphanumericOnly) {
+                                val = val.replace(/[^a-zA-Z0-9]/g, '');
+                            }
+                            if (maxLength && val.length > maxLength) {
+                                val = val.substring(0, maxLength);
+                            }
+                            if (uppercase) val = val.toUpperCase();
+                            setFormData({ ...formData, [name]: val });
+                            if (localErrors[name]) setLocalErrors({ ...localErrors, [name]: '' });
+                        }}
+                    />
+                </div>
+            </div>
+        );
+    };
+
     return (
         <div className="min-h-screen bg-[#FDFCFB] selection:bg-primary selection:text-white">
             <Navbar platform="rider-landing" />
@@ -129,7 +266,7 @@ const RiderRegistrationView = () => {
                 {/* Abstract Elements */}
                 <div className="absolute top-0 right-0 w-1/2 h-full mesh-gradient opacity-10 blur-3xl -z-10" />
 
-                <div className="max-w-7xl mx-auto px-6">
+                <div className="max-w-7xl mx-auto px-6 w-full">
                     <div className="grid lg:grid-cols-12 gap-6 lg:gap-12 items-center">
                         <div className="lg:col-span-7">
                             <motion.div
@@ -159,31 +296,6 @@ const RiderRegistrationView = () => {
                             >
                                 Join the BringBite fleet and turn your spare time into a lucrative income. Flexible hours, great perks, and a community that cares.
                             </motion.p>
-
-                            <motion.div
-                                initial={{ opacity: 0, y: 20 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: 0.3 }}
-                                className="flex flex-wrap gap-4 items-center"
-                            >
-                                <div className="flex -space-x-3">
-                                    {['RK', 'SM', 'AJ', 'PK'].map((initials, i) => (
-                                        <div key={i} className={`w-12 h-12 rounded-full border-4 border-white flex items-center justify-center text-[10px] font-black text-white ${i === 0 ? 'bg-primary' : i === 1 ? 'bg-blue-600' : i === 2 ? 'bg-emerald-600' : 'bg-slate-700'}`}>
-                                            {initials}
-                                        </div>
-                                    ))}
-                                    <div className="w-12 h-12 rounded-full border-4 border-white bg-slate-900 flex items-center justify-center text-white text-xs font-bold">
-                                        +2k
-                                    </div>
-                                </div>
-                                <div className="text-sm font-bold text-white/60">
-                                    <span className="text-white block">Trusted by 2,500+ riders</span>
-                                    <div className="flex items-center gap-0.5 mt-0.5">
-                                        {[1, 2, 3, 4, 5].map(i => <Star key={i} size={12} className="fill-primary text-primary" />)}
-                                        <span className="ml-1 text-xs text-white/50">4.9 Overall Rating</span>
-                                    </div>
-                                </div>
-                            </motion.div>
                         </div>
 
                         {/* Registration Form Card */}
@@ -194,153 +306,146 @@ const RiderRegistrationView = () => {
                                 transition={{ delay: 0.4 }}
                                 className="bg-white rounded-[1.5rem] md:rounded-[2.5rem] p-5 sm:p-8 md:p-10 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.3)] relative z-10 border-t-8 border-primary md:max-w-md lg:max-w-none mx-auto mt-2 lg:mt-0"
                             >
-                                {!isSubmitted ? (
+                                {step < 6 ? (
                                     <>
+                                        {/* Stepper Dots inside the form */}
+                                        <div className="flex justify-center gap-2 mb-8">
+                                            {[1,2,3,4,5].map(i => (
+                                                <div key={i} className={`w-2 h-2 rounded-full transition-all ${step === i ? 'w-6 bg-primary' : step > i ? 'bg-primary/50' : 'bg-slate-200'}`} />
+                                            ))}
+                                        </div>
+
                                         <div className="flex items-center justify-between mb-8">
                                             <div>
-                                                <h2 className="text-3xl font-semibold text-[#03081F] tracking-tighter uppercase">Apply Today</h2>
-                                                <p className="text-slate-500 text-[10px] font-semibold uppercase tracking-widest mt-1">Onboard in less than 24 hours</p>
+                                                <h2 className="text-3xl font-semibold text-[#03081F] tracking-tighter uppercase">
+                                                    {step === 1 ? 'Phone Login' : step === 2 ? 'Basic Details' : step === 3 ? 'Vehicle Info' : step === 4 ? 'KYC Docs' : 'Bank Salary Act'}
+                                                </h2>
+                                                <p className="text-slate-500 text-[10px] font-semibold uppercase tracking-widest mt-1">
+                                                    Step {step} of 5
+                                                </p>
                                             </div>
-                                            <div className="w-14 h-14 bg-primary/20 rounded-2xl flex items-center justify-center shadow-inner">
-                                                <Zap className="text-primary fill-primary/40" size={24} />
+                                            <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center shadow-inner">
+                                                <Zap className="text-primary fill-primary/20" size={24} />
                                             </div>
                                         </div>
 
-                                        <form onSubmit={handleSubmit} noValidate className="grid gap-5">
-                                            <div className="space-y-1.5">
-                                                <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-500 ml-1">Full Name</label>
-                                                <div className="relative group">
-                                                    <User className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-colors" size={18} />
-                                                    <input
-                                                        type="text"
-                                                        className={`w-full pl-12 pr-4 py-4 rounded-2xl bg-white/50 border-2 focus:outline-none transition-all font-bold text-sm shadow-sm ${errors.fullName ? 'border-red-500 focus:border-red-500' : 'border-slate-100 focus:border-primary focus:bg-white'}`}
-                                                        placeholder="Name"
-                                                        value={formData.fullName}
-                                                        onChange={(e) => {
-                                                            setFormData({ ...formData, fullName: e.target.value });
-                                                            if (errors.fullName) setErrors({ ...errors, fullName: '' });
-                                                        }}
-                                                    />
+                                        {error && (
+                                            <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-2xl flex items-center gap-3 text-red-600 text-sm font-bold">
+                                                <div className="w-8 h-8 bg-red-100 rounded-lg flex items-center justify-center shrink-0">
+                                                    <XCircle size={18} />
                                                 </div>
-                                                {errors.fullName && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.fullName}</p>}
+                                                {error}
                                             </div>
+                                        )}
 
-                                            <div className="grid md:grid-cols-2 gap-4">
-                                                <div className="space-y-1.5">
-                                                    <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-500 ml-1">Phone Line</label>
-                                                    <div className="relative group">
-                                                        <Smartphone className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-colors" size={18} />
-                                                        <span className="absolute left-11 top-1/2 -translate-y-1/2 text-slate-900 font-bold text-sm select-none pointer-events-none">+91</span>
-                                                        <input
-                                                            type="tel"
-                                                            className={`w-full pl-[74px] pr-4 py-4 rounded-2xl bg-white/50 border-2 focus:outline-none transition-all font-bold text-sm shadow-sm ${errors.phone ? 'border-red-500 focus:border-red-500' : 'border-slate-100 focus:border-primary focus:bg-white'}`}
-                                                            placeholder="Enter phone number"
-                                                            value={formData.phone.replace(/^\+91\s*/, '')}
-                                                            onChange={(e) => {
-                                                                const rawInput = e.target.value.replace(/^\+91\s*/, '');
-                                                                setFormData({ ...formData, phone: '+91 ' + rawInput });
-                                                                if (errors.phone) setErrors({ ...errors, phone: '' });
-                                                            }}
-                                                        />
+                                        <form onSubmit={(e) => { e.preventDefault(); step === 5 ? handleSubmitComplete() : handleNext(); }} noValidate className="grid gap-5">
+                                            
+                                            {/* STEP 1: Phone & OTP */}
+                                            {step === 1 && (
+                                                <motion.div initial={{opacity:0, x:20}} animate={{opacity:1, x:0}} className="space-y-5">
+                                                    {renderInput('phone', 'Phone Number', Smartphone, 'tel', '9999999999', false, otpStep === 'SENT', 10, true)}
+                                                    
+                                                    {otpStep === 'SENT' && (
+                                                        <motion.div initial={{opacity:0, height:0}} animate={{opacity:1, height:'auto'}} className="space-y-1.5 w-full">
+                                                            <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-500 ml-1">
+                                                                Enter 6-Digit OTP {localErrors.otp && <span className="text-red-500 normal-case ml-2">{localErrors.otp}</span>}
+                                                            </label>
+                                                            <div className="relative group">
+                                                                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-colors" size={18} />
+                                                                <input
+                                                                    type="text"
+                                                                    maxLength={6}
+                                                                    value={otpInput}
+                                                                    onChange={(e) => {
+                                                                        setOtpInput(e.target.value.replace(/\D/g, ''));
+                                                                         if (localErrors.otp) setLocalErrors({ ...localErrors, otp: '' });
+                                                                    }}
+                                                                    className={`w-full pl-12 pr-4 py-4 rounded-2xl bg-white/50 border-2 focus:outline-none transition-all font-bold tracking-widest text-sm shadow-sm ${localErrors.otp ? 'border-red-500 focus:border-red-500' : 'border-slate-100 focus:border-primary focus:bg-white'}`}
+                                                                    placeholder="123456"
+                                                                />
+                                                            </div>
+                                                            <div className="flex justify-end mt-1">
+                                                                <button type="button" onClick={() => { setOtpStep('IDLE'); setOtpInput(''); }} className="text-[10px] text-primary font-bold uppercase tracking-widest">
+                                                                    Change Number
+                                                                </button>
+                                                            </div>
+                                                        </motion.div>
+                                                    )}
+                                                </motion.div>
+                                            )}
+
+                                            {/* STEP 2: Basics */}
+                                            {step === 2 && (
+                                                <motion.div initial={{opacity:0, x:20}} animate={{opacity:1, x:0}} className="space-y-5">
+                                                    {renderInput('fullName', 'Full Name (As per Aadhar)', User, 'text', 'John Doe')}
+                                                    {renderInput('email', 'Email Address', Mail, 'email', 'name@example.com')}
+                                                    {renderInput('city', 'Delivery City', MapPin, 'text', 'Gurugram')}
+                                                </motion.div>
+                                            )}
+
+                                            {/* STEP 3: Vehicle */}
+                                            {step === 3 && (
+                                                <motion.div initial={{opacity:0, x:20}} animate={{opacity:1, x:0}} className="space-y-5">
+                                                    <div className="space-y-1.5">
+                                                        <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-500 ml-1">Delivery Vehicle</label>
+                                                        <div className="grid grid-cols-3 gap-3">
+                                                            {['Bike', 'Cycle', 'Scooter'].map((v) => (
+                                                                <button
+                                                                    key={v}
+                                                                    type="button"
+                                                                    onClick={() => setFormData({ ...formData, vehicleType: v, vehicleNumber: v === 'Cycle' ? '' : formData.vehicleNumber })}
+                                                                    className={`py-3 rounded-xl border-2 font-semibold text-xs transition-all ${formData.vehicleType === v ? 'border-primary bg-primary/10 text-primary shadow-sm' : 'border-slate-100 bg-white/50 text-slate-500 hover:border-slate-200'}`}
+                                                                >
+                                                                    {v}
+                                                                </button>
+                                                            ))}
+                                                        </div>
                                                     </div>
-                                                    {errors.phone && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.phone}</p>}
-                                                </div>
-                                                <div className="space-y-1.5">
-                                                    <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-500 ml-1">Work City</label>
-                                                    <div className="relative group">
-                                                        <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-colors" size={18} />
-                                                        <input
-                                                            type="text"
-                                                            className={`w-full pl-12 pr-4 py-4 rounded-2xl bg-white/50 border-2 focus:outline-none transition-all font-bold text-sm shadow-sm ${errors.city ? 'border-red-500 focus:border-red-500' : 'border-slate-100 focus:border-primary focus:bg-white'}`}
-                                                            placeholder="City Name"
-                                                            value={formData.city}
-                                                            onChange={(e) => {
-                                                                setFormData({ ...formData, city: e.target.value });
-                                                                if (errors.city) setErrors({ ...errors, city: '' });
-                                                            }}
-                                                        />
-                                                    </div>
-                                                    {errors.city && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.city}</p>}
-                                                </div>
+                                                    {formData.vehicleType !== 'Cycle' && renderInput('vehicleNumber', 'Vehicle Reg. Number (RC)', Car, 'text', 'HR 26 AB 1234', true, false, 12, false, true)}
+                                                </motion.div>
+                                            )}
+
+                                            {/* STEP 4: KYC */}
+                                            {step === 4 && (
+                                                <motion.div initial={{opacity:0, x:20}} animate={{opacity:1, x:0}} className="space-y-5">
+                                                    {renderInput('aadharNumber', 'Aadhar Number (12 Digits)', FileText, 'text', 'xxxx xxxx xxxx', false, false, 12, true)}
+                                                    {renderInput('panNumber', 'PAN Number', CreditCard, 'text', 'ABCDE1234F', true, false, 10, false, true)}
+                                                </motion.div>
+                                            )}
+
+                                            {/* STEP 5: Bank */}
+                                            {step === 5 && (
+                                                <motion.div initial={{opacity:0, x:20}} animate={{opacity:1, x:0}} className="space-y-5">
+                                                    {renderInput('bankName', 'Bank Name', Building2, 'text', 'HDFC Bank')}
+                                                    {renderInput('accountNumber', 'Account Number', CreditCard, 'text', 'xxx xxxx xxxx', false, false, 18, true)}
+                                                    {renderInput('ifscCode', 'IFSC Code', FileText, 'text', 'HDFC0001234', true, false, 11, false, true)}
+                                                    {renderInput('accountHolderName', 'Account Holder Name', User, 'text', 'John Doe')}
+                                                </motion.div>
+                                            )}
+
+                                            {/* Form Buttons */}
+                                            <div className="flex gap-3 mt-4 pt-2 border-t border-slate-100">
+                                                {step > 1 && (
+                                                    <Button type="button" onClick={handlePrev} variant="secondary" className="px-5 py-4 rounded-2xl">
+                                                        <ArrowLeft size={18} />
+                                                    </Button>
+                                                )}
+                                                <Button
+                                                    variant="primary"
+                                                    type="submit"
+                                                    disabled={isLoading}
+                                                    className="w-full py-4 rounded-2xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-primary/30 flex items-center justify-center gap-2"
+                                                >
+                                                    {isLoading ? (
+                                                        <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                                                    ) : (
+                                                        <>
+                                                           {step === 1 && otpStep === 'IDLE' ? 'Get OTP' : step === 1 && otpStep === 'SENT' ? 'Verify OTP' : step === 5 ? 'Submit Profile' : 'Proceed'}
+                                                           {step !== 5 && <ArrowRight size={18} />}
+                                                        </>
+                                                    )}
+                                                </Button>
                                             </div>
-
-                                            <div className="grid md:grid-cols-2 gap-4">
-                                                <div className="space-y-1.5">
-                                                    <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-500 ml-1">Create Password</label>
-                                                    <div className="relative group">
-                                                        <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-colors" size={18} />
-                                                        <input
-                                                            type={showPassword ? "text" : "password"}
-                                                            className={`w-full pl-12 pr-10 py-4 rounded-2xl bg-white/50 border-2 focus:outline-none transition-all font-bold text-sm shadow-sm ${errors.password ? 'border-red-500 focus:border-red-500' : 'border-slate-100 focus:border-primary focus:bg-white'}`}
-                                                            placeholder="••••••••"
-                                                            value={formData.password}
-                                                            onChange={(e) => {
-                                                                setFormData({ ...formData, password: e.target.value });
-                                                                if (errors.password) setErrors({ ...errors, password: '' });
-                                                            }}
-                                                        />
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setShowPassword(!showPassword)}
-                                                            className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-primary transition-colors cursor-pointer p-1"
-                                                        >
-                                                            {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                                                        </button>
-                                                    </div>
-                                                    {errors.password && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.password}</p>}
-                                                </div>
-                                                <div className="space-y-1.5">
-                                                    <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-500 ml-1">Confirm Password</label>
-                                                    <div className="relative group">
-                                                        <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-colors" size={18} />
-                                                        <input
-                                                            type={showConfirmPassword ? "text" : "password"}
-                                                            className={`w-full pl-12 pr-10 py-4 rounded-2xl bg-white/50 border-2 focus:outline-none transition-all font-bold text-sm shadow-sm ${errors.confirmPassword ? 'border-red-500 focus:border-red-500' : 'border-slate-100 focus:border-primary focus:bg-white'}`}
-                                                            placeholder="••••••••"
-                                                            value={formData.confirmPassword}
-                                                            onChange={(e) => {
-                                                                setFormData({ ...formData, confirmPassword: e.target.value });
-                                                                if (errors.confirmPassword) setErrors({ ...errors, confirmPassword: '' });
-                                                            }}
-                                                        />
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                                                            className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-primary transition-colors cursor-pointer p-1"
-                                                        >
-                                                            {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                                                        </button>
-                                                    </div>
-                                                    {errors.confirmPassword && <p className="text-red-500 text-[10px] font-bold mt-1 ml-1">{errors.confirmPassword}</p>}
-                                                </div>
-                                            </div>
-
-                                            <div className="space-y-1.5">
-                                                <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-500 ml-1">Delivery Vehicle</label>
-                                                <div className="grid grid-cols-3 gap-3">
-                                                    {['Bike', 'Cycle', 'Scooter'].map((v) => (
-                                                        <button
-                                                            key={v}
-                                                            type="button"
-                                                            onClick={() => setFormData({ ...formData, vehicleType: v })}
-                                                            className={`py-3 rounded-xl border-2 font-semibold text-xs transition-all ${formData.vehicleType === v ? 'border-[#FF8A00] bg-[#FF8A00] text-white shadow-lg shadow-[#FF8A00]/25' : 'border-slate-100 bg-white/50 text-slate-500 hover:border-slate-200'}`}
-                                                        >
-                                                            {v}
-                                                        </button>
-                                                    ))}
-                                                </div>
-                                            </div>
-
-                                            <Button
-                                                variant="primary"
-                                                type="submit"
-                                                className="w-full py-5 rounded-2xl text-xs font-semibold uppercase tracking-widest shadow-xl shadow-primary/30 mt-4 group h-16"
-                                            >
-                                                <span className="flex items-center justify-center gap-2">
-                                                    Start Earning Now
-                                                    <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
-                                                </span>
-                                            </Button>
                                         </form>
                                     </>
                                 ) : (
@@ -357,19 +462,19 @@ const RiderRegistrationView = () => {
                                             We've received your application. Our team will contact you at <span className="text-dark decoration-primary underline decoration-2">{formData.phone}</span> shortly.
                                         </p>
                                         <Button
-                                            onClick={() => setIsSubmitted(false)}
-                                            variant="secondary"
+                                            onClick={() => navigate('/delivery')}
+                                            variant="primary"
                                             className="w-full py-4 text-[10px] font-semibold uppercase tracking-widest rounded-2xl"
                                         >
-                                            Apply with another profile
+                                            Go to Dashboard
                                         </Button>
                                     </motion.div>
                                 )}
                             </motion.div>
 
                             {/* Decorative Floating Elements */}
-                            <div className="absolute -top-6 -right-6 w-24 h-24 bg-yellow-400 rounded-full blur-[60px] opacity-30 animate-pulse" />
-                            <div className="absolute -bottom-6 -left-6 w-32 h-32 bg-primary rounded-full blur-[80px] opacity-20" />
+                            <div className="absolute -top-6 -right-6 w-24 h-24 bg-yellow-400 rounded-full blur-[60px] opacity-30 animate-pulse pointer-events-none" />
+                            <div className="absolute -bottom-6 -left-6 w-32 h-32 bg-primary rounded-full blur-[80px] opacity-20 pointer-events-none" />
                         </div>
                     </div>
                 </div>
@@ -425,9 +530,6 @@ const RiderRegistrationView = () => {
                                 </div>
                                 <h3 className="text-2xl font-semibold text-dark mb-4 tracking-tight">{benefit.title}</h3>
                                 <p className="text-slate-500 font-bold leading-relaxed">{benefit.description}</p>
-                                <div className="mt-8 flex items-center gap-2 text-primary font-semibold text-xs uppercase tracking-widest cursor-pointer hover:gap-3 transition-all">
-                                    Learn More <ChevronRight size={16} />
-                                </div>
                             </motion.div>
                         ))}
                     </div>
@@ -438,7 +540,6 @@ const RiderRegistrationView = () => {
             <section className="py-16 md:py-24">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6">
                     <div className="bg-[#03081F] rounded-[2.5rem] md:rounded-[4rem] p-8 md:p-20 relative overflow-hidden">
-                        {/* Abstract Background */}
                         <div className="absolute -top-24 -right-24 w-96 h-96 bg-primary/20 rounded-full blur-[100px]" />
                         <div className="absolute -bottom-24 -left-24 w-64 h-64 bg-primary/10 rounded-full blur-[80px]" />
 
@@ -473,46 +574,11 @@ const RiderRegistrationView = () => {
                                     </div>
                                     <h3 className="text-2xl md:text-3xl font-semibold text-white text-center uppercase mb-4 md:mb-6 tracking-tight">Full Protection</h3>
                                     <p className="text-white/80 text-center font-bold leading-relaxed mb-8 md:mb-10 text-sm md:text-base">
-                                        We prioritize your safety above all else. Every partner is fully insured from day one with our comprehensive accident coverage.
+                                        We prioritize your safety above all else. Every partner is fully insured from day one.
                                     </p>
-                                    <div className="grid grid-cols-2 gap-4">
-                                        <div className="bg-white/10 p-4 rounded-2xl text-center border border-white/5">
-                                            <div className="text-white font-semibold">24/7</div>
-                                            <div className="text-[10px] text-white/80 uppercase tracking-widest font-semibold">Medical Aid</div>
-                                        </div>
-                                        <div className="bg-white/10 p-4 rounded-2xl text-center border border-white/5">
-                                            <div className="text-white font-semibold">100%</div>
-                                            <div className="text-[10px] text-white/80 uppercase tracking-widest font-semibold">Free Gear</div>
-                                        </div>
-                                    </div>
                                 </motion.div>
                             </div>
                         </div>
-                    </div>
-                </div>
-            </section>
-
-            {/* Bottom CTA */}
-            <section className="py-24 text-center">
-                <div className="max-w-4xl mx-auto px-6">
-                    <h2 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-semibold text-dark uppercase tracking-tighter mb-8 md:mb-10 leading-[0.95] md:leading-[1]">
-                        DON'T JUST RIDE, <br />
-                        <span className="text-primary italic">DELIVER FUTURE</span>
-                    </h2>
-                    <div className="flex justify-center">
-                        <Button
-                            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                            variant="primary"
-                            className="px-12 py-6 rounded-3xl text-sm font-semibold uppercase tracking-widest shadow-2xl shadow-primary/30"
-                        >
-                            Apply for Delivery Partner
-                        </Button>
-                    </div>
-                    <div className="mt-12 flex flex-wrap justify-center gap-8 items-center opacity-40 grayscale opacity-50">
-                        <span className="text-2xl font-semibold italic">FASTWAY</span>
-                        <span className="text-2xl font-semibold italic">CITYMATE</span>
-                        <span className="text-2xl font-semibold italic">DELIVERPRO</span>
-                        <span className="text-2xl font-semibold italic">RIDERUN</span>
                     </div>
                 </div>
             </section>

@@ -28,7 +28,7 @@ router.get('/summary', authenticate, async (req: Request, res: Response, next: N
       _sum: { restaurantEarning: true },
     });
 
-    const pendingPayout = await prisma.payout.aggregate({
+    const pendingPayout = await prisma.restaurantPayout.aggregate({
       where: { restaurantId, status: PayoutStatus.PENDING },
       _sum: { amount: true },
     });
@@ -69,7 +69,7 @@ router.get('/payouts', authenticate, async (req: Request, res: Response, next: N
       throw new AppError('Authentication required', 401);
     }
 
-    const payouts = await prisma.payout.findMany({
+    const payouts = await prisma.restaurantPayout.findMany({
       where: { restaurantId },
       orderBy: { createdAt: 'desc' },
       take: 10,

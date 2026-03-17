@@ -7,18 +7,21 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// Restaurant Model
+// ============================================================
+// RESTAURANT MODEL
+// DB Table: restaurants
+// ============================================================
 model Restaurant {
   id              String            @id @default(uuid())
   email           String            @unique
   password        String
-  
+
   // Business Details
   businessName    String
   ownerName       String
   phone           String            @unique
   type            RestaurantType    @default(RESTAURANT)
-  
+
   // Address
   address         String            @db.Text
   city            String
@@ -26,32 +29,32 @@ model Restaurant {
   pincode         String
   latitude        Float?
   longitude       Float?
-  
+
   // Business Documents
   gstNumber       String?           @unique
   fssaiNumber     String?           @unique
-  panNumber       String?           @unique
-  
+  panNumber       String?
+
   // Bank Details
-  bankName        String?
-  accountNumber   String?
-  ifscCode        String?
+  bankName          String?
+  accountNumber     String?
+  ifscCode          String?
   accountHolderName String?
-  
+
   // Status & Verification
   status          RestaurantStatus  @default(PENDING)
   isEmailVerified Boolean           @default(false)
   isActive        Boolean           @default(true)
-  
+
   // Timestamps
   createdAt       DateTime          @default(now())
   updatedAt       DateTime          @updatedAt
-  
+
   // Relations
   menuItems       MenuItem[]
   orders          Order[]
-  payouts         Payout[]
-  
+  payouts         RestaurantPayout[]
+
   @@index([email])
   @@index([phone])
   @@index([status])
@@ -59,6 +62,10 @@ model Restaurant {
   @@map("restaurants")
 }
 
+// ============================================================
+// CATEGORY MODEL (Global - Shared across all restaurants)
+// DB Table: categories
+// ============================================================
 // Customer Model
 model Customer {
   id              String    @id @default(uuid())
@@ -84,53 +91,56 @@ model Category {
   image       String?
   sortOrder   Int        @default(0)
   isActive    Boolean    @default(true)
-  
+
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
-  
+
   // Relations
   menuItems   MenuItem[]
-  
+
   @@index([slug])
   @@index([isActive])
   @@map("categories")
 }
 
-// MenuItem Model
+// ============================================================
+// MENU ITEM MODEL
+// DB Table: menu_items
+// ============================================================
 model MenuItem {
-  id            String    @id @default(uuid())
-  
+  id           String     @id @default(uuid())
+
   // Restaurant Link
-  restaurantId  String
-  restaurant    Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
-  
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
   // Category Link
-  categoryId    String
-  category      Category  @relation(fields: [categoryId], references: [id])
-  
+  categoryId   String
+  category     Category   @relation(fields: [categoryId], references: [id])
+
   // Basic Info
-  name          String
-  description   String    @db.Text
-  image         String
-  price         Float
-  
+  name         String
+  description  String     @db.Text
+  image        String
+  price        Float
+
   // Flags
-  available     Boolean   @default(true)
-  veg           Boolean   @default(true)
-  popular       Boolean   @default(false)
-  isTiffin      Boolean   @default(false)
-  
+  available    Boolean    @default(true)
+  veg          Boolean    @default(true)
+  popular      Boolean    @default(false)
+  isTiffin     Boolean    @default(false)
+
   // Tiffin Specific
-  mealType      MealType?
-  planType      PlanType?
-  
+  mealType     MealType?
+  planType     PlanType?
+
   // Timestamps
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
   // Relations
   customizations MenuCustomization[]
-  
+
   @@index([restaurantId])
   @@index([categoryId])
   @@index([available])
@@ -138,129 +148,278 @@ model MenuItem {
   @@map("menu_items")
 }
 
-// Menu Customizations
+// ============================================================
+// MENU CUSTOMIZATION MODEL
+// DB Table: menu_customizations
+// ============================================================
 model MenuCustomization {
-  id          String    @id @default(uuid())
-  
-  menuItemId  String
-  menuItem    MenuItem  @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
-  
-  name        String
-  price       Float
-  
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-  
+  id         String   @id @default(uuid())
+
+  menuItemId String
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+
+  name       String
+  price      Float
+
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
   @@index([menuItemId])
   @@map("menu_customizations")
 }
 
-// Order Model
-model Order {
-  id                String        @id @default(uuid())
-  orderNumber       String        @unique
-  
-  // Restaurant Link
-  restaurantId      String
-  restaurant        Restaurant    @relation(fields: [restaurantId], references: [id])
-  
-  // Customer Info
-  customerName      String
-  customerPhone     String
-  deliveryAddress   String        @db.Text
-  
-  // Order Details
-  subtotal          Float
-  deliveryCharge    Float         @default(0)
-  tax               Float         @default(0)
-  discount          Float         @default(0)
-  totalAmount       Float
-  
-  // Restaurant Earnings (after platform commission)
-  restaurantEarning Float         @default(0)
-  platformCommission Float        @default(0)
-  commissionRate    Float         @default(15)
-  
-  // Payment
-  paymentMethod     PaymentMethod
-  paymentStatus     PaymentStatus @default(PENDING)
-  
-  // Status
-  status            OrderStatus   @default(PENDING)
-  
+// ============================================================
+// DELIVERY PARTNER MODEL
+// DB Table: delivery_partners
+// ============================================================
+model DeliveryPartner {
+  id       String @id @default(uuid())
+  email    String @unique
+  password String
+
+  // Personal Details
+  fullName String
+  phone    String @unique
+  avatar   String?
+
+  // Identity & Vehicle Documents
+  aadharNumber  String?  @unique
+  panNumber     String?
+  vehicleType   VehicleType @default(BIKE)
+  vehicleNumber String?
+
+  // Current Live Location (updated by app in real-time)
+  currentLatitude   Float?
+  currentLongitude  Float?
+  lastLocationAt    DateTime? // when location was last updated
+
+  // Availability & Status
+  isAvailable Boolean               @default(false) // online/offline toggle
+  isVerified  Boolean               @default(false) // admin verified
+  isActive    Boolean               @default(true)
+  status      DeliveryPartnerStatus @default(PENDING)
+
+  // Stats (aggregate - updated after each delivery)
+  totalDeliveries Int   @default(0)
+  totalEarnings   Float @default(0)
+  rating          Float @default(0)
+  totalRatings    Int   @default(0)
+
+  // Bank Details (for payouts)
+  bankName          String?
+  accountNumber     String?
+  ifscCode          String?
+  accountHolderName String?
+
   // Timestamps
-  createdAt         DateTime      @default(now())
-  updatedAt         DateTime      @updatedAt
-  deliveredAt       DateTime?
-  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
   // Relations
-  items             OrderItem[]
-  payout            Payout?
-  
+  orders            Order[]
+  deliveryEarnings  DeliveryEarning[]
+  locationLogs      DeliveryLocationLog[]
+
+  @@index([email])
+  @@index([phone])
+  @@index([isAvailable])
+  @@index([status])
+  @@map("delivery_partners")
+}
+
+// ============================================================
+// DELIVERY LOCATION LOG MODEL (Real-time location history)
+// DB Table: delivery_location_logs
+// ============================================================
+model DeliveryLocationLog {
+  id                String          @id @default(uuid())
+
+  deliveryPartnerId String
+  deliveryPartner   DeliveryPartner @relation(fields: [deliveryPartnerId], references: [id], onDelete: Cascade)
+
+  // Optional: link to active order at that time
+  orderId           String?
+
+  latitude          Float
+  longitude         Float
+  recordedAt        DateTime        @default(now())
+
+  @@index([deliveryPartnerId])
+  @@index([orderId])
+  @@index([recordedAt])
+  @@map("delivery_location_logs")
+}
+
+// ============================================================
+// ORDER MODEL
+// DB Table: orders
+// ============================================================
+model Order {
+  id          String @id @default(uuid())
+  orderNumber String @unique
+
+  // Restaurant Link
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id])
+
+  // Delivery Partner Link (null until assigned)
+  deliveryPartnerId String?
+  deliveryPartner   DeliveryPartner? @relation(fields: [deliveryPartnerId], references: [id])
+
+  // Customer Info (stored as plain text since no Customer model yet)
+  customerName    String
+  customerPhone   String
+  deliveryAddress String  @db.Text
+  deliveryLat     Float?  // customer delivery location lat
+  deliveryLng     Float?  // customer delivery location lng
+
+  // Order Amounts
+  subtotal          Float
+  deliveryCharge    Float @default(0)
+  tax               Float @default(0)
+  discount          Float @default(0)
+  totalAmount       Float
+
+  // Restaurant Earnings (after platform commission)
+  restaurantEarning  Float @default(0)
+  platformCommission Float @default(0)
+  commissionRate     Float @default(15)
+
+  // Delivery Earning (what delivery partner gets)
+  deliveryEarningAmount Float @default(0)
+
+  // Payment
+  paymentMethod PaymentMethod
+  paymentStatus PaymentStatus @default(PENDING)
+
+  // Order Lifecycle Status
+  status         OrderStatus         @default(PENDING)
+  deliveryStatus DeliveryOrderStatus @default(UNASSIGNED)
+
+  // Timestamps
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  acceptedAt  DateTime? // when delivery partner accepted
+  pickedUpAt  DateTime? // when delivery partner picked up from restaurant
+  deliveredAt DateTime? // when delivered to customer
+
+  // Relations
+  items            OrderItem[]
+  restaurantPayout RestaurantPayout?
+  deliveryEarning  DeliveryEarning?
+
   @@index([restaurantId])
+  @@index([deliveryPartnerId])
   @@index([orderNumber])
   @@index([status])
+  @@index([deliveryStatus])
   @@index([createdAt])
   @@map("orders")
 }
 
-// Order Items
+// ============================================================
+// ORDER ITEMS MODEL
+// DB Table: order_items
+// ============================================================
 model OrderItem {
-  id          String    @id @default(uuid())
-  
-  orderId     String
-  order       Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  
-  menuItemId  String
-  name        String
-  price       Float
-  quantity    Int       @default(1)
-  subtotal    Float     @default(0)
-  
-  createdAt   DateTime  @default(now())
-  
+  id String @id @default(uuid())
+
+  orderId String
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  menuItemId String
+  name       String
+  price      Float
+  quantity   Int    @default(1)
+  subtotal   Float  @default(0)
+
+  createdAt DateTime @default(now())
+
   @@index([orderId])
   @@map("order_items")
 }
 
-// Payout Model
-model Payout {
-  id              String        @id @default(uuid())
-  payoutId        String        @unique
-  
+// ============================================================
+// RESTAURANT PAYOUT MODEL (Restaurant ke earnings ka settlement)
+// DB Table: restaurant_payouts
+// ============================================================
+model RestaurantPayout {
+  id       String @id @default(uuid())
+  payoutId String @unique
+
   // Restaurant Link
-  restaurantId    String
-  restaurant      Restaurant    @relation(fields: [restaurantId], references: [id])
-  
-  // Order Link (optional)
-  orderId         String?       @unique
-  order           Order?        @relation(fields: [orderId], references: [id])
-  
-  // Amount Details
-  amount          Float
-  
-  // Bank Details
-  bankAccount     String
-  ifscCode        String?
-  
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id])
+
+  // Order Link (optional - can be per-order or bulk)
+  orderId String? @unique
+  order   Order?  @relation(fields: [orderId], references: [id])
+
+  // Amount
+  amount Float
+
+  // Bank Details (snapshot at time of payout)
+  bankAccount String
+  ifscCode    String?
+
   // Status
-  status          PayoutStatus  @default(PENDING)
-  
-  // Settlement Date
-  settlementDate  DateTime?
-  
+  status         PayoutStatus @default(PENDING)
+  settlementDate DateTime?
+
   // Timestamps
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
-  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
   @@index([restaurantId])
   @@index([payoutId])
   @@index([status])
   @@index([createdAt])
-  @@map("payouts")
+  @@map("restaurant_payouts")
 }
 
-// Enums
+// ============================================================
+// DELIVERY EARNING MODEL (Delivery partner ke earnings)
+// DB Table: delivery_earnings
+// ============================================================
+model DeliveryEarning {
+  id String @id @default(uuid())
+
+  // Delivery Partner Link
+  deliveryPartnerId String
+  deliveryPartner   DeliveryPartner @relation(fields: [deliveryPartnerId], references: [id])
+
+  // Order Link
+  orderId String @unique
+  order   Order  @relation(fields: [orderId], references: [id])
+
+  // Amount
+  baseAmount    Float           // base delivery fee
+  bonusAmount   Float @default(0) // surge/bonus if any
+  totalAmount   Float           // base + bonus
+
+  // Type
+  earningType EarningType @default(DELIVERY)
+
+  // Status
+  status          DeliveryEarningStatus @default(PENDING)
+  settlementDate  DateTime?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([deliveryPartnerId])
+  @@index([orderId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("delivery_earnings")
+}
+
+// ============================================================
+// ENUMS
+// ============================================================
+
+// --- Restaurant Enums ---
 enum RestaurantType {
   RESTAURANT
   TIFFIN
@@ -273,6 +432,7 @@ enum RestaurantStatus {
   SUSPENDED
 }
 
+// --- Menu Enums ---
 enum MealType {
   LUNCH
   DINNER
@@ -285,17 +445,27 @@ enum PlanType {
   MONTHLY
 }
 
+// --- Order Enums ---
 enum OrderStatus {
-  PENDING
-  CONFIRMED
-  PREPARING
-  READY
-  OUT_FOR_DELIVERY
-  DELIVERED
-  CANCELLED
-  REFUNDED
+  PENDING          // customer ne place kiya, restaurant ne confirm nahi kiya
+  CONFIRMED        // restaurant ne accept kiya
+  PREPARING        // khana ban raha hai
+  READY            // khana ready, delivery partner ka wait
+  OUT_FOR_DELIVERY // delivery partner ne pick up kar liya
+  DELIVERED        // customer tak pahuncha
+  CANCELLED        // cancel ho gaya
+  REFUNDED         // refund process hua
 }
 
+enum DeliveryOrderStatus {
+  UNASSIGNED // koi delivery partner assign nahi hua
+  ASSIGNED   // delivery partner ne accept kiya
+  PICKED_UP  // restaurant se pick up ho gaya
+  DELIVERED  // customer tak pahuncha
+  FAILED     // delivery fail ho gayi
+}
+
+// --- Payment Enums ---
 enum PaymentStatus {
   PENDING
   COMPLETED
@@ -310,9 +480,40 @@ enum PaymentMethod {
   WALLET
 }
 
+// --- Payout Enums ---
 enum PayoutStatus {
   PENDING
   PROCESSING
   SETTLED
   FAILED
+}
+
+// --- Delivery Partner Enums ---
+enum DeliveryPartnerStatus {
+  PENDING    // registered, admin verification baki
+  APPROVED   // verified and active
+  REJECTED   // admin ne reject kiya
+  SUSPENDED  // temporarily blocked
+}
+
+enum VehicleType {
+  BIKE
+  SCOOTER
+  CYCLE
+  CAR
+}
+
+// --- Delivery Earning Enums ---
+enum EarningType {
+  DELIVERY  // normal delivery earning
+  BONUS     // surge/incentive bonus
+  INCENTIVE // daily/weekly incentive
+  PENALTY   // deduction (rare)
+}
+
+enum DeliveryEarningStatus {
+  PENDING    // abhi settle nahi hua
+  PROCESSING // settlement in progress
+  SETTLED    // paid to delivery partner
+  FAILED     // settlement fail hua
 }
