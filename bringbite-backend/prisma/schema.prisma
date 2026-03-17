@@ -66,6 +66,23 @@ model Restaurant {
 // CATEGORY MODEL (Global - Shared across all restaurants)
 // DB Table: categories
 // ============================================================
+// Customer Model
+model Customer {
+  id              String    @id @default(uuid())
+  name            String
+  email           String    @unique
+  password        String
+  phone           String?   @unique
+  isEmailVerified Boolean   @default(false)
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([email])
+  @@map("customers")
+}
+
+// Category Model (Global - Shared across all restaurants)
 model Category {
   id          String     @id @default(uuid())
   name        String

@@ -7,6 +7,7 @@ import Button from "../../components/ui/component/Button";
 import { useCart } from "../../hooks/useCart";
 import { useUser } from "../../hooks/useUser";
 import { useLocationStore } from "../../hooks/useLocationStore";
+import api from "../../services/api";
 
 const CheckoutView = () => {
     const navigate = useNavigate();
@@ -29,6 +30,8 @@ const CheckoutView = () => {
     const [discount, setDiscount] = useState(0);
     const [isPlaced, setIsPlaced] = useState(false);
     const [newOrderId, setNewOrderId] = useState<string | number | null>(null);
+    const [isPlacing, setIsPlacing] = useState(false);
+    const [orderError, setOrderError] = useState<string | null>(null);
 
     // Some simple bill math. Tax is hardcoded at 5% for now.
     const deliveryFee = (cart.length === 0 || amountToFreeDelivery === 0) ? 0 : 35;
@@ -55,35 +58,41 @@ const CheckoutView = () => {
         }, 800);
     };
 
-    const handlePlaceOrder = () => {
+    const handlePlaceOrder = async () => {
         if (cart.length === 0) return;
 
-        // Ensure location is set before placing order
         if (!address) {
             openLocationModal();
             return;
         }
 
-        // Convert cart items to OrderItem format
-        const orderItems = cart.map((item: any) => ({
-            id: typeof item.id === 'string' ? parseInt(item.id) || Date.now() : item.id,
-            name: item.name,
-            qty: item.qty,
-            price: item.price
-        }));
+        setIsPlacing(true);
+        setOrderError(null);
 
-        // In a real app, this would be an async API call
-        const orderId = placeOrder({
-            restaurant: 'Burger King', // TODO: Grab actual restaurant name from context
-            items: orderItems,
-            total: Number(total.toFixed(0)),
-            paymentMethod: selectedPayment,
-            address: user?.addresses?.find(a => a.id === selectedAddress)?.address || 'No address selected'
-        } as any);
+        try {
+            const restaurantId = String(cart[0]?.restaurantId || '');
 
-        setNewOrderId(orderId);
-        setIsPlaced(true);
-        clearCart();
+            const response = await api.post('/customer/orders', {
+                restaurantId,
+                customerName: user?.name || 'Guest',
+                customerPhone: user?.phone || '9999999999',
+                customerAddress: address,
+                items: cart.map((item: any) => ({
+                    menuItemId: String(item.id),
+                    qty: item.qty
+                })),
+                paymentMethod: selectedPayment
+            });
+
+            const orderId = response.data.data.orderNumber;
+            setNewOrderId(orderId);
+            setIsPlaced(true);
+            clearCart();
+        } catch (err: any) {
+            setOrderError(err?.response?.data?.message || 'Failed to place order. Please try again.');
+        } finally {
+            setIsPlacing(false);
+        }
     };
 
     // Success screen - keeping it separate from the main form logic
@@ -325,12 +334,15 @@ const CheckoutView = () => {
 
                             <button
                                 onClick={handlePlaceOrder}
-                                disabled={cart.length === 0}
+                                disabled={cart.length === 0 || isPlacing}
                                 className="hidden md:flex w-full bg-primary hover:bg-white text-[#03081F] py-4 rounded-2xl items-center justify-center gap-3 font-black text-xs uppercase tracking-widest transition-all shadow-2xl shadow-primary/20 group disabled:opacity-50"
                             >
-                                <span>Place Order</span>
+                                <span>{isPlacing ? 'Placing Order...' : 'Place Order'}</span>
                                 <ChevronRight size={18} className="group-hover:translate-x-1 transition-transform" />
                             </button>
+                            {orderError && (
+                                <p className="text-red-400 text-xs font-bold text-center mt-2">{orderError}</p>
+                            )}
                         </div>
                     </aside>
                 </div>
@@ -340,7 +352,7 @@ const CheckoutView = () => {
             <div className="md:hidden fixed bottom-0 left-0 right-0 p-4 bg-white/80 backdrop-blur-xl border-t border-gray-100 z-50">
                 <button
                     onClick={handlePlaceOrder}
-                    disabled={cart.length === 0}
+                    disabled={cart.length === 0 || isPlacing}
                     className="w-full bg-primary text-[#03081F] py-4 rounded-2xl flex items-center justify-between px-6 font-black text-sm uppercase tracking-widest shadow-xl shadow-primary/20 active:scale-[0.98] transition-all"
                 >
                     <div className="flex flex-col items-start gap-0.5">
@@ -348,7 +360,7 @@ const CheckoutView = () => {
                         <span className="text-lg leading-none">₹{total.toFixed(0)}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                        <span>Place Order</span>
+                        <span>{isPlacing ? 'Placing...' : 'Place Order'}</span>
                         <ChevronRight size={18} />
                     </div>
                 </button>

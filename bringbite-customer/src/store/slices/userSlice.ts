@@ -68,15 +68,19 @@ const userSlice = createSlice({
             state.user = action.payload;
             localStorage.setItem('bringbite_user', JSON.stringify(state.user));
         },
-        login: (state, action: PayloadAction<Partial<User>>) => {
+        login: (state, action: PayloadAction<Partial<User> & { token?: string }>) => {
+            const { token, ...userData } = action.payload;
             state.user = {
                 ...defaultUser,
-                name: action.payload.name || '',
-                email: action.payload.email || '',
-                phone: action.payload.phone || '',
-                ...action.payload
+                name: userData.name || '',
+                email: userData.email || '',
+                phone: userData.phone || '',
+                ...userData
             };
             localStorage.setItem('bringbite_user', JSON.stringify(state.user));
+            if (token) {
+                localStorage.setItem('token', token);
+            }
         },
         addAddress: (state, action: PayloadAction<Omit<Address, 'id'>>) => {
             if (state.user) {
@@ -107,6 +111,7 @@ const userSlice = createSlice({
             state.orders = [];
             localStorage.removeItem('bringbite_user');
             localStorage.removeItem('bringbite_orders');
+            localStorage.removeItem('token');
         },
         openAuthModal: (state) => {
             state.showAuthModal = true;
