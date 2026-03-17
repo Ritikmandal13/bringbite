@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import Navbar from "../../components/layout/component/Navbar";
 import RestaurantHeader from "../../pages/restaurant/component/RestaurantHeader";
@@ -24,6 +24,7 @@ import { MenuItem } from "../../types";
 const MenuView = () => {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
+    const location = useLocation();
     const { addToCart, cart, updateQty } = useCart();
     const [searchQuery, setSearchQuery] = useState("");
     const [isSearchFocused, setIsSearchFocused] = useState(false);
@@ -36,6 +37,9 @@ const MenuView = () => {
     const [loading, setLoading] = useState(true);
     const [menuData, setMenuData] = useState<Record<string, MenuItem[]>>({});
     const [activeCategory, setActiveCategory] = useState("Offers");
+
+    // Read category from URL query param
+    const urlCategory = new URLSearchParams(location.search).get('category');
 
     // Fetch restaurant and menu data
     useEffect(() => {
@@ -58,7 +62,7 @@ const MenuView = () => {
                     }
                     
                     transformedMenu[categoryName].push({
-                        id: parseInt(item.id) || Math.random(), // Convert UUID to number for cart compatibility
+                        id: item.id, // Keep UUID string as-is
                         name: item.name,
                         description: item.description,
                         price: item.price,
@@ -73,8 +77,25 @@ const MenuView = () => {
                 });
                 
                 setMenuData(transformedMenu);
-                if (Object.keys(transformedMenu).length > 0) {
-                    setActiveCategory(Object.keys(transformedMenu)[0]);
+
+                // Auto-select category from URL slug
+                if (urlCategory && urlCategory !== 'all') {
+                    const matchedCategory = Object.keys(transformedMenu).find(
+                        catName => catName.toLowerCase().replace(/[^a-z0-9]+/g, '-') === urlCategory
+                    );
+                    const targetCategory = matchedCategory || Object.keys(transformedMenu)[0] || "Offers";
+                    setActiveCategory(targetCategory);
+                    if (matchedCategory) {
+                        setTimeout(() => {
+                            const element = categoryRefs.current[matchedCategory];
+                            if (element) {
+                                const elementPosition = element.getBoundingClientRect().top + window.pageYOffset;
+                                window.scrollTo({ top: elementPosition - 150, behavior: 'smooth' });
+                            }
+                        }, 500);
+                    }
+                } else {
+                    setActiveCategory(Object.keys(transformedMenu)[0] || "Offers");
                 }
             } catch (error) {
                 console.error('Error fetching restaurant data:', error);
@@ -165,7 +186,7 @@ const MenuView = () => {
 
     // Create mock restaurant object for components that expect old format
     const mockRestaurant = {
-        id: parseInt(restaurant.id) || 1,
+        id: restaurant.id, // Keep UUID string
         name: restaurant.businessName,
         logo: '/logo.svg',
         bannerImage: '/images/thali.png',

@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, Mail, Lock, User, Eye, EyeOff, Sparkles } from 'lucide-react';
 import { useAppDispatch } from '../../store/hooks';
 import { login } from '../../store/slices/userSlice';
+import api from '../../services/api';
 
 const AuthView = () => {
     const navigate = useNavigate();
@@ -18,6 +19,7 @@ const AuthView = () => {
 
     const [formData, setFormData] = useState({ name: '', email: '', password: '' });
     const [errors, setErrors] = useState({ name: '', email: '', password: '' });
+    const [apiError, setApiError] = useState('');
 
     const validateForm = () => {
         let isValid = true;
@@ -62,21 +64,35 @@ const AuthView = () => {
         }
     };
 
-    const handleSubmit = (e: FormEvent) => {
+    const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();
 
         if (!validateForm()) return;
 
         setIsLoading(true);
-        // Simulate auth
-        setTimeout(() => {
+        setApiError('');
+
+        try {
+            const endpoint = mode === 'signup' ? '/customer/auth/register' : '/customer/auth/login';
+            const payload = mode === 'signup'
+                ? { name: formData.name, email: formData.email, password: formData.password }
+                : { email: formData.email, password: formData.password };
+
+            const res = await api.post(endpoint, payload);
+            const { token, customer } = res.data.data;
+
             dispatch(login({
-                name: mode === 'signup' ? formData.name : 'Ritik',
-                email: formData.email
+                name: customer.name,
+                email: customer.email,
+                phone: customer.phone || '',
+                token
             }));
-            setIsLoading(false);
             navigate('/');
-        }, 1500);
+        } catch (err: any) {
+            setApiError(err?.response?.data?.message || 'Something went wrong. Please try again.');
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     return (
@@ -376,6 +392,9 @@ const AuthView = () => {
                                 </>
                             )}
                         </button>
+                        {apiError && (
+                            <p className="text-red-500 text-[11px] font-bold text-center mt-2">{apiError}</p>
+                        )}
                     </form>
 
                     <div className="mt-6">
@@ -412,6 +431,7 @@ const AuthView = () => {
                                     setMode(mode === 'login' ? 'signup' : 'login');
                                     setErrors({ name: '', email: '', password: '' });
                                     setFormData({ name: '', email: '', password: '' });
+                                    setApiError('');
                                 }}
                                 className="text-[#FF8A00] font-bold hover:underline ml-1"
                             >
