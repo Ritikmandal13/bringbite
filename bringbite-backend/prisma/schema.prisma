@@ -211,6 +211,10 @@ model DeliveryPartner {
   ifscCode          String?
   accountHolderName String?
 
+  // COD & Settlement
+  floatingCash      Float @default(0) // Cash collected from COD orders
+  cashLimit         Float @default(2000) // Max cash allowed before suspension
+
   // Timestamps
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -219,6 +223,7 @@ model DeliveryPartner {
   orders            Order[]
   deliveryEarnings  DeliveryEarning[]
   locationLogs      DeliveryLocationLog[]
+  payoutRequests    PayoutRequest[]
 
   @@index([email])
   @@index([phone])
@@ -416,6 +421,28 @@ model DeliveryEarning {
 }
 
 // ============================================================
+// PAYOUT REQUEST MODEL (Rider manually requesting earnings)
+// DB Table: payout_requests
+// ============================================================
+model PayoutRequest {
+  id                String   @id @default(uuid())
+  deliveryPartnerId String
+  deliveryPartner   DeliveryPartner @relation(fields: [deliveryPartnerId], references: [id])
+  
+  amount            Float
+  status            PayoutRequestStatus @default(PENDING)
+  adminNote         String?
+  settlementDate    DateTime?
+
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([deliveryPartnerId])
+  @@index([status])
+  @@map("payout_requests")
+}
+
+// ============================================================
 // ENUMS
 // ============================================================
 
@@ -516,4 +543,12 @@ enum DeliveryEarningStatus {
   PROCESSING // settlement in progress
   SETTLED    // paid to delivery partner
   FAILED     // settlement fail hua
+}
+
+enum PayoutRequestStatus {
+  PENDING
+  PROCESSING
+  APPROVED
+  REJECTED
+  COMPLETED
 }

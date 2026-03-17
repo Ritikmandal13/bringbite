@@ -9,6 +9,9 @@ import {
 
 const router = Router();
 
+// GET /api/delivery/auth/check-existence
+router.get('/check-existence', deliveryAuthController.checkExistence);
+
 // POST /api/delivery/auth/register
 router.post('/register', registerValidation, deliveryAuthController.register);
 

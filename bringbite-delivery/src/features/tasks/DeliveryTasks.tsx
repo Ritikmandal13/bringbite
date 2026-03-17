@@ -52,6 +52,14 @@ const DeliveryTasks = () => {
         }
     };
 
+    const handleNavigation = (lat: number | null, lng: number | null) => {
+        if (!lat || !lng) {
+            alert('Location coordinates not available for this task');
+            return;
+        }
+        window.open(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`, '_blank');
+    };
+
     return (
         <div className="space-y-6">
             {/* Header */}
@@ -224,7 +232,17 @@ const DeliveryTasks = () => {
                                     <Phone size={18} />
                                     <span className="text-xs font-black uppercase">Call</span>
                                 </Button>
-                                <Button variant="secondary" className="py-4 rounded-2xl bg-white border-slate-100 shadow-sm flex items-center justify-center gap-2">
+                                <Button 
+                                    variant="secondary" 
+                                    className="py-4 rounded-2xl bg-white border-slate-100 shadow-sm flex items-center justify-center gap-2"
+                                    onClick={() => {
+                                        if (currentTask.deliveryStatus === 'ASSIGNED') {
+                                            handleNavigation(currentTask.restaurant.latitude, currentTask.restaurant.longitude);
+                                        } else {
+                                            handleNavigation(currentTask.deliveryLat, currentTask.deliveryLng);
+                                        }
+                                    }}
+                                >
                                     <Navigation size={18} />
                                     <span className="text-xs font-black uppercase">Guide</span>
                                 </Button>

@@ -91,6 +91,13 @@ const RiderRegistrationView = () => {
             if (!formData.accountHolderName.trim()) errors.accountHolderName = '* Required';
         }
 
+        // Preserve "Already registered" errors from API checks
+        Object.keys(localErrors).forEach(key => {
+            if (localErrors[key].includes('registered') && !errors[key]) {
+                errors[key] = localErrors[key];
+            }
+        });
+
         setLocalErrors(errors);
         return Object.keys(errors).length === 0;
     };
@@ -198,6 +205,18 @@ const RiderRegistrationView = () => {
         { title: "Age Limit", desc: "Drivers must be 18 years or older to apply.", icon: User }
     ];
 
+    const checkFieldExistence = async (name: string, value: string) => {
+        if (!value) return;
+        try {
+            const res = await api.get(`/delivery/auth/check-existence?${name}=${value}`);
+            if (res.data.exists) {
+                setLocalErrors(prev => ({ ...prev, [name]: `* ${res.data.message}` }));
+            }
+        } catch (err) {
+            console.error('Existence check failed:', err);
+        }
+    };
+
     const renderInput = (
         name: keyof typeof formData, 
         label: string, 
@@ -224,6 +243,11 @@ const RiderRegistrationView = () => {
                         maxLength={maxLength}
                         className={`w-full pl-12 pr-4 py-4 rounded-2xl bg-white/50 border-2 focus:outline-none transition-all font-bold text-sm shadow-sm ${localErrors[name] ? 'border-red-500 focus:border-red-500 bg-red-50/50' : 'border-slate-100 focus:border-primary focus:bg-white'} ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
                         placeholder={placeholder}
+                        onBlur={() => {
+                            if (name === 'email' || name === 'phone' || name === 'aadharNumber' || name === 'panNumber') {
+                                checkFieldExistence(name, formData[name]);
+                            }
+                        }}
                         value={formData[name]}
                         onChange={(e) => {
                             let val = e.target.value;

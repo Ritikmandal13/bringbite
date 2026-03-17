@@ -33,6 +33,8 @@ export class DeliveryProfileController {
           lastLocationAt: true,
           totalDeliveries: true,
           totalEarnings: true,
+          floatingCash: true,
+          cashLimit: true,
           rating: true,
           totalRatings: true,
           bankName: true,
