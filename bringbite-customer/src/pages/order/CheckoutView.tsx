@@ -23,7 +23,6 @@ const CheckoutView = () => {
     const { address, openLocationModal } = useLocationStore();
 
     // Defaulting to the first address if they have one saved
-    const [selectedAddress, setSelectedAddress] = useState(user?.addresses[0]?.id);
     const [selectedPayment, setSelectedPayment] = useState('UPI'); // Digital-first approach
     const [couponCode, setCouponCode] = useState('');
     const [isApplying, setIsApplying] = useState(false);
@@ -125,6 +124,8 @@ const CheckoutView = () => {
             <div className="hidden md:block">
                 <Navbar />
             </div>
+            {/* Spacer to push content below fixed navbar on desktop */}
+            <div className="hidden md:block h-[100px] shrink-0" />
 
             {/* Mobile Header - keeping this clean and focused */}
             <header className="md:hidden bg-white border-b border-gray-100 px-4 py-3 flex items-center gap-4 sticky top-0 z-50 shrink-0">
@@ -206,24 +207,30 @@ const CheckoutView = () => {
                                 <div className="flex items-center justify-between px-6 py-4 bg-slate-50/50 border-b border-slate-100">
                                     <div className="flex items-center gap-2">
                                         <MapPin className="text-blue-500" size={16} />
-                                        <h3 className="text-[11px] font-bold uppercase tracking-widest text-slate-900">Address</h3>
+                                        <h3 className="text-[11px] font-bold uppercase tracking-widest text-slate-900">Delivery Address</h3>
                                     </div>
-                                    <button className="text-[10px] font-black text-primary hover:underline">+ ADD NEW</button>
+                                    <button onClick={openLocationModal} className="text-[10px] font-black text-primary hover:underline">CHANGE</button>
                                 </div>
-                                <div className="p-5 space-y-4">
-                                    {(user?.addresses || []).map((addr: any) => (
-                                        <div
-                                            key={addr.id}
-                                            onClick={() => setSelectedAddress(addr.id)}
-                                            className={`p-4 rounded-2xl border-2 transition-all cursor-pointer relative ${selectedAddress === addr.id ? 'border-primary bg-primary/[0.02]' : 'border-slate-100 bg-white hover:border-slate-200'}`}
-                                        >
+                                <div className="p-5">
+                                    {address ? (
+                                        <div className="p-4 rounded-2xl border-2 border-primary bg-primary/[0.02]">
                                             <div className="flex justify-between items-center mb-1.5">
-                                                <span className={`text-[10px] font-black uppercase tracking-widest ${selectedAddress === addr.id ? 'text-primary' : 'text-slate-400'}`}>{addr.type}</span>
-                                                {selectedAddress === addr.id && <div className="w-5 h-5 rounded-full bg-primary flex items-center justify-center shadow-md"><div className="w-2 h-2 rounded-full bg-white"></div></div>}
+                                                <span className="text-[10px] font-black uppercase tracking-widest text-primary">Delivery Location</span>
+                                                <div className="w-5 h-5 rounded-full bg-primary flex items-center justify-center shadow-md">
+                                                    <div className="w-2 h-2 rounded-full bg-white"></div>
+                                                </div>
                                             </div>
-                                            <p className="text-xs font-bold text-slate-700 leading-relaxed">{addr.address}</p>
+                                            <p className="text-xs font-bold text-slate-700 leading-relaxed">{address}</p>
                                         </div>
-                                    ))}
+                                    ) : (
+                                        <button
+                                            onClick={openLocationModal}
+                                            className="w-full p-4 rounded-2xl border-2 border-dashed border-slate-200 text-slate-400 text-xs font-bold flex items-center justify-center gap-2 hover:border-primary hover:text-primary transition-all"
+                                        >
+                                            <MapPin size={16} />
+                                            Set Delivery Address
+                                        </button>
+                                    )}
                                 </div>
                             </section>
 
@@ -258,7 +265,7 @@ const CheckoutView = () => {
 
                     {/* Right Sticky Summary - Visible on Desktop, Part of Scroll on Mobile */}
                     {/* Note: Compacted this card significantly to fit on laptop screens without scrolling */}
-                    <aside className="w-full lg:w-[360px] shrink-0 lg:sticky lg:top-4 h-fit">
+                    <aside className="w-full lg:w-[360px] shrink-0 lg:sticky lg:top-[100px] h-fit">
                         <div className="bg-[#03081F] rounded-[2rem] p-6 text-white shadow-2xl flex flex-col border border-white/5">
                             <header className="flex items-center justify-between mb-5 pb-4 border-b border-white/10">
                                 <div className="space-y-1">
