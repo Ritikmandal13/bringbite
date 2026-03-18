@@ -1,4 +1,5 @@
 {
+  "$schema": "https://json.schemastore.org/package",
   "dependencies": {
     "@prisma/client": "^5.22.0",
     "@types/multer": "^2.0.0",

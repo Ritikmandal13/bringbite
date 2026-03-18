@@ -1,0 +1,51 @@
+import { useEffect, useState } from "react";
+import { View, Text, AppState, Linking } from "react-native";
+import { useRouter, useSegments } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useDispatch, useSelector } from "react-redux";
+import { setLocation, loadSavedAddresses } from "../src/store/slices/locationSlice";
+
+SplashScreen.preventAutoHideAsync();
+
+export default function InitWrapper({ children }) {
+  const router = useRouter();
+  const segments = useSegments();
+  const dispatch = useDispatch();
+  const [isReady, setIsReady] = useState(false);
+  const locationState = useSelector((state) => state.location);
+
+  useEffect(() => {
+    async function loadAppConfig() {
+      try {
+        const savedLocationStr = await AsyncStorage.getItem("bringbite_location");
+        if (savedLocationStr) {
+          const parsedLoc = JSON.parse(savedLocationStr);
+          dispatch(setLocation(parsedLoc));
+        }
+        
+        // Load all saved addresses
+        const savedAddressesStr = await AsyncStorage.getItem("bringbite_saved_addresses");
+        if (savedAddressesStr) {
+          const parsedAddresses = JSON.parse(savedAddressesStr);
+          dispatch(loadSavedAddresses(parsedAddresses));
+        }
+      } catch (e) {
+        console.warn(e);
+      } finally {
+        setIsReady(true);
+      }
+    }
+
+    loadAppConfig();
+  }, [dispatch]);
+
+  useEffect(() => {
+    if (!isReady) return;
+    SplashScreen.hideAsync();
+  }, [isReady]);
+
+  if (!isReady) return null;
+
+  return <>{children}</>;
+}
