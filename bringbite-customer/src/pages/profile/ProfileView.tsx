@@ -6,7 +6,7 @@ import {
     LogOut, Package, Heart,
     Plus, Edit2, ChevronRight,
     ShoppingBag, Bell, HelpCircle,
-    Settings, Star, Trash2, X
+    Settings, Star, Trash2, X, Calendar, UtensilsCrossed
 } from 'lucide-react';
 import Navbar from "../../components/layout/component/Navbar";
 import Button from "../../components/ui/component/Button";
@@ -28,6 +28,8 @@ const ProfileView = () => {
     const [showAddForm, setShowAddForm] = useState(false);
     const [newAddr, setNewAddr] = useState({ type: 'Home', address: '' });
     const [addrLoading, setAddrLoading] = useState(false);
+    const [subscriptions, setSubscriptions] = useState<any[]>([]);
+    const [subsLoading, setSubsLoading] = useState(false);
 
     useEffect(() => {
         if (!user) navigate('/auth');
@@ -35,6 +37,7 @@ const ProfileView = () => {
 
     useEffect(() => {
         if (activeTab === 'Addresses' && user) fetchAddresses();
+        if (activeTab === 'Tiffins' && user) fetchSubscriptions();
     }, [activeTab, user]);
 
     const fetchAddresses = async () => {
@@ -63,10 +66,35 @@ const ProfileView = () => {
         } catch (e) { console.error(e); }
     };
 
+    const fetchSubscriptions = async () => {
+        setSubsLoading(true);
+        try {
+            const res = await api.get('/customer/tiffin/my-subscriptions');
+            setSubscriptions(res.data.data);
+        } catch (e) { console.error(e); }
+        finally { setSubsLoading(false); }
+    };
+
+    const handlePauseResume = async (id: string, currentStatus: string) => {
+        try {
+            if (currentStatus === 'ACTIVE') await api.patch(`/customer/tiffin/subscriptions/${id}/pause`);
+            else await api.patch(`/customer/tiffin/subscriptions/${id}/resume`);
+            fetchSubscriptions();
+        } catch (e) { console.error(e); }
+    };
+
+    const handleCancelSub = async (id: string) => {
+        try {
+            await api.delete(`/customer/tiffin/subscriptions/${id}`);
+            fetchSubscriptions();
+        } catch (e) { console.error(e); }
+    };
+
     if (!user) return null;
 
     const menuItems = [
         { id: 'Orders', icon: Package, count: orders?.length || 0, label: 'My Orders' },
+        { id: 'Tiffins', icon: Calendar, count: subscriptions.length, label: 'My Tiffins' },
         { id: 'Favorites', icon: Heart, count: 8, label: 'Favorites' },
         { id: 'Addresses', icon: MapPin, count: addresses.length, label: 'Addresses' },
         { id: 'Payments', icon: CreditCard, count: 2, label: 'Payments' },
@@ -251,6 +279,73 @@ const ProfileView = () => {
                                                     <h3 className="text-lg lg:text-xl font-black text-[#03081F] mb-1 lg:mb-2 uppercase italic">No Orders Yet</h3>
                                                     <p className="text-gray-400 font-bold text-xs lg:text-sm mb-6 lg:mb-8">Hungry? Explore some delicious food!</p>
                                                     <Button variant="primary" onClick={() => navigate('/')}>Find Food</Button>
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
+
+                                    {/* TIFFIN SUBSCRIPTIONS TAB */}
+                                    {activeTab === 'Tiffins' && (
+                                        <div className="space-y-3 lg:space-y-4">
+                                            {subsLoading ? (
+                                                <div className="bg-white rounded-2xl p-10 text-center border border-slate-100">
+                                                    <p className="text-slate-400 font-bold text-sm">Loading subscriptions...</p>
+                                                </div>
+                                            ) : subscriptions.length > 0 ? subscriptions.map((sub) => (
+                                                <div key={sub.id} className="bg-white rounded-2xl lg:rounded-3xl p-4 lg:p-6 border border-slate-100 shadow-sm hover:shadow-md transition-all">
+                                                    <div className="flex items-start justify-between gap-4 mb-4">
+                                                        <div className="flex items-center gap-3">
+                                                            <div className="w-10 h-10 lg:w-12 lg:h-12 bg-orange-50 rounded-xl flex items-center justify-center shrink-0">
+                                                                <UtensilsCrossed size={18} className="text-[#FF8A00]" />
+                                                            </div>
+                                                            <div>
+                                                                <h4 className="text-sm lg:text-base font-black text-[#03081F]">{sub.restaurant?.businessName}</h4>
+                                                                <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mt-0.5">
+                                                                    {sub.plan} • {sub.mealSlot}
+                                                                </p>
+                                                            </div>
+                                                        </div>
+                                                        <span className={`shrink-0 px-2.5 py-1 rounded-full text-[9px] lg:text-[10px] font-black uppercase tracking-widest ${
+                                                            sub.status === 'ACTIVE' ? 'bg-green-50 text-green-600' :
+                                                            sub.status === 'PAUSED' ? 'bg-yellow-50 text-yellow-600' :
+                                                            'bg-red-50 text-red-500'
+                                                        }`}>
+                                                            {sub.status}
+                                                        </span>
+                                                    </div>
+
+                                                    <div className="bg-slate-50 rounded-xl p-3 flex flex-col sm:flex-row gap-3 sm:items-center justify-between">
+                                                        <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-bold text-slate-500">
+                                                            <span>₹{sub.totalAmount}</span>
+                                                            <span className="text-slate-300">|</span>
+                                                            <span>Ends {new Date(sub.endDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                                                        </div>
+                                                        {sub.status !== 'CANCELLED' && (
+                                                            <div className="flex gap-2 w-full sm:w-auto">
+                                                                <button
+                                                                    onClick={() => handlePauseResume(sub.id, sub.status)}
+                                                                    className="flex-1 sm:flex-none text-[10px] font-black uppercase tracking-wider text-[#03081F] bg-white px-3 py-2 rounded-lg border border-slate-200 hover:border-[#FF8A00] hover:text-[#FF8A00] transition-all"
+                                                                >
+                                                                    {sub.status === 'ACTIVE' ? 'Pause' : 'Resume'}
+                                                                </button>
+                                                                <button
+                                                                    onClick={() => handleCancelSub(sub.id)}
+                                                                    className="flex-1 sm:flex-none text-[10px] font-black uppercase tracking-wider text-red-500 bg-white px-3 py-2 rounded-lg border border-red-100 hover:bg-red-50 transition-all"
+                                                                >
+                                                                    Cancel
+                                                                </button>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            )) : (
+                                                <div className="bg-white rounded-2xl p-10 text-center border border-slate-100">
+                                                    <div className="w-16 h-16 bg-orange-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                                                        <Calendar size={24} className="text-[#FF8A00]" />
+                                                    </div>
+                                                    <h3 className="text-lg font-black text-[#03081F] mb-1 uppercase italic">No Subscriptions Yet</h3>
+                                                    <p className="text-gray-400 font-bold text-xs mb-6">Subscribe to a tiffin service for daily meals</p>
+                                                    <Button variant="primary" onClick={() => navigate('/tiffins')}>Explore Tiffins</Button>
                                                 </div>
                                             )}
                                         </div>
