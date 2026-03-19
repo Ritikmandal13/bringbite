@@ -5,6 +5,7 @@ import * as SplashScreen from "expo-splash-screen";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useDispatch, useSelector } from "react-redux";
 import { setLocation, loadSavedAddresses } from "../src/store/slices/locationSlice";
+import { restoreCart } from "../src/store/slices/cartSlice";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -30,6 +31,9 @@ export default function InitWrapper({ children }) {
           const parsedAddresses = JSON.parse(savedAddressesStr);
           dispatch(loadSavedAddresses(parsedAddresses));
         }
+
+        // Restore cart state
+        dispatch(restoreCart());
       } catch (e) {
         console.warn(e);
       } finally {
