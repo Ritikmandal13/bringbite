@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Modal, TextInput, ActivityIndicator, Alert, ImageBackground, Image } from 'react-native';
+import React, { useState, useEffect, useRef } from 'react';
+import { View, Text, ScrollView, TouchableOpacity, Modal, TextInput, ActivityIndicator, Alert, ImageBackground, Image, PanResponder, Dimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, withTiming, runOnJS, withRepeat, withSequence } from 'react-native-reanimated';
-import { MapPin, Search as SearchIcon, ChevronDown, Navigation, X, Clock, Users, Star, User, Home, Briefcase, Lock, Zap, TrendingUp, Percent } from 'lucide-react-native';
+import { MapPin, Search as SearchIcon, ChevronDown, Navigation, X, Clock, Users, Star, User, Home, Briefcase, Lock, Zap, TrendingUp, Percent, SlidersHorizontal, Mic } from 'lucide-react-native';
 import * as Location from 'expo-location';
 import { useRouter } from 'expo-router';
 import { Input } from './Input';
@@ -15,11 +16,16 @@ export const Hero = ({ section = 'all' }) => {
     const [isLoadingLocation, setIsLoadingLocation] = useState(false);
     const locationState = useSelector((state) => state.location);
     const { user } = useSelector((state) => state.user);
+    const insets = useSafeAreaInsets();
     
     // Fallback if no location exists
     const selectedTitle = locationState?.title || "Set Location";
     const selectedSubtitle = locationState?.subtitle || "Choose your delivery area...";
     const isModalVisible = locationState?.isLocationModalOpen || false;
+
+    // Shared gesture constants
+    const SCREEN_HEIGHT = Dimensions.get('window').height;
+    const DISMISS_THRESHOLD = 120;
 
     // Smooth Animation states using Reanimated
     const slideAnim = useSharedValue(800);
@@ -33,12 +39,6 @@ export const Hero = ({ section = 'all' }) => {
     const sheetStyle = useAnimatedStyle(() => ({
         transform: [{ translateY: slideAnim.value }],
     }));
-
-    // Bridge for JS thread
-    const triggerCloseRedux = () => {
-        dispatch(closeLocationModal());
-        setLocalVisible(false);
-    };
 
     // Listen to Redux trigger points
     useEffect(() => {
@@ -59,11 +59,34 @@ export const Hero = ({ section = 'all' }) => {
     }, [isModalVisible]);
 
     const handleCloseModal = () => {
-        backdropOpacity.value = withTiming(0, { duration: 250 });
-        slideAnim.value = withTiming(800, { duration: 250 }, () => {
-            runOnJS(triggerCloseRedux)();
-        });
+        dispatch(closeLocationModal());
     };
+
+    // Swipe-to-dismiss gesture for location modal
+    const locationPanResponder = useRef(
+        PanResponder.create({
+            onStartShouldSetPanResponder: () => true,
+            onMoveShouldSetPanResponder: (_, gs) => gs.dy > 8,
+            onPanResponderMove: (_, gs) => {
+                if (gs.dy > 0) {
+                    slideAnim.value = gs.dy;
+                    backdropOpacity.value = Math.max(0, 1 - gs.dy / (SCREEN_HEIGHT * 0.5));
+                }
+            },
+            onPanResponderRelease: (_, gs) => {
+                if (gs.dy > DISMISS_THRESHOLD || gs.vy > 0.5) {
+                    backdropOpacity.value = withTiming(0, { duration: 250 });
+                    slideAnim.value = withTiming(SCREEN_HEIGHT, { duration: 250 }, () => {
+                        runOnJS(setLocalVisible)(false);
+                    });
+                    runOnJS(handleCloseModal)();
+                } else {
+                    slideAnim.value = withSpring(0, { damping: 25, stiffness: 300 });
+                    backdropOpacity.value = withSpring(1);
+                }
+            },
+        })
+    ).current;
 
     const requestLocation = async () => {
         setIsLoadingLocation(true);
@@ -88,12 +111,16 @@ export const Hero = ({ section = 'all' }) => {
 
     // Quick action buttons
     const categories = [
-        { name: 'Biryani', image: 'https://via.placeholder.com/100x100/FFE8CC/FF8A00?text=🥘' },
-        { name: 'Pizza', image: 'https://via.placeholder.com/100x100/FFE0E0/FF6B6B?text=🍕' },
-        { name: 'Burger', image: 'https://via.placeholder.com/100x100/FFF0CC/FFD700?text=🍔' },
-        { name: 'Chinese', image: 'https://via.placeholder.com/100x100/FFE8F7/FF69B4?text=🥡' },
-        { name: 'Rolls', image: 'https://via.placeholder.com/100x100/E6D5FF/9B59B6?text=🌯' },
-        { name: 'Desserts', image: 'https://via.placeholder.com/100x100/FFD6F0/FF69B4?text=🍦' },
+        { name: 'North Indian', image: require('../../assets/images/cat_north_indian_round.png') },
+        { name: 'South Indian', image: require('../../assets/images/cat_south_indian_round.png') },
+        { name: 'Biryani', image: require('../../assets/images/cat_biryani_round.png') },
+        { name: 'Street Food', image: require('../../assets/images/cat_street_food_round.png') },
+        { name: 'Burger', image: require('../../assets/images/cat_burger_round.png') },
+        { name: 'Pizza', image: require('../../assets/images/cat_pizza_round.png') },
+        { name: 'Chinese', image: require('../../assets/images/cat_chinese_round.png') },
+        { name: 'Healthy', image: require('../../assets/images/cat_healthy_round.png') },
+        { name: 'Beverages', image: require('../../assets/images/cat_coffee_round.png') },
+        { name: 'Desserts', image: require('../../assets/images/cat_sweets_round.png') },
     ];
 
     const filters = ['Filters', 'New to you', 'Schedule', 'Under ₹200', 'Rating 4.0+'];
@@ -128,6 +155,7 @@ export const Hero = ({ section = 'all' }) => {
     const [selectedCategory, setSelectedCategory] = useState(0);
     const [selectedFilter, setSelectedFilter] = useState(null);
     const [bannerIndex, setBannerIndex] = useState(0);
+    const [isFilterModalVisible, setIsFilterModalVisible] = useState(false);
 
     const renderTop = () => (
         <LinearGradient
@@ -141,29 +169,22 @@ export const Hero = ({ section = 'all' }) => {
                 <View className="flex-row items-center justify-between mb-4">
                     {/* Location Section */}
                     <TouchableOpacity 
-                        className="flex-row items-center gap-2 flex-1 bg-white rounded-xl px-3 py-3 mr-3"
+                        className="flex-row items-center gap-2 flex-1 px-1 py-2 mr-3"
                         onPress={() => {
                             setShowTooltip(false);
                             dispatch(openLocationModal());
                         }}
                         activeOpacity={0.8}
-                        style={{
-                            shadowColor: '#000',
-                            shadowOffset: { width: 0, height: 2 },
-                            shadowOpacity: 0.1,
-                            shadowRadius: 4,
-                            elevation: 3,
-                        }}
                     >
-                        <MapPin size={20} color="#FF8A00" strokeWidth={2.5} />
+                        <MapPin size={24} color="#FFFFFF" strokeWidth={2.5} />
                         <View className="flex-1">
-                            <View className="flex-row items-center gap-1">
-                                <Text className="text-dark text-[16px] font-black" numberOfLines={1}>
+                            <View className="flex-row items-center gap-1.5">
+                                <Text className="text-white text-[18px] font-black tracking-tight" numberOfLines={1}>
                                     {selectedTitle}
                                 </Text>
-                                <ChevronDown size={14} color="#03081F" strokeWidth={3} />
+                                <ChevronDown size={18} color="#FFFFFF" strokeWidth={3} />
                             </View>
-                            <Text className="text-gray-500 text-[11px] font-semibold" numberOfLines={1}>
+                            <Text className="text-white/90 text-[13px] font-medium mt-0.5" numberOfLines={1}>
                                 {selectedSubtitle}
                             </Text>
                         </View>
@@ -171,14 +192,7 @@ export const Hero = ({ section = 'all' }) => {
                     
                     {/* Profile Icon */}
                     <TouchableOpacity 
-                        className="bg-white rounded-xl p-3"
-                        style={{
-                            shadowColor: '#000',
-                            shadowOffset: { width: 0, height: 2 },
-                            shadowOpacity: 0.1,
-                            shadowRadius: 4,
-                            elevation: 3,
-                        }}
+                        className="bg-white/20 rounded-full p-2.5 border border-white/30"
                         onPress={() => {
                             if (user) {
                                 router.push('/profile');
@@ -189,12 +203,12 @@ export const Hero = ({ section = 'all' }) => {
                     >
                         {user ? (
                             <View className="relative">
-                                <User size={22} color="#FF8A00" strokeWidth={2.5} />
+                                <User size={22} color="#FFFFFF" strokeWidth={2.5} />
                                 {/* Online indicator */}
-                                <View className="absolute -top-1 -right-1 w-3 h-3 bg-green-500 rounded-full border-2 border-white" />
+                                <View className="absolute -top-1 -right-1 w-3 h-3 bg-green-400 rounded-full border-2 border-transparent" />
                             </View>
                         ) : (
-                            <User size={22} color="#FF8A00" strokeWidth={2.5} />
+                            <User size={22} color="#FFFFFF" strokeWidth={2.5} />
                         )}
                     </TouchableOpacity>
                 </View>
@@ -227,23 +241,29 @@ export const Hero = ({ section = 'all' }) => {
                 <TouchableOpacity 
                     onPress={() => router.push('/search')}
                     activeOpacity={0.9}
-                    className="flex-row items-center bg-white rounded-2xl px-4 py-3.5 shadow-lg"
                     style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        backgroundColor: '#FFFFFF',
+                        borderRadius: 14,
+                        height: 50,
+                        borderWidth: 1,
+                        borderColor: '#EEEEEE',
                         shadowColor: '#000',
-                        shadowOffset: { width: 0, height: 4 },
-                        shadowOpacity: 0.15,
-                        shadowRadius: 8,
-                        elevation: 5,
+                        shadowOffset: { width: 0, height: 2 },
+                        shadowOpacity: 0.07,
+                        shadowRadius: 10,
+                        elevation: 3,
                     }}
                 >
-                    <View className="bg-orange-50 p-2 rounded-xl mr-3">
-                        <SearchIcon size={18} color="#FF8A00" strokeWidth={2.5} />
+                    <View style={{ paddingLeft: 14 }}>
+                        <SearchIcon size={18} color="#E8500A" strokeWidth={2.5} />
                     </View>
-                    <Text className="flex-1 text-gray-400 font-semibold text-[15px]">
-                        Search for dishes, restaurants...
+                    <Text style={{ flex: 1, color: '#BBBBBB', fontSize: 15, fontWeight: '400', marginLeft: 10 }}>
+                        Search dishes, restaurants...
                     </Text>
-                    <TouchableOpacity className="p-1">
-                        <Text className="text-2xl">🎤</Text>
+                    <TouchableOpacity style={{ paddingRight: 14 }} activeOpacity={0.7}>
+                        <Mic size={18} color="#BBBBBB" strokeWidth={2} />
                     </TouchableOpacity>
                 </TouchableOpacity>
             </View>
@@ -302,9 +322,14 @@ export const Hero = ({ section = 'all' }) => {
     const renderSearch = () => null; // Search is now integrated in renderTop
 
     const renderBottom = () => (
-        <View className="bg-white pt-4 pb-5">
+        <View className="bg-white pt-4 pb-1">
             {/* Categories with Images */}
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} className="px-4 mb-5">
+            <ScrollView 
+                horizontal 
+                showsHorizontalScrollIndicator={false} 
+                className="mb-5"
+                contentContainerStyle={{ paddingHorizontal: 16 }}
+            >
                 <View className="flex-row gap-4">
                     {categories.map((cat, i) => {
                         const isActive = i === selectedCategory;
@@ -316,18 +341,21 @@ export const Hero = ({ section = 'all' }) => {
                                 activeOpacity={0.8}
                             >
                                 <View 
-                                    className={`w-24 h-24 rounded-full items-center justify-center mb-2 overflow-hidden ${isActive ? 'border-[3px] border-orange-500' : ''}`}
+                                    className={`w-20 h-20 rounded-full items-center justify-center mb-2 overflow-hidden ${isActive ? 'border-[3px] border-orange-500' : 'border border-gray-100'}`}
                                     style={{
-                                        backgroundColor: '#F5F5F5',
+                                        backgroundColor: '#FFFFFF',
                                         shadowColor: '#000',
                                         shadowOffset: { width: 0, height: 2 },
                                         shadowOpacity: 0.1,
-                                        shadowRadius: 4,
-                                        elevation: 3,
+                                        shadowRadius: 3,
+                                        elevation: 2,
                                     }}
                                 >
-                                    {/* Placeholder for actual images */}
-                                    <Text className="text-5xl">{cat.name === 'Biryani' ? '🥘' : cat.name === 'Pizza' ? '🍕' : cat.name === 'Burger' ? '🍔' : cat.name === 'Chinese' ? '🥡' : cat.name === 'Rolls' ? '🌯' : '🍦'}</Text>
+                                    <Image
+                                        source={typeof cat.image === 'string' ? { uri: cat.image } : cat.image}
+                                        className="w-full h-full"
+                                        resizeMode="cover"
+                                    />
                                 </View>
                                 <Text className={`text-[13px] font-bold ${isActive ? 'text-orange-600' : 'text-gray-700'}`}>
                                     {cat.name}
@@ -339,29 +367,51 @@ export const Hero = ({ section = 'all' }) => {
             </ScrollView>
 
             {/* Filter Chips */}
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} className="px-4 mb-5">
+            <ScrollView 
+                horizontal 
+                showsHorizontalScrollIndicator={false} 
+                className="mb-3"
+                contentContainerStyle={{ paddingHorizontal: 16 }}
+            >
                 <View className="flex-row gap-2">
                     {filters.map((filter, i) => {
                         const isActive = selectedFilter === i;
+                        const isFilterBtn = i === 0;
                         return (
                             <TouchableOpacity 
                                 key={i}
-                                onPress={() => setSelectedFilter(isActive ? null : i)}
-                                className={`px-4 py-2 rounded-full border flex-row items-center gap-1.5 ${
-                                    isActive ? 'bg-orange-50 border-orange-500' : 'bg-white border-gray-300'
-                                }`}
+                                onPress={() => {
+                                    if (i === 0) {
+                                        setIsFilterModalVisible(true);
+                                    } else {
+                                        setSelectedFilter(isActive ? null : i);
+                                    }
+                                }}
                                 activeOpacity={0.7}
+                                style={{
+                                    height: 34,
+                                    paddingHorizontal: 14,
+                                    borderRadius: 100,
+                                    backgroundColor: isFilterBtn ? '#1C1C2E' : (isActive ? '#FFF3EE' : '#F5F5F5'),
+                                    borderWidth: isActive && !isFilterBtn ? 1.5 : 0,
+                                    borderColor: '#E8500A',
+                                    flexDirection: 'row',
+                                    alignItems: 'center',
+                                    gap: 6,
+                                }}
                             >
-                                {i === 0 && (
-                                    <View className="mr-0.5">
-                                        <Text className="text-sm">⚙️</Text>
-                                    </View>
+                                {isFilterBtn && (
+                                    <SlidersHorizontal size={13} color="#FFFFFF" strokeWidth={2.5} />
                                 )}
-                                <Text className={`text-[13px] font-bold ${isActive ? 'text-orange-600' : 'text-gray-700'}`}>
+                                <Text style={{ 
+                                    fontSize: 13, 
+                                    fontWeight: '600', 
+                                    color: isFilterBtn ? '#FFFFFF' : (isActive ? '#E8500A' : '#555555')
+                                }}>
                                     {filter}
                                 </Text>
-                                {i === 0 && !isActive && (
-                                    <ChevronDown size={14} color="#6B7280" strokeWidth={2.5} />
+                                {isFilterBtn && (
+                                    <ChevronDown size={13} color="#FFFFFF" strokeWidth={2.5} />
                                 )}
                             </TouchableOpacity>
                         );
@@ -369,12 +419,6 @@ export const Hero = ({ section = 'all' }) => {
                 </View>
             </ScrollView>
 
-            {/* Section Header */}
-            <View className="px-4 mb-3">
-                <Text className="text-gray-400 text-[11px] font-bold uppercase tracking-widest mb-1">
-                    Recommended with deals
-                </Text>
-            </View>
         </View>
     );
 
@@ -395,11 +439,10 @@ export const Hero = ({ section = 'all' }) => {
                 
                 <Animated.View 
                     style={[sheetStyle]} 
-                    className="bg-white rounded-t-[28px] shadow-2xl relative"
-                    pointerEvents="box-none"
+                    className="bg-white rounded-t-[28px] shadow-2xl relative w-full h-[75%]"
                 >
-                    {/* Drag Handle */}
-                    <View className="items-center pt-3 pb-2">
+                    {/* Drag Handle — swipe down to close */}
+                    <View {...locationPanResponder.panHandlers} className="items-center pt-3 pb-2">
                         <View className="w-12 h-1.5 bg-gray-300 rounded-full" />
                     </View>
 
@@ -433,9 +476,10 @@ export const Hero = ({ section = 'all' }) => {
                     </TouchableOpacity>
 
                     <ScrollView 
-                        className="flex-1" 
+                        className="flex-1"
                         showsVerticalScrollIndicator={false}
                         bounces={true}
+                        contentContainerStyle={{ paddingBottom: 40 }}
                     >
                         {/* Current Location Action */}
                         <TouchableOpacity 
@@ -562,9 +606,269 @@ export const Hero = ({ section = 'all' }) => {
         </Modal>
     );
 
+    // State exactly local to the modal (simulate selected states for UI demo)
+    const [selectedSort, setSelectedSort] = useState(0);
+    const [selectedChoices, setSelectedChoices] = useState([0]); // Pure Veg Active
+    const [selectedCuisines, setSelectedCuisines] = useState([0, 10]); // North Indian, Pizza Active
+
+    const toggleChoice = (idx) => {
+        setSelectedChoices(prev => prev.includes(idx) ? prev.filter(i => i !== idx) : [...prev, idx]);
+    };
+    const toggleCuisine = (idx) => {
+        setSelectedCuisines(prev => prev.includes(idx) ? prev.filter(i => i !== idx) : [...prev, idx]);
+    };
+
+    const activeFilterCount = (selectedSort !== 0 ? 1 : 0) + selectedChoices.length + selectedCuisines.length;
+
+    // Swipe-to-dismiss gesture for filter modal
+    const filterTranslateY = useSharedValue(0);
+    const filterBackdropOp = useSharedValue(1);
+
+    useEffect(() => {
+        if (isFilterModalVisible) {
+            filterTranslateY.value = 0;
+            filterBackdropOp.value = 1;
+        }
+    }, [isFilterModalVisible]);
+
+    const filterPanResponder = useRef(
+        PanResponder.create({
+            onStartShouldSetPanResponder: () => true,
+            onMoveShouldSetPanResponder: (_, gs) => gs.dy > 8,
+            onPanResponderMove: (_, gs) => {
+                if (gs.dy > 0) {
+                    filterTranslateY.value = gs.dy;
+                    filterBackdropOp.value = Math.max(0, 1 - gs.dy / (SCREEN_HEIGHT * 0.5));
+                }
+            },
+            onPanResponderRelease: (_, gs) => {
+                if (gs.dy > DISMISS_THRESHOLD || gs.vy > 0.5) {
+                    filterTranslateY.value = withTiming(SCREEN_HEIGHT, { duration: 250 }, () => {
+                        runOnJS(setIsFilterModalVisible)(false);
+                    });
+                    filterBackdropOp.value = withTiming(0, { duration: 250 });
+                } else {
+                    filterTranslateY.value = withSpring(0, { damping: 25, stiffness: 300 });
+                    filterBackdropOp.value = withSpring(1);
+                }
+            },
+        })
+    ).current;
+
+    const filterSheetAnimStyle = useAnimatedStyle(() => ({
+        transform: [{ translateY: filterTranslateY.value }],
+    }));
+
+    const filterBackdropAnimStyle = useAnimatedStyle(() => ({
+        opacity: filterBackdropOp.value,
+    }));
+
+    const renderFilterModal = () => (
+        <Modal
+            animationType="slide"
+            transparent={true}
+            visible={isFilterModalVisible}
+            onRequestClose={() => setIsFilterModalVisible(false)}
+            statusBarTranslucent
+        >
+            <Animated.View style={[filterBackdropAnimStyle]} className="flex-1 justify-end bg-black/50">
+                <TouchableOpacity 
+                    onPress={() => setIsFilterModalVisible(false)} 
+                    className="absolute inset-0" 
+                    activeOpacity={1} 
+                />
+                <Animated.View style={[filterSheetAnimStyle, { height: '85%', width: '100%', borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: '#FFFFFF', overflow: 'hidden' }]} className="shadow-2xl relative">
+                    {/* Drag Handle — swipe down to close */}
+                    <View {...filterPanResponder.panHandlers} className="items-center pt-3 pb-4">
+                        <View className="w-[40px] h-[4px] bg-[#DDDDDD] rounded-full" />
+                    </View>
+
+                    {/* Header */}
+                    <View className="flex-row items-center justify-between px-5 pb-4 border-b border-[#F0F0F0]">
+                        <Text style={{ color: '#1C1C2E', fontSize: 18, fontWeight: '700' }}>Filters</Text>
+                        <TouchableOpacity 
+                            onPress={() => setIsFilterModalVisible(false)} 
+                            className="w-[24px] h-[24px] items-center justify-center"
+                            activeOpacity={0.7}
+                        >
+                            <X size={20} color="#888888" strokeWidth={2.5} />
+                        </TouchableOpacity>
+                    </View>
+
+                    {/* Body */}
+                    <ScrollView className="flex-1 bg-[#FFFFFF]" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 100 }}>
+                        
+                        {/* Sort SECTION */}
+                        <View className="px-5 pt-6 pb-5 border-b border-[#F5F5F5]">
+                            <Text style={{ fontSize: 13, fontWeight: '700', color: '#888888', letterSpacing: 0.8, textTransform: 'uppercase', marginBottom: 12 }}>
+                                Sort By
+                            </Text>
+                            {['Recommended', 'Delivery Time', 'Rating', 'Cost: Low to High', 'Cost: High to Low'].map((opt, idx) => {
+                                const isSelected = selectedSort === idx;
+                                return (
+                                    <TouchableOpacity 
+                                        key={idx} 
+                                        onPress={() => setSelectedSort(idx)}
+                                        activeOpacity={0.7}
+                                        style={{ 
+                                            height: 48, 
+                                            borderRadius: 12,
+                                            backgroundColor: isSelected ? '#FFF3EE' : '#FFFFFF',
+                                            borderLeftWidth: isSelected ? 3 : 0,
+                                            borderLeftColor: '#E8500A',
+                                            flexDirection: 'row',
+                                            alignItems: 'center',
+                                            paddingHorizontal: 16,
+                                            marginBottom: 4
+                                        }}
+                                    >
+                                        <Text style={{ 
+                                            flex: 1, 
+                                            fontSize: 15, 
+                                            fontWeight: isSelected ? '700' : '400', 
+                                            color: isSelected ? '#1C1C2E' : '#555555' 
+                                        }}>
+                                            {opt}
+                                        </Text>
+                                        {isSelected && (
+                                            <View className="w-5 h-5 rounded-full items-center justify-center">
+                                                <View className="w-3 h-3 bg-[#E8500A] rounded-full" />
+                                            </View>
+                                        )}
+                                    </TouchableOpacity>
+                                );
+                            })}
+                        </View>
+
+                        {/* Additional Choices SECTION */}
+                        <View className="px-5 pt-6 pb-5 border-b border-[#F5F5F5]">
+                            <Text style={{ fontSize: 13, fontWeight: '700', color: '#888888', letterSpacing: 0.8, textTransform: 'uppercase', marginBottom: 12 }}>
+                                Additional Choices
+                            </Text>
+                            <View className="flex-row flex-wrap gap-[8px]">
+                                {['Pure Veg', 'Non Veg', 'Award Winning', 'Great Offers', 'Fast Delivery', 'New Arrivals'].map((choice, idx) => {
+                                    const isSelected = selectedChoices.includes(idx);
+                                    return (
+                                        <TouchableOpacity 
+                                            key={idx}
+                                            onPress={() => toggleChoice(idx)}
+                                            activeOpacity={0.7}
+                                            style={{
+                                                height: 36,
+                                                paddingHorizontal: 14,
+                                                borderRadius: 100,
+                                                backgroundColor: isSelected ? '#FFF3EE' : '#F5F5F5',
+                                                borderWidth: isSelected ? 1.5 : 0,
+                                                borderColor: '#E8500A',
+                                                justifyContent: 'center',
+                                                alignItems: 'center'
+                                            }}
+                                        >
+                                            <Text style={{ 
+                                                fontSize: 13, 
+                                                fontWeight: isSelected ? '700' : '600', 
+                                                color: isSelected ? '#E8500A' : '#555555' 
+                                            }}>
+                                                {choice}
+                                            </Text>
+                                        </TouchableOpacity>
+                                    );
+                                })}
+                            </View>
+                        </View>
+
+                        {/* Cuisines SECTION */}
+                        <View className="px-5 pt-6 pb-8">
+                            <Text style={{ fontSize: 13, fontWeight: '700', color: '#888888', letterSpacing: 0.8, textTransform: 'uppercase', marginBottom: 12 }}>
+                                Cuisines
+                            </Text>
+                            <View className="flex-row flex-wrap gap-[8px]">
+                                {['North Indian', 'South Indian', 'Chinese', 'Italian', 'Fast Food', 'Desserts', 'Beverages', 'Healthy', 'Street Food', 'Biryani', 'Pizza', 'Burgers'].map((cuisine, idx) => {
+                                    const isSelected = selectedCuisines.includes(idx);
+                                    return (
+                                        <TouchableOpacity 
+                                            key={idx}
+                                            onPress={() => toggleCuisine(idx)}
+                                            activeOpacity={0.7}
+                                            style={{
+                                                height: 36,
+                                                paddingHorizontal: 14,
+                                                borderRadius: 100,
+                                                backgroundColor: isSelected ? '#FFF3EE' : '#F5F5F5',
+                                                borderWidth: isSelected ? 1.5 : 0,
+                                                borderColor: '#E8500A',
+                                                justifyContent: 'center',
+                                                alignItems: 'center'
+                                            }}
+                                        >
+                                            <Text style={{ 
+                                                fontSize: 13, 
+                                                fontWeight: isSelected ? '700' : '600', 
+                                                color: isSelected ? '#E8500A' : '#555555' 
+                                            }}>
+                                                {cuisine}
+                                            </Text>
+                                        </TouchableOpacity>
+                                    );
+                                })}
+                            </View>
+                        </View>
+                    </ScrollView>
+
+                    {/* Subtle Gradient Fade Indicator at bottom of scroll */}
+                    <LinearGradient
+                        colors={['rgba(255,255,255,0)', '#FFFFFF']}
+                        style={{ position: 'absolute', bottom: 62 + Math.max(12, insets.bottom), left: 0, right: 0, height: 40 }}
+                        pointerEvents="none"
+                    />
+
+                    {/* Footer - Fixed at Bottom */}
+                    <View style={{ borderTopWidth: 1, borderTopColor: '#F0F0F0', backgroundColor: '#FFFFFF', paddingHorizontal: 16, paddingTop: 12, paddingBottom: Math.max(12, insets.bottom) }}>
+                        <View className="flex-row items-center justify-between gap-4">
+                            {/* Clear All Button */}
+                            <TouchableOpacity 
+                                onPress={() => {
+                                    setSelectedSort(0);
+                                    setSelectedChoices([]);
+                                    setSelectedCuisines([]);
+                                }}
+                                style={{ flex: 1, height: 50, borderRadius: 100, backgroundColor: '#F5F5F5', alignItems: 'center', justifyContent: 'center' }}
+                                activeOpacity={0.7}
+                            >
+                                <Text style={{ color: '#1C1C2E', fontSize: 14, fontWeight: '600' }}>Clear All</Text>
+                            </TouchableOpacity>
+
+                            {/* Apply Filters Button */}
+                            <TouchableOpacity 
+                                onPress={() => setIsFilterModalVisible(false)}
+                                style={{ flex: 2, height: 50, borderRadius: 100, backgroundColor: '#E8500A', alignItems: 'center', justifyContent: 'center', position: 'relative' }}
+                                activeOpacity={0.8}
+                            >
+                                <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '700' }}>Apply Filters</Text>
+                                
+                                {/* Badge */}
+                                {activeFilterCount > 0 && (
+                                    <View style={{ 
+                                        position: 'absolute', top: -5, right: -5, 
+                                        width: 22, height: 22, borderRadius: 11, 
+                                        backgroundColor: '#FFFFFF', 
+                                        alignItems: 'center', justifyContent: 'center',
+                                        borderWidth: 1.5, borderColor: '#E8500A'
+                                    }}>
+                                        <Text style={{ color: '#E8500A', fontSize: 11, fontWeight: '900' }}>{activeFilterCount}</Text>
+                                    </View>
+                                )}
+                            </TouchableOpacity>
+                        </View>
+                    </View>
+                </Animated.View>
+            </Animated.View>
+        </Modal>
+    );
+
     if (section === 'top') return <>{renderTop()}{renderModal()}</>;
     if (section === 'search') return renderSearch();
-    if (section === 'bottom') return renderBottom();
+    if (section === 'bottom') return <>{renderBottom()}{renderFilterModal()}</>;
 
     return (
         <View>
@@ -572,6 +876,7 @@ export const Hero = ({ section = 'all' }) => {
             {renderSearch()}
             {renderBottom()}
             {renderModal()}
+            {renderFilterModal()}
         </View>
     );
 };
