@@ -1,0 +1,75 @@
+import { createSlice } from '@reduxjs/toolkit';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+const initialState = {
+    // Current active location
+    address: null,
+    lat: null,
+    lng: null,
+    title: null,
+    subtitle: null,
+    // All saved addresses
+    savedAddresses: [],
+    isLocationModalOpen: false,
+    modalDismissed: false,
+};
+
+const locationSlice = createSlice({
+    name: 'location',
+    initialState,
+    reducers: {
+        setLocation: (state, action) => {
+            state.address = action.payload.address;
+            state.lat = action.payload.lat;
+            state.lng = action.payload.lng;
+            state.title = action.payload.title || "Selected Location";
+            state.subtitle = action.payload.subtitle || action.payload.address;
+            state.isLocationModalOpen = false;
+            
+            // Also add to saved addresses if not already there
+            const exists = state.savedAddresses.find(
+                a => a.lat === action.payload.lat && a.lng === action.payload.lng
+            );
+            if (!exists) {
+                state.savedAddresses.push({
+                    id: Date.now().toString(),
+                    address: state.address,
+                    lat: state.lat,
+                    lng: state.lng,
+                    title: state.title,
+                    subtitle: state.subtitle,
+                });
+            }
+
+            // Persist current + saved
+            AsyncStorage.setItem('bringbite_location', JSON.stringify({
+                address: state.address,
+                lat: state.lat,
+                lng: state.lng,
+                title: state.title,
+                subtitle: state.subtitle
+            }));
+            AsyncStorage.setItem('bringbite_saved_addresses', JSON.stringify(state.savedAddresses));
+        },
+        loadSavedAddresses: (state, action) => {
+            state.savedAddresses = action.payload || [];
+        },
+        removeSavedAddress: (state, action) => {
+            state.savedAddresses = state.savedAddresses.filter(a => a.id !== action.payload);
+            AsyncStorage.setItem('bringbite_saved_addresses', JSON.stringify(state.savedAddresses));
+        },
+        openLocationModal: (state) => {
+            state.isLocationModalOpen = true;
+        },
+        closeLocationModal: (state) => {
+            state.isLocationModalOpen = false;
+            if (!state.address) {
+                state.modalDismissed = true;
+                AsyncStorage.setItem('bringbite_location_dismissed', 'true');
+            }
+        }
+    }
+});
+
+export const { setLocation, loadSavedAddresses, removeSavedAddress, openLocationModal, closeLocationModal } = locationSlice.actions;
+export default locationSlice.reducer;
