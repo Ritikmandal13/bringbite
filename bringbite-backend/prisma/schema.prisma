@@ -45,7 +45,14 @@ model Restaurant {
   status          RestaurantStatus  @default(PENDING)
   isEmailVerified Boolean           @default(false)
   isActive        Boolean           @default(true)
-
+  
+  // Extra Info (for tiffin providers)
+  cuisine         String?
+  deliveryTimeSlot String?
+  rating          Float?            @default(0)
+  totalReviews    Int?              @default(0)
+  tags            String?           @db.Text  // comma-separated
+  
   // Timestamps
   createdAt       DateTime          @default(now())
   updatedAt       DateTime          @updatedAt
@@ -53,8 +60,10 @@ model Restaurant {
   // Relations
   menuItems       MenuItem[]
   orders          Order[]
-  payouts         RestaurantPayout[]
-
+  payouts         Payout[]
+  tiffinSubs      TiffinSubscription[]
+  tiffinDayMenus  TiffinDayMenu[]
+  
   @@index([email])
   @@index([phone])
   @@index([status])
@@ -78,8 +87,28 @@ model Customer {
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
+  addresses       CustomerAddress[]
+  tiffinSubs      TiffinSubscription[]
+
   @@index([email])
   @@map("customers")
+}
+
+// Customer Address Model
+model CustomerAddress {
+  id          String    @id @default(uuid())
+  customerId  String
+  customer    Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  type        String    @default("Home")
+  address     String    @db.Text
+  lat         Float?
+  lng         Float?
+  isDefault   Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([customerId])
+  @@map("customer_addresses")
 }
 
 // Category Model (Global - Shared across all restaurants)
@@ -377,49 +406,45 @@ model RestaurantPayout {
   @@map("restaurant_payouts")
 }
 
-// ============================================================
-// DELIVERY EARNING MODEL (Delivery partner ke earnings)
-// DB Table: delivery_earnings
-// ============================================================
-model DeliveryEarning {
-  id String @id @default(uuid())
+// Tiffin Weekly Menu Model
+model TiffinDayMenu {
+  id           String     @id @default(uuid())
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  dayOfWeek    Int        // 0=Mon, 1=Tue, ... 6=Sun
+  lunch        String     @db.Text
+  dinner       String     @db.Text
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
 
-  // Delivery Partner Link
-  deliveryPartnerId String
-  deliveryPartner   DeliveryPartner @relation(fields: [deliveryPartnerId], references: [id])
-
-  // Order Link
-  orderId String @unique
-  order   Order  @relation(fields: [orderId], references: [id])
-
-  // Amount
-  baseAmount    Float           // base delivery fee
-  bonusAmount   Float @default(0) // surge/bonus if any
-  totalAmount   Float           // base + bonus
-
-  // Type
-  earningType EarningType @default(DELIVERY)
-
-  // Status
-  status          DeliveryEarningStatus @default(PENDING)
-  settlementDate  DateTime?
-
-  // Timestamps
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([deliveryPartnerId])
-  @@index([orderId])
-  @@index([status])
-  @@index([createdAt])
-  @@map("delivery_earnings")
+  @@unique([restaurantId, dayOfWeek])
+  @@index([restaurantId])
+  @@map("tiffin_day_menus")
 }
 
-// ============================================================
-// ENUMS
-// ============================================================
+// Tiffin Subscription Model
+model TiffinSubscription {
+  id           String             @id @default(uuid())
+  customerId   String
+  customer     Customer           @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  restaurantId String
+  restaurant   Restaurant         @relation(fields: [restaurantId], references: [id])
+  plan         PlanType
+  mealSlot     MealType
+  totalAmount  Float
+  status       SubscriptionStatus @default(ACTIVE)
+  startDate    DateTime           @default(now())
+  endDate      DateTime
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
 
-// --- Restaurant Enums ---
+  @@index([customerId])
+  @@index([restaurantId])
+  @@index([status])
+  @@map("tiffin_subscriptions")
+}
+
+// Enums
 enum RestaurantType {
   RESTAURANT
   TIFFIN
@@ -488,32 +513,9 @@ enum PayoutStatus {
   FAILED
 }
 
-// --- Delivery Partner Enums ---
-enum DeliveryPartnerStatus {
-  PENDING    // registered, admin verification baki
-  APPROVED   // verified and active
-  REJECTED   // admin ne reject kiya
-  SUSPENDED  // temporarily blocked
-}
-
-enum VehicleType {
-  BIKE
-  SCOOTER
-  CYCLE
-  CAR
-}
-
-// --- Delivery Earning Enums ---
-enum EarningType {
-  DELIVERY  // normal delivery earning
-  BONUS     // surge/incentive bonus
-  INCENTIVE // daily/weekly incentive
-  PENALTY   // deduction (rare)
-}
-
-enum DeliveryEarningStatus {
-  PENDING    // abhi settle nahi hua
-  PROCESSING // settlement in progress
-  SETTLED    // paid to delivery partner
-  FAILED     // settlement fail hua
+enum SubscriptionStatus {
+  ACTIVE
+  PAUSED
+  CANCELLED
+  EXPIRED
 }

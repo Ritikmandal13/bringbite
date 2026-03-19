@@ -9,13 +9,10 @@ interface UserState {
 
 // Initial state based on the demo user from context
 const defaultUser: User = {
-    name: 'Ritik',
-    email: 'ritik@example.com',
-    phone: '+91 9876543210',
-    addresses: [
-        { id: 1, type: 'Home', address: 'Sector 45, Residency Heights, Building 4B, Room 302', isDefault: true },
-        { id: 2, type: 'Work', address: 'Tech Park, Block C, 5th Floor, Studio 501', isDefault: false }
-    ]
+    name: '',
+    email: '',
+    phone: '',
+    addresses: []
 };
 
 const defaultOrders: Order[] = [
