@@ -4,12 +4,14 @@ import { AlertTriangle } from 'lucide-react-native';
 import { useSelector, useDispatch } from 'react-redux';
 import { closeErrorModal, replaceCart } from '../store/slices/cartSlice';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { usePathname } from 'expo-router';
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
 
 const CartConflictSheet = () => {
     const { errorModalOpen, currentRestaurantName, pendingItem } = useSelector(state => state.cart);
     const dispatch = useDispatch();
+    const pathname = usePathname();
     const insets = useSafeAreaInsets();
 
     const slideAnim = useRef(new RNAnimated.Value(SCREEN_HEIGHT)).current;
@@ -30,6 +32,8 @@ const CartConflictSheet = () => {
     }, [errorModalOpen]);
 
     const pendingRestaurantName = pendingItem?.restaurantName || 'another restaurant';
+
+    if (pathname === '/cart') return null;
 
     return (
         <Modal transparent visible={errorModalOpen} onRequestClose={() => dispatch(closeErrorModal())} statusBarTranslucent>

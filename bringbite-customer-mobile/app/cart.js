@@ -6,6 +6,8 @@ import { useSelector, useDispatch } from 'react-redux';
 import { ChevronLeft, MapPin, Minus, Plus, Tag, X, ChevronRight, Zap, Info, ShieldCheck, CheckCircle, FileText } from 'lucide-react-native';
 import { updateQty, clearCart, applyCoupon, removeCoupon, setDeliveryInstructions } from '../src/store/slices/cartSlice';
 import { restaurants } from '../src/data/mockData';
+import triggerHaptic from '../src/utils/haptics';
+import { useIsFocused } from '@react-navigation/native';
 
 export default function CartScreen() {
     const { cart, currentRestaurantId, currentRestaurantName, coupon, deliveryInstructions } = useSelector(state => state.cart);
@@ -13,6 +15,7 @@ export default function CartScreen() {
     const router = useRouter();
     const dispatch = useDispatch();
     const insets = useSafeAreaInsets();
+    const isFocused = useIsFocused();
 
     const [isPlacing, setIsPlacing] = useState(false);
     const [isPlaced, setIsPlaced] = useState(false);
@@ -29,9 +32,10 @@ export default function CartScreen() {
     const itemCount = cart.reduce((sum, i) => sum + i.qty, 0);
 
     const handleClearCart = () => {
+        triggerHaptic('medium');
         Alert.alert('Clear Cart', 'Are you sure you want to remove all items?', [
             { text: 'Cancel', style: 'cancel' },
-            { text: 'Clear', style: 'destructive', onPress: () => dispatch(clearCart()) },
+            { text: 'Clear', style: 'destructive', onPress: () => { triggerHaptic('medium'); dispatch(clearCart()); } },
         ]);
     };
 
@@ -50,11 +54,13 @@ export default function CartScreen() {
     };
 
     const handlePlaceOrder = () => {
+        triggerHaptic('medium');
         if (instructions) dispatch(setDeliveryInstructions(instructions));
         setIsPlacing(true);
         setTimeout(() => {
             setIsPlacing(false);
             setIsPlaced(true);
+            triggerHaptic('success');
             setTimeout(() => {
                 dispatch(clearCart());
                 router.replace('/(tabs)');
@@ -66,6 +72,7 @@ export default function CartScreen() {
     const QuantityStepper = ({ item }) => {
         const numScale = useRef(new RNAnimated.Value(1)).current;
         const handleQty = (delta) => {
+            triggerHaptic('light');
             if (delta > 0) {
                 RNAnimated.sequence([
                     RNAnimated.timing(numScale, { toValue: 1.3, duration: 80, useNativeDriver: true }),
@@ -140,12 +147,13 @@ export default function CartScreen() {
                         <ChevronLeft size={24} color="#1C1C2E" strokeWidth={2} />
                     </TouchableOpacity>
                     <Text style={{ fontSize: 18, fontWeight: '800', color: '#1C1C2E' }}>My Cart</Text>
-                    <TouchableOpacity onPress={handleClearCart}>
+                    <TouchableOpacity onPress={() => { triggerHaptic('medium'); handleClearCart(); }}>
                         <Text style={{ fontSize: 13, fontWeight: '500', color: '#888888' }}>Clear All</Text>
                     </TouchableOpacity>
                 </View>
             </SafeAreaView>
 
+            {isFocused ? (
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 160 }}>
                 {/* Delivery Address */}
                 <View style={{ margin: 16, padding: 16, backgroundColor: '#FFFFFF', borderRadius: 14, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 8, elevation: 2 }}>
@@ -318,6 +326,9 @@ export default function CartScreen() {
                     </View>
                 </View>
             </ScrollView>
+            ) : (
+                <View style={{ flex: 1, backgroundColor: '#FAF9F7' }} />
+            )}
 
             {/* Bottom Checkout Bar */}
             <View style={{

@@ -1,14 +1,30 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator, Alert, ImageBackground } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Mail, Lock, User, Eye, EyeOff, Sparkles, ArrowRight, ArrowLeft } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import { useDispatch } from 'react-redux';
 import { login } from '../src/store/slices/userSlice';
+import { StatusBar } from 'expo-status-bar';
+import { useIsFocused } from '@react-navigation/native';
 
 export default function AuthScreen() {
     const router = useRouter();
     const dispatch = useDispatch();
+    const insets = useSafeAreaInsets();
+    const isFocused = useIsFocused();
+    
+    const [isScrolledPastHero, setIsScrolledPastHero] = useState(false);
+    const isScrolledPastHeroRef = useRef(false);
+
+    const handleScroll = (event) => {
+        const offset = event.nativeEvent.contentOffset.y;
+        const past = offset > 15;
+        if (past !== isScrolledPastHeroRef.current) {
+            isScrolledPastHeroRef.current = past;
+            setIsScrolledPastHero(past);
+        }
+    };
     
     const [mode, setMode] = useState('login'); // 'login' or 'signup'
     const [isLoading, setIsLoading] = useState(false);
@@ -75,26 +91,50 @@ export default function AuthScreen() {
     };
 
     return (
-        <SafeAreaView className="flex-1 bg-white" edges={['top', 'bottom']}>
-            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }}>
-                
-                {/* Header Image Cover banner exactly like web view */}
-                <View className="h-[250px] relative w-full bg-[#03081F] overflow-hidden">
-                    <ImageBackground 
-                        source={{ uri: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?q=80&w=1000&auto=format&fit=crop' }}
-                        className="w-full h-full opacity-70"
-                        resizeMode="cover"
+        <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+            <SafeAreaView style={{ flex: 1 }} edges={['bottom', 'left', 'right']}>
+                {isFocused && (
+                    <StatusBar 
+                        style={isScrolledPastHero ? "dark" : "light"} 
+                        backgroundColor="transparent" 
+                        translucent={true} 
                     />
-                    {/* Gradients */}
-                    <View className="absolute inset-0 bg-gradient-to-t from-[#03081F] via-[#03081F]/40 to-transparent" />
+                )}
+                
+                {/* Solid Background Block for Status Bar when scrolling down */}
+                {isFocused && (
+                   <View style={{ 
+                       position: 'absolute', top: 0, left: 0, right: 0, 
+                       height: insets.top, backgroundColor: '#FFFFFF', zIndex: 50,
+                       opacity: isScrolledPastHero ? 1 : 0
+                   }} />
+                )}
+
+                <ScrollView 
+                    showsVerticalScrollIndicator={false} 
+                    contentContainerStyle={{ flexGrow: 1 }}
+                    onScroll={handleScroll}
+                    scrollEventThrottle={16}
+                >
                     
-                    {/* Back button */}
-                    <TouchableOpacity 
-                        onPress={() => router.replace('/(tabs)')} 
-                        className="absolute top-5 left-5 w-9 h-9 rounded-full bg-black/40 backdrop-blur-md items-center justify-center border border-white/10 z-20"
-                    >
-                        <ArrowLeft size={16} color="white" />
-                    </TouchableOpacity>
+                    {/* Header Image Cover banner exactly like web view */}
+                    <View className="h-[250px] relative w-full bg-[#03081F] overflow-hidden">
+                        <ImageBackground 
+                            source={{ uri: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?q=80&w=1000&auto=format&fit=crop' }}
+                            className="w-full h-full opacity-70"
+                            resizeMode="cover"
+                        />
+                        {/* Gradients */}
+                        <View className="absolute inset-0 bg-gradient-to-t from-[#03081F] via-[#03081F]/40 to-transparent" />
+                        
+                        {/* Back button */}
+                        <TouchableOpacity 
+                            onPress={() => router.replace('/(tabs)')} 
+                            style={{ position: 'absolute', top: Math.max(insets.top, 10), left: 20 }}
+                            className="w-9 h-9 rounded-full bg-black/40 backdrop-blur-md items-center justify-center border border-white/10 z-20"
+                        >
+                            <ArrowLeft size={16} color="white" />
+                        </TouchableOpacity>
 
                     {/* Header Text Overlay overlaying visual layout titles */}
                     <View className="absolute bottom-6 left-6 right-6">
@@ -235,5 +275,6 @@ export default function AuthScreen() {
                 </View>
             </ScrollView>
         </SafeAreaView>
+        </View>
     );
 }

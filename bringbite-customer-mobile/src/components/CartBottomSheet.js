@@ -4,7 +4,7 @@ import { X, Minus, Plus, Zap, Clock } from 'lucide-react-native';
 import { useSelector, useDispatch } from 'react-redux';
 import { updateQty, setIsCartOpen } from '../store/slices/cartSlice';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useRouter, usePathname } from 'expo-router';
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
 
@@ -12,6 +12,7 @@ const CartBottomSheet = () => {
     const { cart, isCartOpen, currentRestaurantName } = useSelector(state => state.cart);
     const dispatch = useDispatch();
     const router = useRouter();
+    const pathname = usePathname();
     const insets = useSafeAreaInsets();
 
     const slideAnim = useRef(new RNAnimated.Value(SCREEN_HEIGHT)).current;
@@ -114,7 +115,7 @@ const CartBottomSheet = () => {
         );
     };
 
-    if (!isCartOpen) return null;
+    if (!isCartOpen || pathname === '/cart') return null;
 
     return (
         <View style={{ 

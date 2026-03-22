@@ -12,6 +12,10 @@ const initialState = {
     savedAddresses: [],
     isLocationModalOpen: false,
     modalDismissed: false,
+    hasInitiatedLocationFlow: false,
+    locationBannerVisible: false,
+    locationBannerHeight: 0,
+    isCheckingLocationPermission: true,
 };
 
 const locationSlice = createSlice({
@@ -67,9 +71,19 @@ const locationSlice = createSlice({
                 state.modalDismissed = true;
                 AsyncStorage.setItem('bringbite_location_dismissed', 'true');
             }
+        },
+        setHasInitiatedLocationFlow: (state, action) => {
+            state.hasInitiatedLocationFlow = action.payload;
+        },
+        setLocationBannerMetrics: (state, action) => {
+            state.locationBannerVisible = action.payload.visible;
+            state.locationBannerHeight = action.payload.height;
+        },
+        setIsCheckingLocationPermission: (state, action) => {
+            state.isCheckingLocationPermission = action.payload;
         }
     }
 });
 
-export const { setLocation, loadSavedAddresses, removeSavedAddress, openLocationModal, closeLocationModal } = locationSlice.actions;
+export const { setLocation, loadSavedAddresses, removeSavedAddress, openLocationModal, closeLocationModal, setHasInitiatedLocationFlow, setLocationBannerMetrics, setIsCheckingLocationPermission } = locationSlice.actions;
 export default locationSlice.reducer;

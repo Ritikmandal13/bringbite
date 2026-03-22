@@ -9,6 +9,7 @@ import { useRouter } from "expo-router";
 import { useSelector, useDispatch } from "react-redux";
 import { logout } from "../src/store/slices/userSlice";
 import { LinearGradient } from "expo-linear-gradient";
+import triggerHaptic from "../src/utils/haptics";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 
@@ -32,6 +33,7 @@ export default function ProfileScreen() {
   };
 
   const handleSignOut = () => {
+    triggerHaptic('medium');
     dispatch(logout());
   };
 
@@ -52,8 +54,8 @@ export default function ProfileScreen() {
     {
       title: "TIFFIN PLANS",
       items: [
-        { label: 'My Active Plans', icon: Coffee },
-        { label: 'Plan History', icon: Package },
+        { label: 'My Active Plans', icon: Coffee, route: '/tiffin/active-plans' },
+        { label: 'Plan History', icon: Package, route: '/tiffin/plan-history' },
       ]
     },
     {
@@ -74,7 +76,7 @@ export default function ProfileScreen() {
   ];
 
   return (
-    <View className="flex-1 bg-[#F2F4FA]">
+    <View className="flex-1 bg-white">
       <StatusBar style="light" />
       <ScrollView showsVerticalScrollIndicator={false}>
         
@@ -142,6 +144,7 @@ export default function ProfileScreen() {
               key={item.id}
               activeOpacity={0.9}
               onPress={() => {
+                triggerHaptic('light');
                 const routes = { 'orders': '/orders', 'addresses': '/addresses' };
                 if (routes[item.id]) router.push(routes[item.id]);
               }}
@@ -163,6 +166,10 @@ export default function ProfileScreen() {
               {sec.items.map((item, index) => (
                 <TouchableOpacity 
                   key={item.label}
+                  onPress={() => {
+                     triggerHaptic('light');
+                     if (item.route) router.push(item.route);
+                  }}
                   className={`flex-row items-center justify-between p-5 ${index !== sec.items.length - 1 ? 'border-b border-gray-50' : ''}`}
                 >
                   <View className="flex-row items-center">

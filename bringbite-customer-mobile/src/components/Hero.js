@@ -1,14 +1,127 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Modal, TextInput, ActivityIndicator, Alert, ImageBackground, Image, PanResponder, Dimensions } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Modal, TextInput, ActivityIndicator, Alert, ImageBackground, Image, PanResponder, Dimensions, AppState, Linking, Animated as RNAnimated } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { useSharedValue, useAnimatedStyle, withSpring, withTiming, runOnJS, withRepeat, withSequence } from 'react-native-reanimated';
+import Animated, { useSharedValue, useAnimatedStyle, withSpring, withTiming, runOnJS, withRepeat, withSequence, interpolateColor } from 'react-native-reanimated';
 import { MapPin, Search as SearchIcon, ChevronDown, Navigation, X, Clock, Users, Star, User, Home, Briefcase, Lock, Zap, TrendingUp, Percent, SlidersHorizontal, Mic } from 'lucide-react-native';
 import * as Location from 'expo-location';
 import { useRouter } from 'expo-router';
 import { Input } from './Input';
 import { useSelector, useDispatch } from 'react-redux';
-import { setLocation, openLocationModal, closeLocationModal } from '../store/slices/locationSlice';
+import { setLocation, openLocationModal, closeLocationModal, setHasInitiatedLocationFlow } from '../store/slices/locationSlice';
+import triggerHaptic from '../utils/haptics';
+
+const LocationToggleRow = ({ onRequestLocation }) => {
+    const [loading, setLoading] = useState(false);
+    const [toggleState, setToggleState] = useState('off'); // 'off' | 'on' | 'denied'
+    const thumbTranslateX = useSharedValue(0);
+    const trackBgAnim = useSharedValue(0);
+
+    const checkStatus = async () => {
+        try {
+            const perm = await Location.getForegroundPermissionsAsync();
+            const services = await Location.hasServicesEnabledAsync();
+
+            if (perm.status === 'granted' && services) {
+                setToggleState('on');
+                thumbTranslateX.value = withSpring(18, { stiffness: 300, damping: 25 });
+                trackBgAnim.value = withTiming(1, { duration: 200 });
+            } else if (perm.status === 'denied' || (perm.status === 'granted' && !services)) {
+                setToggleState('denied');
+                thumbTranslateX.value = withSpring(0, { stiffness: 300, damping: 25 });
+                trackBgAnim.value = withTiming(0, { duration: 200 });
+            } else {
+                setToggleState('off');
+                thumbTranslateX.value = withSpring(0, { stiffness: 300, damping: 25 });
+                trackBgAnim.value = withTiming(0, { duration: 200 });
+            }
+        } catch (e) {
+            console.warn("Check location error:", e);
+        }
+    };
+
+    useEffect(() => {
+        checkStatus();
+        const sub = AppState.addEventListener('change', (next) => {
+            if (next === 'active') checkStatus();
+        });
+        return () => sub.remove();
+    }, []);
+
+    const handleTogglePress = async () => {
+        if (toggleState === 'on') return;
+
+        if (toggleState === 'denied') {
+            Linking.openSettings();
+            return;
+        }
+
+        setLoading(true);
+        try {
+            const { status } = await Location.requestForegroundPermissionsAsync();
+            if (status === 'granted') {
+                const services = await Location.hasServicesEnabledAsync();
+                if (services) {
+                    setToggleState('on');
+                    thumbTranslateX.value = withSpring(18, { stiffness: 300, damping: 25 });
+                    trackBgAnim.value = withTiming(1, { duration: 200 });
+                    if (onRequestLocation) onRequestLocation();
+                } else {
+                    try {
+                        await Location.enableNetworkProviderAsync();
+                        const now = await Location.hasServicesEnabledAsync();
+                        if (now) {
+                            setToggleState('on');
+                            thumbTranslateX.value = withSpring(18, { stiffness: 300, damping: 25 });
+                            trackBgAnim.value = withTiming(1, { duration: 200 });
+                            if (onRequestLocation) onRequestLocation();
+                        } else {
+                            setToggleState('denied');
+                        }
+                    } catch (e) { setToggleState('denied'); }
+                }
+            } else {
+                setToggleState('denied');
+            }
+        } catch (e) { setToggleState('denied'); }
+        finally { setLoading(false); }
+    };
+
+    const trackBgStyle = useAnimatedStyle(() => ({
+        backgroundColor: interpolateColor(trackBgAnim.value, [0, 1], ['#DDDDDD', '#E8500A']),
+    }));
+
+    const thumbStyle = useAnimatedStyle(() => ({
+        transform: [{ translateX: thumbTranslateX.value }],
+    }));
+
+    if (toggleState === 'on') return null;
+
+    return (
+        <View style={{ paddingHorizontal: 20, marginBottom: 12 }}>
+            <TouchableOpacity 
+                style={{
+                    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+                    backgroundColor: '#FFFFFF', borderRadius: 12, borderWidth: 1, borderColor: '#EEEEEE',
+                    height: 48, paddingHorizontal: 16, shadowColor: '#000', shadowOffset: { width: 0, height: 1 },
+                    shadowOpacity: 0.05, shadowRadius: 4, elevation: 1,
+                }}
+                activeOpacity={0.8}
+                onPress={handleTogglePress}
+            >
+                <Text style={{ fontSize: 13, fontWeight: '600', color: '#1C1C2E' }}>
+                    {loading ? 'Enabling...' : 'Turn on Location'}
+                </Text>
+
+                <Animated.View style={[{ width: 38, height: 20, borderRadius: 10, padding: 2, justifyContent: 'center' }, trackBgStyle]}>
+                    <Animated.View style={[{ width: 16, height: 16, borderRadius: 8, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.1, shadowRadius: 2 }, thumbStyle]}>
+                        {loading && <ActivityIndicator size="small" color="#E8500A" style={{ transform: [{ scale: 0.6 }] }} />}
+                    </Animated.View>
+                </Animated.View>
+            </TouchableOpacity>
+        </View>
+    );
+};
 
 export const Hero = ({ section = 'all' }) => {
     const dispatch = useDispatch();
@@ -17,6 +130,54 @@ export const Hero = ({ section = 'all' }) => {
     const locationState = useSelector((state) => state.location);
     const { user } = useSelector((state) => state.user);
     const insets = useSafeAreaInsets();
+    
+// Isolated sub-component with Standard Animated API for total reliable state updates
+const AutoTicker = () => {
+    const placeholderItems = ["'pizza'", "'burger'", "'biryani'", "'tiffin meals'", "'desserts'"];
+    const [placeholderIndex, setPlaceholderIndex] = useState(0);
+    const fadeAnim = useRef(new RNAnimated.Value(0)).current;
+
+    useEffect(() => {
+        const interval = setInterval(() => {
+            // Slide up & fade out
+            RNAnimated.timing(fadeAnim, {
+                toValue: -14,
+                duration: 250,
+                useNativeDriver: true
+            }).start(() => {
+                // Change State
+                setPlaceholderIndex(prev => (prev + 1) % placeholderItems.length);
+                // Position at bottom
+                fadeAnim.setValue(14);
+                // Spring into place
+                RNAnimated.spring(fadeAnim, {
+                    toValue: 0,
+                    damping: 12,
+                    useNativeDriver: true
+                }).start();
+            });
+        }, 2200);
+        return () => clearInterval(interval);
+    }, []);
+
+    const opacity = fadeAnim.interpolate({
+        inputRange: [-14, 0, 14],
+        outputRange: [0, 1, 0]
+    });
+
+    return (
+        <RNAnimated.Text style={{ 
+            color: '#555555', 
+            fontSize: 14, 
+            fontWeight: '700', 
+            marginLeft: 0,
+            opacity: opacity,
+            transform: [{ translateY: fadeAnim }]
+        }}>
+            {placeholderItems[placeholderIndex]}
+        </RNAnimated.Text>
+    );
+};
     
     // Fallback if no location exists
     const selectedTitle = locationState?.title || "Set Location";
@@ -59,6 +220,7 @@ export const Hero = ({ section = 'all' }) => {
     }, [isModalVisible]);
 
     const handleCloseModal = () => {
+        triggerHaptic('light');
         dispatch(closeLocationModal());
     };
 
@@ -75,6 +237,7 @@ export const Hero = ({ section = 'all' }) => {
             },
             onPanResponderRelease: (_, gs) => {
                 if (gs.dy > DISMISS_THRESHOLD || gs.vy > 0.5) {
+                    triggerHaptic('light');
                     backdropOpacity.value = withTiming(0, { duration: 250 });
                     slideAnim.value = withTiming(SCREEN_HEIGHT, { duration: 250 }, () => {
                         runOnJS(setLocalVisible)(false);
@@ -151,7 +314,7 @@ export const Hero = ({ section = 'all' }) => {
         return 'Late night hunger? 🌙';
     };
 
-    const [showTooltip, setShowTooltip] = useState(selectedTitle === 'Set Location');
+
     const [selectedCategory, setSelectedCategory] = useState(0);
     const [selectedFilter, setSelectedFilter] = useState(null);
     const [bannerIndex, setBannerIndex] = useState(0);
@@ -163,6 +326,7 @@ export const Hero = ({ section = 'all' }) => {
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             className="pb-5"
+            style={{ paddingTop: Math.max(insets.top, 10) }}
         >
             {/* Enhanced Header with Location */}
             <View className="px-4 pt-3 pb-4">
@@ -171,10 +335,10 @@ export const Hero = ({ section = 'all' }) => {
                     <TouchableOpacity 
                         className="flex-row items-center gap-2 flex-1 px-1 py-2 mr-3"
                         onPress={() => {
-                            setShowTooltip(false);
+                            triggerHaptic('light');
                             dispatch(openLocationModal());
                         }}
-                        activeOpacity={0.8}
+                        activeOpacity={0.7}
                     >
                         <MapPin size={24} color="#FFFFFF" strokeWidth={2.5} />
                         <View className="flex-1">
@@ -194,6 +358,7 @@ export const Hero = ({ section = 'all' }) => {
                     <TouchableOpacity 
                         className="bg-white/20 rounded-full p-2.5 border border-white/30"
                         onPress={() => {
+                            triggerHaptic('light');
                             if (user) {
                                 router.push('/profile');
                             } else {
@@ -213,33 +378,13 @@ export const Hero = ({ section = 'all' }) => {
                     </TouchableOpacity>
                 </View>
 
-                {/* Tooltip for first-time users */}
-                {showTooltip && selectedTitle === 'Set Location' && (
-                    <View className="absolute top-[72px] left-4 right-16 bg-[#03081F] px-4 py-3 rounded-2xl shadow-xl flex-row items-center z-50"
-                        style={{
-                            shadowColor: '#000',
-                            shadowOffset: { width: 0, height: 8 },
-                            shadowOpacity: 0.3,
-                            shadowRadius: 12,
-                            elevation: 10,
-                        }}
-                    >
-                        <View className="absolute top-[-8px] left-8 w-4 h-4 bg-[#03081F] transform rotate-45" />
-                        <View className="bg-orange-500 p-1.5 rounded-lg mr-2">
-                            <MapPin size={14} color="#FFF" strokeWidth={2.5} />
-                        </View>
-                        <Text className="text-white font-bold text-[12px] flex-1">
-                            👋 Tap here to set your delivery location
-                        </Text>
-                        <TouchableOpacity onPress={() => setShowTooltip(false)} className="ml-2 p-1">
-                            <X size={16} color="white" strokeWidth={2.5} />
-                        </TouchableOpacity>
-                    </View>
-                )}
 
                 {/* Search Bar */}
                 <TouchableOpacity 
-                    onPress={() => router.push('/search')}
+                    onPress={() => {
+                        triggerHaptic('light');
+                        router.push('/search');
+                    }}
                     activeOpacity={0.9}
                     style={{
                         flexDirection: 'row',
@@ -254,17 +399,20 @@ export const Hero = ({ section = 'all' }) => {
                         shadowOpacity: 0.07,
                         shadowRadius: 10,
                         elevation: 3,
+                        marginBottom: 16
                     }}
                 >
                     <View style={{ paddingLeft: 14 }}>
                         <SearchIcon size={18} color="#E8500A" strokeWidth={2.5} />
                     </View>
-                    <Text style={{ flex: 1, color: '#BBBBBB', fontSize: 15, fontWeight: '400', marginLeft: 10 }}>
-                        Search dishes, restaurants...
-                    </Text>
-                    <TouchableOpacity style={{ paddingRight: 14 }} activeOpacity={0.7}>
-                        <Mic size={18} color="#BBBBBB" strokeWidth={2} />
-                    </TouchableOpacity>
+                    <View style={{ flex: 1, height: '100%', flexDirection: 'row', alignItems: 'center' }}>
+                        <Text style={{ color: '#555555', fontSize: 14, fontWeight: '700', marginLeft: 10 }}>
+                            Search for
+                        </Text>
+                        <View style={{ flex: 1, height: '100%', justifyContent: 'center', overflow: 'hidden', marginLeft: 2 }}>
+                            <AutoTicker />
+                        </View>
+                    </View>
                 </TouchableOpacity>
             </View>
 
@@ -319,7 +467,7 @@ export const Hero = ({ section = 'all' }) => {
         </LinearGradient>
     );
 
-    const renderSearch = () => null; // Search is now integrated in renderTop
+    const renderSearch = () => null; // Search has been restored above the banner in renderTop
 
     const renderBottom = () => (
         <View className="bg-white pt-4 pb-1">
@@ -337,7 +485,10 @@ export const Hero = ({ section = 'all' }) => {
                             <TouchableOpacity 
                                 key={i} 
                                 className="items-center"
-                                onPress={() => setSelectedCategory(i)}
+                                onPress={() => {
+                                    triggerHaptic('selection');
+                                    setSelectedCategory(i);
+                                }}
                                 activeOpacity={0.8}
                             >
                                 <View 
@@ -382,8 +533,10 @@ export const Hero = ({ section = 'all' }) => {
                                 key={i}
                                 onPress={() => {
                                     if (i === 0) {
+                                        triggerHaptic('light');
                                         setIsFilterModalVisible(true);
                                     } else {
+                                        triggerHaptic('selection');
                                         setSelectedFilter(isActive ? null : i);
                                     }
                                 }}
@@ -448,7 +601,7 @@ export const Hero = ({ section = 'all' }) => {
 
                     {/* Modal Header */}
                     <View className="flex-row items-center justify-between px-5 pt-2 pb-4 border-b border-gray-100">
-                        <Text className="text-[22px] font-black text-dark">Select a location</Text>
+                        <Text className="text-[22px] font-black text-dark">Select Your Location</Text>
                         <TouchableOpacity 
                             onPress={handleCloseModal} 
                             className="bg-gray-100 p-2.5 rounded-full"
@@ -479,11 +632,16 @@ export const Hero = ({ section = 'all' }) => {
                         className="flex-1"
                         showsVerticalScrollIndicator={false}
                         bounces={true}
-                        contentContainerStyle={{ paddingBottom: 40 }}
+                        contentContainerStyle={{ paddingBottom: 40, paddingTop: 12 }}
                     >
+
+
                         {/* Current Location Action */}
                         <TouchableOpacity 
-                            onPress={requestLocation}
+                            onPress={() => {
+                                triggerHaptic('light');
+                                requestLocation();
+                            }}
                             disabled={isLoadingLocation}
                             className="flex-row items-center px-5 py-5 bg-orange-50/50 mx-5 rounded-2xl mb-4"
                             activeOpacity={0.7}
@@ -524,6 +682,7 @@ export const Hero = ({ section = 'all' }) => {
                                 <Text className="text-dark font-black text-xl mb-6 text-center tracking-tight leading-6">Please log in to see{"\n"}saved addresses</Text>
                                 <TouchableOpacity 
                                     onPress={() => {
+                                        triggerHaptic('light');
                                         dispatch(closeLocationModal());
                                         router.push('/auth');
                                     }}
@@ -548,6 +707,7 @@ export const Hero = ({ section = 'all' }) => {
                                                 <TouchableOpacity
                                                     key={addr.id}
                                                     onPress={() => {
+                                                        triggerHaptic('light');
                                                         dispatch(setLocation({
                                                             address: addr.address,
                                                             lat: addr.lat,
@@ -585,6 +745,7 @@ export const Hero = ({ section = 'all' }) => {
                                 {/* Add New Address */}
                                 <TouchableOpacity 
                                     onPress={() => {
+                                        triggerHaptic('light');
                                         dispatch(closeLocationModal());
                                         router.push('/manual-search');
                                     }}
@@ -642,7 +803,8 @@ export const Hero = ({ section = 'all' }) => {
                 }
             },
             onPanResponderRelease: (_, gs) => {
-                if (gs.dy > DISMISS_THRESHOLD || gs.vy > 0.5) {
+                 if (gs.dy > DISMISS_THRESHOLD || gs.vy > 0.5) {
+                    triggerHaptic('light');
                     filterTranslateY.value = withTiming(SCREEN_HEIGHT, { duration: 250 }, () => {
                         runOnJS(setIsFilterModalVisible)(false);
                     });
@@ -708,7 +870,10 @@ export const Hero = ({ section = 'all' }) => {
                                 return (
                                     <TouchableOpacity 
                                         key={idx} 
-                                        onPress={() => setSelectedSort(idx)}
+                                        onPress={() => {
+                                            triggerHaptic('selection');
+                                            setSelectedSort(idx);
+                                        }}
                                         activeOpacity={0.7}
                                         style={{ 
                                             height: 48, 
@@ -751,7 +916,10 @@ export const Hero = ({ section = 'all' }) => {
                                     return (
                                         <TouchableOpacity 
                                             key={idx}
-                                            onPress={() => toggleChoice(idx)}
+                                            onPress={() => {
+                                                triggerHaptic('selection');
+                                                toggleChoice(idx);
+                                            }}
                                             activeOpacity={0.7}
                                             style={{
                                                 height: 36,
@@ -788,7 +956,10 @@ export const Hero = ({ section = 'all' }) => {
                                     return (
                                         <TouchableOpacity 
                                             key={idx}
-                                            onPress={() => toggleCuisine(idx)}
+                                            onPress={() => {
+                                                triggerHaptic('selection');
+                                                toggleCuisine(idx);
+                                            }}
                                             activeOpacity={0.7}
                                             style={{
                                                 height: 36,
@@ -828,6 +999,7 @@ export const Hero = ({ section = 'all' }) => {
                             {/* Clear All Button */}
                             <TouchableOpacity 
                                 onPress={() => {
+                                    triggerHaptic('medium');
                                     setSelectedSort(0);
                                     setSelectedChoices([]);
                                     setSelectedCuisines([]);
@@ -840,7 +1012,10 @@ export const Hero = ({ section = 'all' }) => {
 
                             {/* Apply Filters Button */}
                             <TouchableOpacity 
-                                onPress={() => setIsFilterModalVisible(false)}
+                                onPress={() => {
+                                    triggerHaptic('medium');
+                                    setIsFilterModalVisible(false);
+                                }}
                                 style={{ flex: 2, height: 50, borderRadius: 100, backgroundColor: '#E8500A', alignItems: 'center', justifyContent: 'center', position: 'relative' }}
                                 activeOpacity={0.8}
                             >
