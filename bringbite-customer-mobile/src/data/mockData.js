@@ -341,3 +341,72 @@ export const menuItems = {
       ],
   },
 };
+
+export const tiffinProviders = [
+  {
+      id: 101,
+      name: "Mom's Kitchen Tiffin",
+      logo: 'https://images.unsplash.com/photo-1556910103-1c02745aae4d?w=200&h=200&fit=crop',
+      bgColor: '#FFFFFF',
+      rating: 4.8,
+      reviews: '2k+',
+      pricePerMeal: '80',
+      cuisines: ['Home-style', 'North Indian'],
+      bannerImage: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=800&q=80',
+      isPureVeg: true,
+      isVerified: true,
+      foodType: 'veg',
+      shortDesc: "Authentic home cooked meals delivered fresh daily.",
+      moreInfo: { openNow: true, closesAt: '9:00 PM', opensAt: '8:00 AM', address: 'Sector 62, Noida' },
+  },
+  {
+      id: 102,
+      name: "Fit & Fresh Meals",
+      logo: 'https://images.unsplash.com/photo-1490818387583-1b5f2223d20d?w=200&h=200&fit=crop',
+      bgColor: '#FFFFFF',
+      rating: 4.5,
+      reviews: '1.5k+',
+      pricePerMeal: '120',
+      cuisines: ['Diet', 'Healthy'],
+      bannerImage: 'https://images.unsplash.com/photo-1490818387583-1b5f2223d20d?w=800&q=80',
+      isPureVeg: false,
+      isVerified: true,
+      foodType: 'both',
+      shortDesc: "Calorie counted nutritious meals for fitness enthusiasts.",
+      moreInfo: { openNow: true, closesAt: '10:00 PM', opensAt: '7:00 AM', address: 'Sector 50, Noida' },
+  }
+];
+
+export const tiffinPlans = {
+  101: {
+      plans: [
+          { id: 'p1', name: '7 Days Trial', duration: 7, pricePerMeal: 85, tagline: 'Perfect for starters' },
+          { id: 'p2', name: '15 Days Basic', duration: 15, pricePerMeal: 80, tagline: 'Most popular', popular: true },
+          { id: 'p3', name: '30 Days Monthly', duration: 30, pricePerMeal: 75, tagline: 'Best Value' }
+      ],
+      menu: {
+          'Mon': { lunch: 'Aloo Gobi, Dal Tadka, 4 Roti, Salad', dinner: 'Kadhi Pakora, Rice, 2 Roti' },
+          'Tue': { lunch: 'Rajma, Rice, Mix Veg, 2 Roti', dinner: 'Paneer Bhurji, Dal Makhani, 4 Roti' },
+          'Wed': { lunch: 'Chole, Bhature/Roti, Rice', dinner: 'Lauki Kofta, Dal, 4 Roti' },
+          'Thu': { lunch: 'Matar Paneer, Dal, 4 Roti', dinner: 'Khichdi, Papad, Pickle, Curd' },
+          'Fri': { lunch: 'Bhindi Masala, Dal, 4 Roti', dinner: 'Aloo Matar, Dal Tadka, 4 Roti' },
+          'Sat': { lunch: 'Special Thali (Paneer Butter Masala, Dal, Dessert)', dinner: 'Mix Dal, Jeera Aloo, 4 Roti' },
+          'Sun': { lunch: 'Puri Sabzi, Halwa', dinner: 'No Meals Available' }
+      }
+  },
+  102: {
+      plans: [
+          { id: 'p101', name: 'Weekly Keto', duration: 7, pricePerMeal: 130, tagline: 'Low carb plan' },
+          { id: 'p102', name: 'Monthly Balanced', duration: 30, pricePerMeal: 110, tagline: 'High protein', popular: true }
+      ],
+      menu: {
+          'Mon': { lunch: 'Grilled Chicken Breasts, Quinoa Salad', dinner: 'Paneer Tikka Salad, Boiled Veggies' },
+          'Tue': { lunch: 'Brown Rice, Tofu Curry', dinner: 'Chicken Soup, Sauteed Greens' },
+          'Wed': { lunch: 'Egg Whites, Multigrain Roti', dinner: 'Fish Curry, Millet Rice' },
+          'Thu': { lunch: 'Lentil Soup, Mixed Greens', dinner: 'Grilled Soya Chaap, Side Salad' },
+          'Fri': { lunch: 'Chicken Oat Bowl', dinner: 'Quinoa Khichdi' },
+          'Sat': { lunch: 'Multigrain Pasta with Veggies', dinner: 'Boiled Chicken Salad' },
+          'Sun': { lunch: 'Healthy Pizza Slice', dinner: 'Fruit Bowl, Nuts' }
+      }
+  }
+};

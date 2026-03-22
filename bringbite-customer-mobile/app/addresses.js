@@ -36,7 +36,7 @@ export default function AddressesScreen() {
     };
 
     return (
-        <SafeAreaView className="flex-1 bg-[#F2F4FA]" edges={['top', 'bottom']}>
+        <SafeAreaView className="flex-1 bg-white" edges={['top', 'bottom']}>
             <StatusBar style="dark" />
             
             {/* Header layout frame setups */}

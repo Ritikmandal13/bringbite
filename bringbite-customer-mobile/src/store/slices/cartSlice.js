@@ -10,6 +10,7 @@ const initialState = {
     pendingItem: null, // item waiting for conflict resolution
     coupon: null, // { code, discount }
     deliveryInstructions: '',
+    isScrollingDown: false,
 };
 
 const saveState = async (state) => {
@@ -116,6 +117,9 @@ const cartSlice = createSlice({
         setIsCartOpen: (state, action) => {
             state.isCartOpen = action.payload;
         },
+        setIsScrollingDown: (state, action) => {
+            state.isScrollingDown = action.payload;
+        },
         closeErrorModal: (state) => {
             state.errorModalOpen = false;
             state.pendingItem = null;
@@ -142,6 +146,7 @@ export const {
     clearCart,
     replaceCart,
     setIsCartOpen,
+    setIsScrollingDown,
     closeErrorModal,
     applyCoupon,
     removeCoupon,

@@ -4,6 +4,7 @@ import { categories, restaurants } from "../src/data/mockData";
 import { useState } from "react";
 import { CategoryCard, RestaurantCard } from "../src/components/Cards";
 import { useRouter } from "expo-router";
+import triggerHaptic from "../src/utils/haptics";
 
 export default function SearchScreen() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -15,7 +16,7 @@ export default function SearchScreen() {
   );
 
   return (
-    <View className="flex-1 bg-cream px-4 pt-14">
+    <View className="flex-1 bg-white px-4 pt-14">
       {/* Search Header */}
       <View className="flex-row items-center gap-3 mb-6">
         <View className="flex-1 flex-row items-center bg-white rounded-2xl px-4 py-3 shadow-sm border border-gray-100">
@@ -26,6 +27,7 @@ export default function SearchScreen() {
             value={searchQuery}
             onChangeText={setSearchQuery}
             placeholderTextColor="#9CA3AF"
+            autoFocus={true}
           />
         </View>
         <TouchableOpacity className="w-12 h-12 bg-dark rounded-2xl items-center justify-center">
@@ -73,7 +75,7 @@ export default function SearchScreen() {
             keyExtractor={item => item.id.toString()}
             renderItem={({ item }) => (
               <TouchableOpacity 
-                onPress={() => router.push(`/restaurant/${item.id}`)}
+                onPress={() => { triggerHaptic('light'); router.push(`/restaurant/${item.id}`); }}
                 className="bg-white rounded-3xl p-4 mb-4 flex-row items-center shadow-sm border border-gray-100"
               >
                  <View className="w-16 h-16 bg-gray-50 rounded-2xl items-center justify-center mr-4 p-2">

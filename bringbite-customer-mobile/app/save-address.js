@@ -36,7 +36,15 @@ export default function SaveAddressScreen() {
     
     // Small delay to ensure Redux state is committed before navigating
     setTimeout(() => {
-      router.navigate('/(tabs)');
+      if (params.redirect === '/tiffin/checkout') {
+         // Pop iteratively to return to standard mounted Checkout parameters
+         router.back();
+         setTimeout(() => router.back(), 100);
+      } else if (params.redirect) {
+         router.navigate(params.redirect);
+      } else {
+         router.navigate('/(tabs)');
+      }
     }, 100);
   };
 

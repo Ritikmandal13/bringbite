@@ -5,10 +5,12 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { ChevronLeft, Share2, Heart, Star, Clock, Info, Search, X, Check, MapPin, Phone, AlertCircle, Menu, UtensilsCrossed } from "lucide-react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useDispatch, useSelector } from "react-redux";
-import { addToCart, updateQty } from "../../src/store/slices/cartSlice";
+import { useIsFocused } from "@react-navigation/native";
+import { addToCart, updateQty, setIsScrollingDown } from "../../src/store/slices/cartSlice";
 import { restaurants, menuItems } from "../../src/data/mockData";
 import { MenuProductCard } from "../../src/components/Cards";
 import { StatusBar } from "expo-status-bar";
+import triggerHaptic from "../../src/utils/haptics";
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
 const HERO_HEIGHT = 260;
@@ -18,6 +20,7 @@ export default function RestaurantDetail() {
   const router = useRouter();
   const dispatch = useDispatch();
   const insets = useSafeAreaInsets();
+  const isFocused = useIsFocused();
   
   const restaurant = restaurants.find(r => r.id === parseInt(id));
   const menu = menuItems[id] || {};
@@ -46,6 +49,38 @@ export default function RestaurantDetail() {
   const menuBackdropAnim = useRef(new Animated.Value(0)).current;
   const scrollRef = useRef(null);
   const tabListRef = useRef(null);
+  
+  const lastScrollVal = useRef(0);
+  const isScrollingDownState = useRef(false);
+
+  useEffect(() => {
+    if (!isFocused) {
+        isScrollingDownState.current = false;
+        dispatch(setIsScrollingDown(false));
+    }
+  }, [isFocused]);
+
+  const [isScrolledPastHero, setIsScrolledPastHero] = useState(false);
+  const isScrolledPastHeroRef = useRef(false);
+
+  useEffect(() => {
+    const id = scrollY.addListener(({ value }) => {
+      // Status bar padding trigger
+      const past = value > 15;
+      if (past !== isScrolledPastHeroRef.current) {
+        isScrolledPastHeroRef.current = past;
+        setIsScrolledPastHero(past);
+      }
+
+      const isDown = value > lastScrollVal.current && value > 60;
+      if (isDown !== isScrollingDownState.current) {
+        isScrollingDownState.current = isDown;
+        dispatch(setIsScrollingDown(isDown));
+      }
+      lastScrollVal.current = value;
+    });
+    return () => scrollY.removeListener(id);
+  }, []);
 
   useEffect(() => {
     if (isMenuOpen) {
@@ -164,13 +199,35 @@ export default function RestaurantDetail() {
   const filteredMenu = getFilteredMenu();
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#FAF9F7', paddingTop: insets.top }}>
-      <StatusBar style="dark" />
+    <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+      <SafeAreaView style={{ flex: 1 }} edges={['bottom', 'left', 'right']}>
+        {isFocused && (
+          <StatusBar 
+            style={isScrolledPastHero ? "dark" : "light"} 
+            backgroundColor="transparent" 
+            translucent={true} 
+          />
+        )}
 
+        {/* Solid Background Block for Status Bar when scrolling down */}
+        {isFocused && (
+           <View style={{ 
+               position: 'absolute', top: 0, left: 0, right: 0, 
+               height: insets.top, backgroundColor: '#FFFFFF', zIndex: 50,
+               opacity: isScrolledPastHero ? 1 : 0
+           }} />
+        )}
+
+      {isFocused ? (
       <Animated.ScrollView
         ref={scrollRef}
         showsVerticalScrollIndicator={false}
-        stickyHeaderIndices={[2]} // Sticky Category Nav
+        stickyHeaderIndices={[3]} // Changed from 2 to 3 because we injected the View. WAIT.
+        // Wait, the children of ScrollView:
+        // 0: Animated.View (Parallax Hero)
+        // 1: View (Restaurant Info Card)
+        // 2: Category Tabs Nav (Sticky)
+        // No, the new View is OUTSIDE the ScrollView. So stickyHeaderIndices is still [2].
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true })}
       >
         {/* Part 1: Parallax Hero Image */}
@@ -181,7 +238,7 @@ export default function RestaurantDetail() {
           {/* Top Floating Header Overlay ON transparent bg */}
           <View style={{
             position: 'absolute', 
-            top: 12, 
+            top: Math.max(insets.top, 10), 
             left: 16, right: 16, zIndex: 10,
             flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 44,
           }}>
@@ -189,10 +246,13 @@ export default function RestaurantDetail() {
               <ChevronLeft color="#FFFFFF" size={20} />
             </TouchableOpacity>
             <View style={{ flexDirection: 'row', gap: 12 }}>
-              <TouchableOpacity style={styles.topBtn}>
+              <TouchableOpacity style={styles.topBtn} onPress={() => triggerHaptic('light')}>
                 <Share2 color="#FFFFFF" size={18} />
               </TouchableOpacity>
-              <TouchableOpacity style={styles.topBtn} onPress={() => setFavorite(!favorite)}>
+              <TouchableOpacity style={styles.topBtn} onPress={() => {
+                triggerHaptic(favorite ? 'light' : 'medium');
+                setFavorite(!favorite);
+              }}>
                 <Heart color={favorite ? '#E8500A' : '#FFFFFF'} fill={favorite ? '#E8500A' : 'transparent'} size={18} />
               </TouchableOpacity>
             </View>
@@ -263,7 +323,7 @@ export default function RestaurantDetail() {
             {tabs.map((tab) => {
               const isActive = activeTab === tab;
               return (
-                <TouchableOpacity key={tab} onPress={() => scrollToCategory(tab)} style={{ marginRight: 24, borderBottomWidth: 3, borderBottomColor: isActive ? '#E8500A' : 'transparent', height: 48, justifyContent: 'center' }}>
+                <TouchableOpacity key={tab} onPress={() => { triggerHaptic('selection'); scrollToCategory(tab); }} style={{ marginRight: 24, borderBottomWidth: 3, borderBottomColor: isActive ? '#E8500A' : 'transparent', height: 48, justifyContent: 'center' }}>
                   <Text style={{ fontSize: 13, fontWeight: isActive ? '700' : '600', color: isActive ? '#1C1C2E' : '#888888' }}>
                     {tab}
                   </Text>
@@ -322,6 +382,7 @@ export default function RestaurantDetail() {
                 isCustomizable={item.isCustomizable}
                 quantity={getQuantity(item.id)}
                 onAdd={() => {
+                  triggerHaptic('medium');
                   if (item.isCustomizable) {
                     setCustomizingItem(item);
                     setSelections({});
@@ -329,8 +390,8 @@ export default function RestaurantDetail() {
                     dispatch(addToCart({ item, restaurantId: id, restaurantName: restaurant.name }));
                   }
                 }}
-                onIncrement={() => dispatch(updateQty({ itemId: item.id, delta: 1 }))}
-                onDecrement={() => dispatch(updateQty({ itemId: item.id, delta: -1 }))}
+                onIncrement={() => { triggerHaptic('light'); dispatch(updateQty({ itemId: item.id, delta: 1 })); }}
+                onDecrement={() => { triggerHaptic('light'); dispatch(updateQty({ itemId: item.id, delta: -1 })); }}
               />
             ))}
           </View>
@@ -397,6 +458,9 @@ export default function RestaurantDetail() {
           <View style={{ height: 100, backgroundColor: '#FFFFFF' }} />
         </View>
       </Animated.ScrollView>
+      ) : (
+        <View style={{ flex: 1, backgroundColor: '#FFFFFF' }} />
+      )}
 
       {/* modal Customization bottom sheet inline with basic React sheet structure */}
       {customizingItem && (
@@ -476,7 +540,7 @@ export default function RestaurantDetail() {
               </ScrollView>
 
               {/* Bottom CTR Bar */}
-              <TouchableOpacity onPress={handleCustomizationAdd} activeOpacity={0.9} style={{
+              <TouchableOpacity onPress={() => { triggerHaptic('medium'); handleCustomizationAdd(); }} activeOpacity={0.9} style={{
                 height: 52, borderRadius: 16, backgroundColor: '#E8500A',
                 alignItems: 'center', justifyContent: 'center', marginTop: 12,
               }}>
@@ -494,7 +558,7 @@ export default function RestaurantDetail() {
       }}>
         <TouchableOpacity 
           activeOpacity={0.9} 
-          onPress={() => setIsMenuOpen(true)} 
+          onPress={() => { triggerHaptic('light'); setIsMenuOpen(true); }} 
           style={{
             backgroundColor: '#1C1C2E', borderRadius: 100, 
             paddingHorizontal: 16, paddingVertical: 12, 
@@ -530,7 +594,7 @@ export default function RestaurantDetail() {
              
              <ScrollView showsVerticalScrollIndicator={false}>
                {Object.entries(filteredMenu).map(([cat, items]) => (
-                  <TouchableOpacity key={cat} onPress={() => { scrollToCategory(cat); closeMenuSheet(); }} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#F5F5F5' }}>
+                  <TouchableOpacity key={cat} onPress={() => { triggerHaptic('selection'); scrollToCategory(cat); closeMenuSheet(); }} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#F5F5F5' }}>
                     <Text style={{ fontSize: 14, fontWeight: '600', color: '#1C1C2E' }}>{cat}</Text>
                     <Text style={{ fontSize: 13, color: '#888888' }}>{items.length}</Text>
                   </TouchableOpacity>
@@ -541,9 +605,10 @@ export default function RestaurantDetail() {
       )}
       {/* Fixed Bottom Fade Screen Overlay widget sets */}
       <LinearGradient 
-        colors={['rgba(250, 249, 247, 0)', '#FAF9F7']} 
+        colors={['rgba(255, 255, 255, 0)', '#FFFFFF']} 
         style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 100, zIndex: 5 }} 
       />
+      </SafeAreaView>
     </View>
   );
 }

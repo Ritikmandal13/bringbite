@@ -1,13 +1,17 @@
 import React, { useRef, useState, useEffect } from "react";
 import { View, ScrollView, Text, TouchableOpacity, Dimensions, FlatList, Image, ImageBackground, Animated as RNAnimated, StyleSheet } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { useRouter } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
+import { useIsFocused } from "@react-navigation/native";
 import { RefreshCw, Check, Clock, Star } from "lucide-react-native";
 import { Hero } from "../../src/components/Hero";
 import { RestaurantCard } from "../../src/components/Cards";
 import { restaurants, pastOrders } from "../../src/data/mockData";
+import triggerHaptic from "../../src/utils/haptics";
+import { useDispatch } from "react-redux";
+import { setIsScrollingDown } from "../../src/store/slices/cartSlice";
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
 const CARD_GAP = 12;
@@ -251,7 +255,7 @@ const CuisineSectionRow = ({ title, restaurants: allRestaurants, tags, router })
         <Text style={{ fontSize: 17, fontWeight: '800', color: '#1C1C2E' }}>
           {title}
         </Text>
-        <TouchableOpacity activeOpacity={0.7}>
+        <TouchableOpacity activeOpacity={0.7} onPress={() => triggerHaptic('light')}>
           <Text style={{ color: '#E8500A', fontSize: 13, fontWeight: '600' }}>See All →</Text>
         </TouchableOpacity>
       </View>
@@ -286,16 +290,71 @@ const CuisineSectionRow = ({ title, restaurants: allRestaurants, tags, router })
 // === Main Home Screen ===
 export default function HomeScreen() {
   const router = useRouter();
+  const isFocused = useIsFocused();
+  const dispatch = useDispatch();
   const hasPastOrders = pastOrders && pastOrders.length > 0;
+  const insets = useSafeAreaInsets();
+  
+  const lastScrollY = useRef(0);
+  const isScrollingDownState = useRef(false);
+
+  const [isScrolledPastHero, setIsScrolledPastHero] = useState(false);
+  const isScrolledPastHeroRef = useRef(false);
+
+  useEffect(() => {
+    if (!isFocused) {
+        isScrollingDownState.current = false;
+        dispatch(setIsScrollingDown(false));
+    }
+  }, [isFocused]);
+
+  const handleScroll = (event) => {
+    const currentOffset = event.nativeEvent.contentOffset.y;
+    
+    // Status Bar Background logic
+    const pastHero = currentOffset > 15;
+    if (pastHero !== isScrolledPastHeroRef.current) {
+        isScrolledPastHeroRef.current = pastHero;
+        setIsScrolledPastHero(pastHero);
+    }
+
+    const direction = currentOffset > lastScrollY.current ? "down" : "up";
+    const isDown = direction === "down" && currentOffset > 50;
+
+    if (isDown !== isScrollingDownState.current) {
+        isScrollingDownState.current = isDown;
+        dispatch(setIsScrollingDown(isDown));
+    }
+    lastScrollY.current = currentOffset;
+  };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#FAF9F7' }} edges={['top', 'bottom']}>
-      <StatusBar style="dark" backgroundColor="#FAF9F7" />
-      <ScrollView 
-        showsVerticalScrollIndicator={false}
-        stickyHeaderIndices={[1]}
-        style={{ backgroundColor: '#FAF9F7' }}
-      >
+    <View style={{ flex: 1, backgroundColor: '#FAF9F7' }}>
+      <SafeAreaView style={{ flex: 1 }} edges={['bottom', 'left', 'right']}>
+        {isFocused && (
+          <StatusBar 
+            style={isScrolledPastHero ? "dark" : "light"} 
+            backgroundColor="transparent" 
+            translucent={true} 
+          />
+        )}
+        
+        {/* Solid Background Block for Status Bar when scrolling down */}
+        {isFocused && (
+           <View style={{ 
+               position: 'absolute', top: 0, left: 0, right: 0, 
+               height: insets.top, backgroundColor: '#FFFFFF', zIndex: 50,
+               opacity: isScrolledPastHero ? 1 : 0
+           }} />
+        )}
+
+        {isFocused ? (
+          <ScrollView 
+          showsVerticalScrollIndicator={false}
+          style={{ backgroundColor: '#FAF9F7' }}
+          onScroll={handleScroll}
+          scrollEventThrottle={16}
+        >
         <Hero section="top" />
         <Hero section="search" />
         <Hero section="bottom" />
@@ -310,7 +369,7 @@ export default function HomeScreen() {
                 <Text style={{ color: '#1C1C2E', fontSize: 22, fontWeight: '800' }}>Popular Restaurants</Text>
               </View>
             </View>
-            <TouchableOpacity activeOpacity={0.7}>
+            <TouchableOpacity activeOpacity={0.7} onPress={() => triggerHaptic('light')}>
               <Text style={{ color: '#E8500A', fontSize: 13, fontWeight: '600' }}>See All →</Text>
             </TouchableOpacity>
           </View>
@@ -339,7 +398,7 @@ export default function HomeScreen() {
 
         {/* ========== SECTION 2 — TIFFIN PLANS BANNER ========== */}
         <View style={{ backgroundColor: '#FFFFFF', paddingTop: 0 }}>
-          <TiffinPlansBanner onPress={() => {/* Navigate to tiffin plans */}} />
+          <TiffinPlansBanner onPress={() => router.push('/tiffin')} />
         </View>
 
         {/* ========== SECTION 3 — CUISINE BASED SECTIONS ========== */}
@@ -358,6 +417,10 @@ export default function HomeScreen() {
         {/* Extra Bottom Spacing for Tab Bar visibility */}
         <View style={{ height: 120, backgroundColor: '#FFFFFF' }} />
       </ScrollView>
-    </SafeAreaView>
+      ) : (
+        <View style={{ flex: 1, backgroundColor: '#FAF9F7' }} />
+      )}
+      </SafeAreaView>
+    </View>
   );
 }
