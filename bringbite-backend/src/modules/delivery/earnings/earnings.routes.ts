@@ -12,4 +12,7 @@ router.get('/summary', deliveryEarningsController.getSummary);
 // GET /api/delivery/earnings/history  — earning records (paginated)
 router.get('/history', deliveryEarningsController.getHistory);
 
+// POST /api/delivery/earnings/payout-request — rider requests payout
+router.post('/payout-request', deliveryEarningsController.requestPayout);
+
 export { router as deliveryEarningsRoutes };

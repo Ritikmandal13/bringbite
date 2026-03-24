@@ -65,6 +65,7 @@ const DeliveryDashboard = () => {
             />
             {currentTask && (
                 <ActiveMissionCard mission={{
+                    id: currentTask.id,
                     restaurant: currentTask?.restaurant?.businessName || 'Restaurant',
                     customer: currentTask?.customerName || 'Customer',
                     distance: 'N/A',

@@ -283,6 +283,43 @@ export class DeliveryAuthController {
       next(error);
     }
   }
+
+  // ─── CHECK EXISTENCE ──────────────────────────────────────────────────────
+  async checkExistence(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { email, phone, aadharNumber, panNumber } = req.query;
+
+      const where: any = { OR: [] };
+      if (email) where.OR.push({ email: email as string });
+      if (phone) where.OR.push({ phone: phone as string });
+      if (aadharNumber) where.OR.push({ aadharNumber: aadharNumber as string });
+      if (panNumber) where.OR.push({ panNumber: panNumber as string });
+
+      if (where.OR.length === 0) {
+        res.status(200).json({ status: 'success', exists: false });
+        return;
+      }
+
+      const existing = await prisma.deliveryPartner.findFirst({ where });
+
+      if (existing) {
+        let field = '';
+        if (email && existing.email === email) field = 'email';
+        else if (phone && existing.phone === phone) field = 'phone';
+        else if (aadharNumber && existing.aadharNumber === aadharNumber) field = 'aadharNumber';
+        else if (panNumber && existing.panNumber === panNumber) field = 'panNumber';
+
+        res.status(200).json({
+          status: 'success',
+          exists: true,
+          field,
+          message: `${field.charAt(0).toUpperCase() + field.slice(1)} already registered`
+        });
+      } else {
+        res.status(200).json({ status: 'success', exists: false });
+      }
+    } catch (error) { next(error); }
+  }
 }
 
 export default new DeliveryAuthController();

@@ -3,7 +3,7 @@ import Navbar from './shared/Navbar';
 import { motion } from 'framer-motion';
 import { Routes, Route, Link, useLocation, Navigate } from 'react-router-dom';
 import {
-    Home, Package, IndianRupee, User, BarChart3
+    Home, Package, IndianRupee, User, BarChart3, HelpCircle
 } from 'lucide-react';
 
 // Components
@@ -12,6 +12,7 @@ import DeliveryTasks from './features/tasks/DeliveryTasks';
 import DeliveryEarnings from './features/earnings/DeliveryEarnings';
 import DeliveryStats from './features/stats/DeliveryStats';
 import DeliveryProfile from './features/profile/DeliveryProfile';
+import SupportCenter from './features/support/SupportCenter';
 
 import { useAppDispatch, useAppSelector } from './store/hooks';
 import { getMe } from './store/slices/authSlice';
@@ -60,6 +61,7 @@ const DeliveryPlatform = () => {
                     <Route path="/earnings" element={<DeliveryEarnings />} />
                     <Route path="/stats" element={<DeliveryStats />} />
                     <Route path="/profile" element={<DeliveryProfile />} />
+                    <Route path="/support" element={<SupportCenter />} />
                 </Routes>
             </main>
 

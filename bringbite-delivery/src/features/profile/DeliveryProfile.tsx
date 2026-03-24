@@ -30,7 +30,7 @@ const DeliveryProfile = () => {
         { label: 'Identity & Documents', icon: FileText, color: 'blue', path: '#' },
         { label: 'Notification Settings', icon: Bell, color: 'amber', path: '#' },
         { label: 'Security & Password', icon: ShieldCheck, color: 'purple', path: '#' },
-        { label: 'Support & Help Center', icon: HelpCircle, color: 'slate', path: '#' }
+        { label: 'Support & Help Center', icon: HelpCircle, color: 'slate', path: '/delivery/support' }
     ];
 
     return (

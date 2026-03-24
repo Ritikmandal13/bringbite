@@ -2,10 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     IndianRupee, TrendingUp, Calendar,
-    ArrowUpRight, Package, Star, CheckCircle2, Clock
+    ArrowUpRight, Package, Star, CheckCircle2, Clock, Wallet
 } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { fetchSummary, fetchEarningsHistory } from '../../store/slices/riderSlice';
+import { fetchSummary, fetchEarningsHistory, fetchPayoutBalance, fetchPayoutHistory, requestPayout, cancelPayout } from '../../store/slices/riderSlice';
+import PayoutRequestModal from './components/PayoutRequestModal';
+import PayoutHistoryTable from './components/PayoutHistoryTable';
+import CashManagementCard from './components/CashManagementCard';
+import Button from '../../shared/Button';
 
 // ─── Helper: Last 7 days labels ───────────────────────────────────────────────
 const getLast7Days = () => {
@@ -23,13 +27,42 @@ const getLast7Days = () => {
 
 const DeliveryEarnings = () => {
     const dispatch = useAppDispatch();
-    const { earnings, stats, earningsHistory, earningsLoading } = useAppSelector(s => s.rider);
+    const { earnings, stats, earningsHistory, earningsLoading, payouts } = useAppSelector(s => s.rider);
     const [timeRange, setTimeRange] = useState<'today' | 'week' | 'month'>('week');
+    const [showPayoutModal, setShowPayoutModal] = useState(false);
+    const [showCashDeposit, setShowCashDeposit] = useState(false);
+
+    // Mock cash data - in real app, fetch from API
+    const cashData = {
+        cashInHand: 3500,
+        todayCashCollected: 1200,
+        cashLimit: 5000,
+    };
+
+    const handleCashDeposit = () => {
+        alert('Cash deposit feature will be implemented soon. Visit nearest BringBite hub to deposit cash.');
+    };
 
     useEffect(() => {
         dispatch(fetchSummary());
         dispatch(fetchEarningsHistory());
+        dispatch(fetchPayoutBalance());
+        dispatch(fetchPayoutHistory());
     }, [dispatch]);
+
+    const handleRequestPayout = async (amount: number) => {
+        await dispatch(requestPayout(amount)).unwrap();
+        dispatch(fetchPayoutBalance());
+        dispatch(fetchPayoutHistory());
+    };
+
+    const handleCancelPayout = async (payoutId: string) => {
+        if (confirm('Are you sure you want to cancel this payout request?')) {
+            await dispatch(cancelPayout(payoutId)).unwrap();
+            dispatch(fetchPayoutBalance());
+            dispatch(fetchPayoutHistory());
+        }
+    };
 
     // ─── Weekly chart data from earningsHistory ────────────────────────────
     const last7Days = getLast7Days();
@@ -72,10 +105,28 @@ const DeliveryEarnings = () => {
 
     return (
         <div className="space-y-6">
+            {/* Payout Request Modal */}
+            <PayoutRequestModal
+                isOpen={showPayoutModal}
+                onClose={() => setShowPayoutModal(false)}
+                availableBalance={payouts.availableBalance}
+                onSubmit={handleRequestPayout}
+            />
+
             {/* Header */}
-            <div>
-                <h1 className="text-2xl font-semibold text-slate-900 mb-1">Earnings</h1>
-                <p className="text-slate-500 text-sm">Track your income and performance</p>
+            <div className="flex items-center justify-between">
+                <div>
+                    <h1 className="text-2xl font-semibold text-slate-900 mb-1">Earnings</h1>
+                    <p className="text-slate-500 text-sm">Track your income and performance</p>
+                </div>
+                <Button
+                    variant="primary"
+                    onClick={() => setShowPayoutModal(true)}
+                    className="flex items-center gap-2"
+                >
+                    <Wallet size={18} />
+                    Request Payout
+                </Button>
             </div>
 
             {/* Time Range Selector */}
@@ -164,6 +215,14 @@ const DeliveryEarnings = () => {
                     </motion.div>
                 ))}
             </div>
+
+            {/* ─── Cash Management Card ─────────────────────────────────────── */}
+            <CashManagementCard
+                cashInHand={cashData.cashInHand}
+                todayCashCollected={cashData.todayCashCollected}
+                cashLimit={cashData.cashLimit}
+                onDeposit={handleCashDeposit}
+            />
 
             {/* ─── Weekly Chart (real data) ─────────────────────────────────── */}
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
@@ -276,6 +335,15 @@ const DeliveryEarnings = () => {
                         <p className="text-slate-500 text-sm">Complete deliveries to see your earnings here</p>
                     </div>
                 )}
+            </div>
+
+            {/* ─── Payout History ─────────────────────────────────────────── */}
+            <div>
+                <PayoutHistoryTable
+                    payouts={payouts.history}
+                    isLoading={payouts.isLoading}
+                    onCancel={handleCancelPayout}
+                />
             </div>
         </div>
     );

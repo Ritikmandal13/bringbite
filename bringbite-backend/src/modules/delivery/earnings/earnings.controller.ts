@@ -138,9 +138,57 @@ export class DeliveryEarningsController {
             total,
             page,
             limit,
-            totalPages: Math.ceil(total / limit),
           },
         },
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // ─── REQUEST PAYOUT (Manual) ──────────────────────────────────────────────
+  async requestPayout(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const partnerId = req.user?.id;
+      if (!partnerId) throw new AppError('Authentication required', 401);
+
+      const { amount } = req.body;
+      if (!amount || amount <= 0) throw new AppError('Invalid payout amount', 400);
+
+      // 1. Get current balance (PENDING earnings)
+      const partner = await prisma.deliveryPartner.findUnique({
+        where: { id: partnerId },
+        select: { totalEarnings: true, bankName: true, accountNumber: true },
+      });
+
+      if (!partner || !partner.accountNumber) {
+        throw new AppError('Complete your bank details first', 400);
+      }
+
+      // 2. Check for existing PENDING request
+      const existing = await prisma.payoutRequest.findFirst({
+        where: { deliveryPartnerId: partnerId, status: 'PENDING' },
+      });
+      if (existing) throw new AppError('You already have a pending payout request', 400);
+
+      // 3. Minimum payout limit (e.g. ₹100)
+      if (amount < 100) throw new AppError('Minimum payout amount is ₹100', 400);
+
+      const requestedAmount = Number(amount);
+
+      // 4. Create payout request
+      const request = await prisma.payoutRequest.create({
+        data: {
+          deliveryPartnerId: partnerId,
+          amount: requestedAmount,
+          status: 'PENDING',
+        },
+      });
+
+      res.status(201).json({
+        status: 'success',
+        message: 'Payout request submitted! Admin will process it soon.',
+        data: { request },
       });
     } catch (error) {
       next(error);
