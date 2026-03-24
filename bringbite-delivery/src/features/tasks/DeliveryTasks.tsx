@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import Button from '../../shared/Button';
 import SuccessModal from '../../shared/SuccessModal';
+import OrderDetailsModal from './components/OrderDetailsModal';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { 
     fetchAvailableTasks, 
@@ -23,6 +24,8 @@ const DeliveryTasks = () => {
     const [activeTab, setActiveTab] = useState('available');
     const [showSuccessModal, setShowSuccessModal] = useState(false);
     const [lastEarnedAmount, setLastEarnedAmount] = useState<number | undefined>(undefined);
+    const [selectedOrder, setSelectedOrder] = useState<any>(null);
+    const [showOrderModal, setShowOrderModal] = useState(false);
 
     useEffect(() => {
         dispatch(fetchAvailableTasks());
@@ -34,11 +37,13 @@ const DeliveryTasks = () => {
         const resultAction = await dispatch(acceptTask(orderId));
         if (acceptTask.fulfilled.match(resultAction)) {
             setActiveTab('active');
+            setShowOrderModal(false);
         }
     };
 
     const handlePickup = async (orderId: string) => {
         await dispatch(confirmStartup(orderId));
+        setShowOrderModal(false);
     };
 
     const handleComplete = async (orderId: string) => {
@@ -47,9 +52,21 @@ const DeliveryTasks = () => {
             const earnedAmount = resultAction.payload?.earning?.amount || 40;
             setLastEarnedAmount(earnedAmount);
             setShowSuccessModal(true);
+            setShowOrderModal(false);
             dispatch(fetchAvailableTasks());
             dispatch(fetchOrderHistory());
         }
+    };
+
+    const handleViewDetails = (order: any) => {
+        setSelectedOrder(order);
+        setShowOrderModal(true);
+    };
+
+    const handleReportIssue = (orderId: string) => {
+        // TODO: Implement issue reporting
+        console.log('Report issue for order:', orderId);
+        alert('Issue reporting will be implemented soon');
     };
 
     const handleNavigation = (lat: number | null, lng: number | null) => {
@@ -62,6 +79,18 @@ const DeliveryTasks = () => {
 
     return (
         <div className="space-y-6">
+            {/* Order Details Modal */}
+            <OrderDetailsModal
+                isOpen={showOrderModal}
+                onClose={() => setShowOrderModal(false)}
+                order={selectedOrder}
+                onAccept={handleAccept}
+                onPickup={handlePickup}
+                onDeliver={handleComplete}
+                onReportIssue={handleReportIssue}
+                isLoading={isLoading}
+            />
+
             {/* Header */}
             <div>
                 <h1 className="text-2xl font-semibold text-slate-900 mb-1">Delivery Tasks</h1>
@@ -107,7 +136,8 @@ const DeliveryTasks = () => {
                                     animate={{ opacity: 1, y: 0 }}
                                     exit={{ opacity: 0, scale: 0.95 }}
                                     transition={{ delay: index * 0.1 }}
-                                    className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden hover:shadow-md transition-shadow"
+                                    onClick={() => handleViewDetails(task)}
+                                    className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden hover:shadow-md transition-shadow cursor-pointer"
                                 >
                                     <div className="p-5 border-b border-slate-100">
                                         <div className="flex items-start justify-between mb-3">
@@ -154,7 +184,10 @@ const DeliveryTasks = () => {
                                             variant="primary"
                                             fullWidth
                                             className="py-3 rounded-xl font-bold"
-                                            onClick={() => handleAccept(task.id)}
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                handleAccept(task.id);
+                                            }}
                                         >
                                             Accept Task
                                         </Button>
@@ -180,7 +213,8 @@ const DeliveryTasks = () => {
                             layout
                             initial={{ opacity: 0, scale: 0.95 }}
                             animate={{ opacity: 1, scale: 1 }}
-                            className={`rounded-3xl border-2 p-6 transition-all shadow-lg ${
+                            onClick={() => handleViewDetails(currentTask)}
+                            className={`rounded-3xl border-2 p-6 transition-all shadow-lg cursor-pointer ${
                                 currentTask.deliveryStatus === 'ASSIGNED'
                                     ? 'bg-gradient-to-br from-amber-50 to-orange-50 border-orange-200 shadow-orange-100'
                                     : 'bg-gradient-to-br from-emerald-50 to-emerald-100 border-emerald-200 shadow-emerald-100'
@@ -228,14 +262,19 @@ const DeliveryTasks = () => {
                             </div>
 
                             <div className="grid grid-cols-2 gap-3 mb-4">
-                                <Button variant="secondary" className="py-4 rounded-2xl bg-white border-slate-100 shadow-sm flex items-center justify-center gap-2">
+                                <Button 
+                                    variant="secondary" 
+                                    className="py-4 rounded-2xl bg-white border-slate-100 shadow-sm flex items-center justify-center gap-2"
+                                    onClick={(e) => e.stopPropagation()}
+                                >
                                     <Phone size={18} />
                                     <span className="text-xs font-black uppercase">Call</span>
                                 </Button>
                                 <Button 
                                     variant="secondary" 
                                     className="py-4 rounded-2xl bg-white border-slate-100 shadow-sm flex items-center justify-center gap-2"
-                                    onClick={() => {
+                                    onClick={(e) => {
+                                        e.stopPropagation();
                                         if (currentTask.deliveryStatus === 'ASSIGNED') {
                                             handleNavigation(currentTask.restaurant.latitude, currentTask.restaurant.longitude);
                                         } else {
@@ -253,7 +292,10 @@ const DeliveryTasks = () => {
                                     variant="primary"
                                     fullWidth
                                     className="py-4 rounded-2xl font-black uppercase tracking-[0.2em] shadow-xl shadow-orange-200"
-                                    onClick={() => handlePickup(currentTask.id)}
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        handlePickup(currentTask.id);
+                                    }}
                                 >
                                     Pick Up Order
                                 </Button>
@@ -262,7 +304,10 @@ const DeliveryTasks = () => {
                                     variant="primary"
                                     fullWidth
                                     className="py-4 rounded-2xl font-black uppercase tracking-[0.2em] bg-emerald-600 hover:bg-emerald-700 shadow-xl shadow-emerald-200"
-                                    onClick={() => handleComplete(currentTask.id)}
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleComplete(currentTask.id);
+                                    }}
                                 >
                                     Confirm Delivery
                                 </Button>
@@ -293,7 +338,8 @@ const DeliveryTasks = () => {
                                     initial={{ opacity: 0, y: 10 }}
                                     animate={{ opacity: 1, y: 0 }}
                                     transition={{ delay: index * 0.05 }}
-                                    className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm"
+                                    onClick={() => handleViewDetails(order)}
+                                    className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm cursor-pointer hover:shadow-md transition-shadow"
                                 >
                                     <div className="p-4 flex items-center gap-4">
                                         <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
