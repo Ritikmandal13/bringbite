@@ -1,0 +1,19 @@
+diff --git a/node_modules/metro-config/src/loadConfig.js b/node_modules/metro-config/src/loadConfig.js
+index 7ac9d88..096da65 100644
+--- a/node_modules/metro-config/src/loadConfig.js
++++ b/node_modules/metro-config/src/loadConfig.js
+@@ -289,8 +289,12 @@ async function loadConfigFile(absolutePath) {
+       }
+     } catch (e) {
+       try {
+-        const configModule = await import(absolutePath);
+-        config = await configModule.default;
++      const configModule = await import(
++        path.isAbsolute(absolutePath) && process.platform === "win32" && !absolutePath.startsWith("file://")
++          ? "file://" + absolutePath.replace(/\\/g, "/")
++          : absolutePath
++      );
++      config = await configModule.default;
+       } catch (error) {
+         let prefix = `Error loading Metro config at: ${absolutePath}\n`;
+         if (

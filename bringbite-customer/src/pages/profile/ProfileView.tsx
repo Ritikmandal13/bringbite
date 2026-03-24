@@ -6,29 +6,97 @@ import {
     LogOut, Package, Heart,
     Plus, Edit2, ChevronRight,
     ShoppingBag, Bell, HelpCircle,
-    Settings, Star
+    Settings, Star, Trash2, X, Calendar, UtensilsCrossed
 } from 'lucide-react';
 import Navbar from "../../components/layout/component/Navbar";
 import Button from "../../components/ui/component/Button";
 import { useUser } from "../../hooks/useUser";
+import api from '../../services/api';
+
+interface SavedAddress {
+    id: string;
+    type: string;
+    address: string;
+    isDefault: boolean;
+}
 
 const ProfileView = () => {
     const navigate = useNavigate();
     const { user, orders, logout } = useUser();
     const [activeTab, setActiveTab] = useState('Orders');
+    const [addresses, setAddresses] = useState<SavedAddress[]>([]);
+    const [showAddForm, setShowAddForm] = useState(false);
+    const [newAddr, setNewAddr] = useState({ type: 'Home', address: '' });
+    const [addrLoading, setAddrLoading] = useState(false);
+    const [subscriptions, setSubscriptions] = useState<any[]>([]);
+    const [subsLoading, setSubsLoading] = useState(false);
 
     useEffect(() => {
-        if (!user) {
-            navigate('/auth');
-        }
+        if (!user) navigate('/auth');
     }, [user, navigate]);
+
+    useEffect(() => {
+        if (activeTab === 'Addresses' && user) fetchAddresses();
+        if (activeTab === 'Tiffins' && user) fetchSubscriptions();
+    }, [activeTab, user]);
+
+    const fetchAddresses = async () => {
+        try {
+            const res = await api.get('/customer/addresses');
+            setAddresses(res.data.data);
+        } catch (e) { console.error(e); }
+    };
+
+    const handleAddAddress = async () => {
+        if (!newAddr.address.trim()) return;
+        setAddrLoading(true);
+        try {
+            await api.post('/customer/addresses', { type: newAddr.type, address: newAddr.address });
+            setNewAddr({ type: 'Home', address: '' });
+            setShowAddForm(false);
+            fetchAddresses();
+        } catch (e) { console.error(e); }
+        finally { setAddrLoading(false); }
+    };
+
+    const handleDeleteAddress = async (id: string) => {
+        try {
+            await api.delete(`/customer/addresses/${id}`);
+            setAddresses(prev => prev.filter(a => a.id !== id));
+        } catch (e) { console.error(e); }
+    };
+
+    const fetchSubscriptions = async () => {
+        setSubsLoading(true);
+        try {
+            const res = await api.get('/customer/tiffin/my-subscriptions');
+            setSubscriptions(res.data.data);
+        } catch (e) { console.error(e); }
+        finally { setSubsLoading(false); }
+    };
+
+    const handlePauseResume = async (id: string, currentStatus: string) => {
+        try {
+            if (currentStatus === 'ACTIVE') await api.patch(`/customer/tiffin/subscriptions/${id}/pause`);
+            else await api.patch(`/customer/tiffin/subscriptions/${id}/resume`);
+            fetchSubscriptions();
+        } catch (e) { console.error(e); }
+    };
+
+    const handleCancelSub = async (id: string) => {
+        try {
+            await api.delete(`/customer/tiffin/subscriptions/${id}`);
+            fetchSubscriptions();
+        } catch (e) { console.error(e); }
+    };
 
     if (!user) return null;
 
     const menuItems = [
         { id: 'Orders', icon: Package, count: orders?.length || 0, label: 'My Orders' },
+        { id: 'Tiffins', icon: Calendar, count: subscriptions.length, label: 'My Tiffins' },
         { id: 'Favorites', icon: Heart, count: 8, label: 'Favorites' },
-        { id: 'Addresses', icon: MapPin, count: user.addresses?.length || 0, label: 'Addresses' },
+        { id: 'Addresses', icon: MapPin, count: addresses.length, label: 'Addresses' },
         { id: 'Payments', icon: CreditCard, count: 2, label: 'Payments' },
         { id: 'Settings', icon: Settings, count: 0, label: 'Account Settings' },
     ];
@@ -149,7 +217,7 @@ const ProfileView = () => {
                                     </div>
 
                                     {activeTab === 'Addresses' && (
-                                        <button className="bg-[#FF8A00] text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-lg shadow-orange-500/20 hover:scale-105 active:scale-95 transition-all flex items-center gap-2">
+                                        <button onClick={() => setShowAddForm(true)} className="bg-[#FF8A00] text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-lg shadow-orange-500/20 hover:scale-105 active:scale-95 transition-all flex items-center gap-2">
                                             <Plus size={18} /> Add New
                                         </button>
                                     )}
@@ -159,7 +227,7 @@ const ProfileView = () => {
                                 <div className="lg:hidden flex items-center justify-between pt-1">
                                     <h2 className="text-lg font-black text-[#03081F] uppercase tracking-tight truncate pr-4">{activeTab === 'Orders' ? 'My Orders' : activeTab}</h2>
                                     {activeTab === 'Addresses' && (
-                                        <button className="bg-[#FF8A00] text-white px-3 py-1.5 rounded-xl font-bold text-[10px] uppercase tracking-wider flex items-center gap-1 shrink-0">
+                                        <button onClick={() => setShowAddForm(true)} className="bg-[#FF8A00] text-white px-3 py-1.5 rounded-xl font-bold text-[10px] uppercase tracking-wider flex items-center gap-1 shrink-0">
                                             <Plus size={12} /> Add
                                         </button>
                                     )}
@@ -216,30 +284,135 @@ const ProfileView = () => {
                                         </div>
                                     )}
 
-                                    {/* ADDRESSES TAB */}
-                                    {activeTab === 'Addresses' && (
-                                        <div className="grid md:grid-cols-2 gap-3 lg:gap-4">
-                                            {user.addresses.map((addr) => (
-                                                <div key={addr.id} className="bg-white rounded-2xl lg:rounded-3xl p-4 lg:p-6 border border-slate-100 shadow-sm relative group hover:border-[#FF8A00]/30 transition-all">
-                                                    <div className="flex items-center gap-3 lg:gap-4 mb-3 lg:mb-4">
-                                                        <div className={`w-10 h-10 lg:w-12 lg:h-12 rounded-xl lg:rounded-2xl flex items-center justify-center shrink-0 ${addr.type === 'Home' ? 'bg-blue-50 text-blue-500' : 'bg-purple-50 text-purple-500'}`}>
-                                                            <MapPin size={20} className="lg:w-6 lg:h-6" />
-                                                        </div>
-                                                        <div className="min-w-0 pr-8">
-                                                            <div className="flex items-center gap-2 flex-wrap">
-                                                                <h4 className="text-sm lg:text-base font-black text-[#03081F] uppercase italic truncate">{addr.type}</h4>
-                                                                {addr.isDefault && (
-                                                                    <span className="text-[8px] lg:text-[9px] font-black text-green-600 uppercase tracking-[0.2em] bg-green-50 px-2 py-0.5 rounded-full shrink-0">Default</span>
-                                                                )}
+                                    {/* TIFFIN SUBSCRIPTIONS TAB */}
+                                    {activeTab === 'Tiffins' && (
+                                        <div className="space-y-3 lg:space-y-4">
+                                            {subsLoading ? (
+                                                <div className="bg-white rounded-2xl p-10 text-center border border-slate-100">
+                                                    <p className="text-slate-400 font-bold text-sm">Loading subscriptions...</p>
+                                                </div>
+                                            ) : subscriptions.length > 0 ? subscriptions.map((sub) => (
+                                                <div key={sub.id} className="bg-white rounded-2xl lg:rounded-3xl p-4 lg:p-6 border border-slate-100 shadow-sm hover:shadow-md transition-all">
+                                                    <div className="flex items-start justify-between gap-4 mb-4">
+                                                        <div className="flex items-center gap-3">
+                                                            <div className="w-10 h-10 lg:w-12 lg:h-12 bg-orange-50 rounded-xl flex items-center justify-center shrink-0">
+                                                                <UtensilsCrossed size={18} className="text-[#FF8A00]" />
+                                                            </div>
+                                                            <div>
+                                                                <h4 className="text-sm lg:text-base font-black text-[#03081F]">{sub.restaurant?.businessName}</h4>
+                                                                <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mt-0.5">
+                                                                    {sub.plan} • {sub.mealSlot}
+                                                                </p>
                                                             </div>
                                                         </div>
+                                                        <span className={`shrink-0 px-2.5 py-1 rounded-full text-[9px] lg:text-[10px] font-black uppercase tracking-widest ${
+                                                            sub.status === 'ACTIVE' ? 'bg-green-50 text-green-600' :
+                                                            sub.status === 'PAUSED' ? 'bg-yellow-50 text-yellow-600' :
+                                                            'bg-red-50 text-red-500'
+                                                        }`}>
+                                                            {sub.status}
+                                                        </span>
                                                     </div>
-                                                    <p className="text-slate-500 text-xs lg:text-sm font-medium leading-relaxed">{addr.address}</p>
-                                                    <button className="absolute top-3 right-3 lg:top-4 lg:right-4 p-2 text-slate-300 hover:text-[#FF8A00] lg:opacity-0 lg:group-hover:opacity-100 transition-all">
-                                                        <Edit2 size={14} className="lg:w-4 lg:h-4" />
+
+                                                    <div className="bg-slate-50 rounded-xl p-3 flex flex-col sm:flex-row gap-3 sm:items-center justify-between">
+                                                        <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-bold text-slate-500">
+                                                            <span>₹{sub.totalAmount}</span>
+                                                            <span className="text-slate-300">|</span>
+                                                            <span>Ends {new Date(sub.endDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                                                        </div>
+                                                        {sub.status !== 'CANCELLED' && (
+                                                            <div className="flex gap-2 w-full sm:w-auto">
+                                                                <button
+                                                                    onClick={() => handlePauseResume(sub.id, sub.status)}
+                                                                    className="flex-1 sm:flex-none text-[10px] font-black uppercase tracking-wider text-[#03081F] bg-white px-3 py-2 rounded-lg border border-slate-200 hover:border-[#FF8A00] hover:text-[#FF8A00] transition-all"
+                                                                >
+                                                                    {sub.status === 'ACTIVE' ? 'Pause' : 'Resume'}
+                                                                </button>
+                                                                <button
+                                                                    onClick={() => handleCancelSub(sub.id)}
+                                                                    className="flex-1 sm:flex-none text-[10px] font-black uppercase tracking-wider text-red-500 bg-white px-3 py-2 rounded-lg border border-red-100 hover:bg-red-50 transition-all"
+                                                                >
+                                                                    Cancel
+                                                                </button>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            )) : (
+                                                <div className="bg-white rounded-2xl p-10 text-center border border-slate-100">
+                                                    <div className="w-16 h-16 bg-orange-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                                                        <Calendar size={24} className="text-[#FF8A00]" />
+                                                    </div>
+                                                    <h3 className="text-lg font-black text-[#03081F] mb-1 uppercase italic">No Subscriptions Yet</h3>
+                                                    <p className="text-gray-400 font-bold text-xs mb-6">Subscribe to a tiffin service for daily meals</p>
+                                                    <Button variant="primary" onClick={() => navigate('/tiffins')}>Explore Tiffins</Button>
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
+
+                                    {/* ADDRESSES TAB */}
+                                    {activeTab === 'Addresses' && (
+                                        <div className="space-y-3 lg:space-y-4">
+                                            {/* Add Address Form */}
+                                            {showAddForm && (
+                                                <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm space-y-4">
+                                                    <div className="flex items-center justify-between">
+                                                        <h4 className="font-black text-sm text-[#03081F] uppercase tracking-wider">New Address</h4>
+                                                        <button onClick={() => setShowAddForm(false)}><X size={18} className="text-slate-400" /></button>
+                                                    </div>
+                                                    <div className="flex gap-2">
+                                                        {['Home', 'Work', 'Other'].map(t => (
+                                                            <button key={t} onClick={() => setNewAddr(p => ({ ...p, type: t }))}
+                                                                className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all ${newAddr.type === t ? 'bg-primary/10 border-primary text-primary' : 'border-slate-200 text-slate-500'}`}>
+                                                                {t}
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                    <textarea
+                                                        value={newAddr.address}
+                                                        onChange={e => setNewAddr(p => ({ ...p, address: e.target.value }))}
+                                                        placeholder="Enter full address..."
+                                                        rows={2}
+                                                        className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-primary resize-none"
+                                                    />
+                                                    <button onClick={handleAddAddress} disabled={addrLoading}
+                                                        className="w-full py-3 bg-[#03081F] text-white rounded-xl font-bold text-sm disabled:opacity-50">
+                                                        {addrLoading ? 'Saving...' : 'Save Address'}
                                                     </button>
                                                 </div>
-                                            ))}
+                                            )}
+
+                                            {/* Address List */}
+                                            <div className="grid md:grid-cols-2 gap-3 lg:gap-4">
+                                                {addresses.length > 0 ? addresses.map((addr) => (
+                                                    <div key={addr.id} className="bg-white rounded-2xl lg:rounded-3xl p-4 lg:p-6 border border-slate-100 shadow-sm relative group hover:border-[#FF8A00]/30 transition-all">
+                                                        <div className="flex items-center gap-3 mb-3">
+                                                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${addr.type === 'Home' ? 'bg-blue-50 text-blue-500' : 'bg-purple-50 text-purple-500'}`}>
+                                                                <MapPin size={18} />
+                                                            </div>
+                                                            <div className="flex-1 min-w-0">
+                                                                <div className="flex items-center gap-2">
+                                                                    <h4 className="text-sm font-black text-[#03081F] uppercase italic">{addr.type}</h4>
+                                                                    {addr.isDefault && <span className="text-[8px] font-black text-green-600 bg-green-50 px-2 py-0.5 rounded-full">Default</span>}
+                                                                </div>
+                                                            </div>
+                                                            <button onClick={() => handleDeleteAddress(addr.id)} className="p-1.5 text-slate-300 hover:text-red-500 transition-colors">
+                                                                <Trash2 size={14} />
+                                                            </button>
+                                                        </div>
+                                                        <p className="text-slate-500 text-xs font-medium leading-relaxed">{addr.address}</p>
+                                                    </div>
+                                                )) : (
+                                                    !showAddForm && (
+                                                        <div className="col-span-2 bg-white rounded-2xl p-10 text-center border border-slate-100">
+                                                            <MapPin size={32} className="text-slate-200 mx-auto mb-3" />
+                                                            <p className="text-slate-400 font-bold text-sm mb-4">No saved addresses yet</p>
+                                                            <button onClick={() => setShowAddForm(true)} className="text-primary font-bold text-sm hover:underline">+ Add your first address</button>
+                                                        </div>
+                                                    )
+                                                )}
+                                            </div>
                                         </div>
                                     )}
 

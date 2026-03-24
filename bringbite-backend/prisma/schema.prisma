@@ -9,6 +9,113 @@ datasource db {
 
 model categories {
   id          String       @id
+// ============================================================
+// RESTAURANT MODEL
+// DB Table: restaurants
+// ============================================================
+model Restaurant {
+  id              String            @id @default(uuid())
+  email           String            @unique
+  password        String
+
+  // Business Details
+  businessName    String
+  ownerName       String
+  phone           String            @unique
+  type            RestaurantType    @default(RESTAURANT)
+
+  // Address
+  address         String            @db.Text
+  city            String
+  state           String
+  pincode         String
+  latitude        Float?
+  longitude       Float?
+
+  // Business Documents
+  gstNumber       String?           @unique
+  fssaiNumber     String?           @unique
+  panNumber       String?
+
+  // Bank Details
+  bankName          String?
+  accountNumber     String?
+  ifscCode          String?
+  accountHolderName String?
+
+  // Status & Verification
+  status          RestaurantStatus  @default(PENDING)
+  isEmailVerified Boolean           @default(false)
+  isActive        Boolean           @default(true)
+  
+  // Extra Info (for tiffin providers)
+  cuisine         String?
+  deliveryTimeSlot String?
+  rating          Float?            @default(0)
+  totalReviews    Int?              @default(0)
+  tags            String?           @db.Text  // comma-separated
+  
+  // Timestamps
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  // Relations
+  menuItems       MenuItem[]
+  orders          Order[]
+  payouts         Payout[]
+  tiffinSubs      TiffinSubscription[]
+  tiffinDayMenus  TiffinDayMenu[]
+  
+  @@index([email])
+  @@index([phone])
+  @@index([status])
+  @@index([type])
+  @@map("restaurants")
+}
+
+// ============================================================
+// CATEGORY MODEL (Global - Shared across all restaurants)
+// DB Table: categories
+// ============================================================
+// Customer Model
+model Customer {
+  id              String    @id @default(uuid())
+  name            String
+  email           String    @unique
+  password        String
+  phone           String?   @unique
+  isEmailVerified Boolean   @default(false)
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  addresses       CustomerAddress[]
+  tiffinSubs      TiffinSubscription[]
+
+  @@index([email])
+  @@map("customers")
+}
+
+// Customer Address Model
+model CustomerAddress {
+  id          String    @id @default(uuid())
+  customerId  String
+  customer    Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  type        String    @default("Home")
+  address     String    @db.Text
+  lat         Float?
+  lng         Float?
+  isDefault   Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([customerId])
+  @@map("customer_addresses")
+}
+
+// Category Model (Global - Shared across all restaurants)
+model Category {
+  id          String     @id @default(uuid())
   name        String
   slug        String       @unique
   description String?
@@ -295,6 +402,46 @@ enum delivery_earnings_earningType {
 }
 
 enum restaurants_type {
+// Tiffin Weekly Menu Model
+model TiffinDayMenu {
+  id           String     @id @default(uuid())
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  dayOfWeek    Int        // 0=Mon, 1=Tue, ... 6=Sun
+  lunch        String     @db.Text
+  dinner       String     @db.Text
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@unique([restaurantId, dayOfWeek])
+  @@index([restaurantId])
+  @@map("tiffin_day_menus")
+}
+
+// Tiffin Subscription Model
+model TiffinSubscription {
+  id           String             @id @default(uuid())
+  customerId   String
+  customer     Customer           @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  restaurantId String
+  restaurant   Restaurant         @relation(fields: [restaurantId], references: [id])
+  plan         PlanType
+  mealSlot     MealType
+  totalAmount  Float
+  status       SubscriptionStatus @default(ACTIVE)
+  startDate    DateTime           @default(now())
+  endDate      DateTime
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  @@index([customerId])
+  @@index([restaurantId])
+  @@index([status])
+  @@map("tiffin_subscriptions")
+}
+
+// Enums
+enum RestaurantType {
   RESTAURANT
   TIFFIN
 }
@@ -377,4 +524,9 @@ enum orders_deliveryStatus {
   PICKED_UP
   DELIVERED
   FAILED
+enum SubscriptionStatus {
+  ACTIVE
+  PAUSED
+  CANCELLED
+  EXPIRED
 }
