@@ -1,13 +1,28 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Calendar, ChevronRight, Star, Leaf, Clock } from 'lucide-react';
-import { TIFFIN_PROVIDERS } from '../../tiffin/TiffinsView';
+import { Calendar, ChevronRight, Star, Leaf, Clock, ChefHat } from 'lucide-react';
+import api from '../../../services/api';
+
+interface TiffinProvider {
+  id: string;
+  name: string;
+  pricePerMeal: number;
+  isVeg: boolean;
+  rating?: number;
+  cuisine?: string;
+  deliveryTime?: string;
+  image?: string;
+}
 
 const TiffinPromoSection = () => {
     const navigate = useNavigate();
+    const [featuredTiffins, setFeaturedTiffins] = useState<TiffinProvider[]>([]);
 
-    // Get top 4 tiffins for the promo section
-    const featuredTiffins = TIFFIN_PROVIDERS.slice(0, 4);
+    useEffect(() => {
+        api.get('/customer/tiffin')
+            .then(res => setFeaturedTiffins((res.data.data || []).slice(0, 4)))
+            .catch(() => setFeaturedTiffins([]));
+    }, []);
 
     return (
         <section className="pt-16 pb-8 md:pb-10 bg-white overflow-hidden relative">
@@ -81,18 +96,23 @@ const TiffinPromoSection = () => {
 
                 {/* Tiffins Carousel / Grid */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                    {featuredTiffins.map(tiffin => (
+                    {featuredTiffins.length === 0 ? (
+                        // Empty state — no tiffin providers yet
+                        <div className="col-span-4 text-center py-12 text-gray-400 font-semibold">
+                            No tiffin providers available yet. Check back soon!
+                        </div>
+                    ) : featuredTiffins.map(tiffin => (
                         <div
                             key={tiffin.id}
                             onClick={() => navigate(`/tiffin/${tiffin.id}`)}
                             className="bg-white rounded-[24px] border border-gray-100 p-3 shadow-sm hover:shadow-xl hover:-translate-y-2 cursor-pointer transition-all duration-300 group"
                         >
-                            <div className="relative h-[200px] rounded-[16px] overflow-hidden mb-4">
-                                <img
-                                    src={tiffin.image}
-                                    alt={tiffin.name}
-                                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                                />
+                            <div className="relative h-[200px] rounded-[16px] overflow-hidden mb-4 bg-gray-100 flex items-center justify-center">
+                                {tiffin.image ? (
+                                    <img src={tiffin.image} alt={tiffin.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+                                ) : (
+                                    <ChefHat size={48} className="text-gray-300" />
+                                )}
                                 <div className="absolute top-3 left-3 flex gap-2">
                                     {tiffin.isVeg && (
                                         <div className="bg-white/95 backdrop-blur-sm px-2.5 py-1 rounded-lg text-xs font-black text-[#028643] flex items-center gap-1 shadow-sm">
@@ -100,26 +120,30 @@ const TiffinPromoSection = () => {
                                         </div>
                                     )}
                                 </div>
-                                <div className="absolute bottom-3 right-3 bg-white/95 backdrop-blur-sm px-2 py-1 rounded-lg text-xs font-bold text-[#03081F] flex items-center gap-1 shadow-sm">
-                                    <Clock size={12} /> {tiffin.deliveryTime}
-                                </div>
+                                {tiffin.deliveryTime && (
+                                    <div className="absolute bottom-3 right-3 bg-white/95 backdrop-blur-sm px-2 py-1 rounded-lg text-xs font-bold text-[#03081F] flex items-center gap-1 shadow-sm">
+                                        <Clock size={12} /> {tiffin.deliveryTime}
+                                    </div>
+                                )}
                             </div>
 
                             <div className="px-1">
                                 <div className="flex justify-between items-start mb-2">
                                     <h4 className="text-lg font-bold text-[#03081F] line-clamp-1">{tiffin.name}</h4>
-                                    <div className="bg-[#028643] text-white px-2 py-0.5 rounded-lg flex items-center gap-1 font-bold text-sm shadow-sm shrink-0">
-                                        {tiffin.rating} <Star size={12} fill="currentColor" />
-                                    </div>
+                                    {tiffin.rating && (
+                                        <div className="bg-[#028643] text-white px-2 py-0.5 rounded-lg flex items-center gap-1 font-bold text-sm shadow-sm shrink-0">
+                                            {tiffin.rating} <Star size={12} fill="currentColor" />
+                                        </div>
+                                    )}
                                 </div>
 
-                                <p className="text-gray-500 text-sm mb-3">{tiffin.cuisine}</p>
+                                {tiffin.cuisine && <p className="text-gray-500 text-sm mb-3">{tiffin.cuisine}</p>}
 
                                 <div className="flex justify-between items-end border-t border-gray-100 pt-3">
                                     <div>
                                         <p className="text-[10px] uppercase font-bold text-gray-400 mb-0.5 tracking-wider">Starting at</p>
                                         <div className="flex items-baseline gap-1">
-                                            <span className="text-xl font-black text-[#03081F]">₹{tiffin.pricePerMeal}</span>
+                                            <span className="text-xl font-black text-[#03081F]">₹{tiffin.pricePerMeal || '—'}</span>
                                             <span className="text-xs font-medium text-gray-500">/meal</span>
                                         </div>
                                     </div>

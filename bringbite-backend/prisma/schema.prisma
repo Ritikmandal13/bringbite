@@ -7,8 +7,84 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model categories {
-  id          String       @id
+// ============================================================
+// RESTAURANT MODEL
+// DB Table: restaurants
+// ============================================================
+model Restaurant {
+  id              String            @id @default(uuid())
+  email           String            @unique
+  password        String
+
+  // Business Details
+  businessName    String
+  ownerName       String
+  phone           String            @unique
+  type            RestaurantType    @default(RESTAURANT)
+
+  // Address
+  address         String            @db.Text
+  city            String
+  state           String
+  pincode         String
+  latitude        Float?
+  longitude       Float?
+
+  // Business Documents
+  gstNumber       String?           @unique
+  fssaiNumber     String?           @unique
+  panNumber       String?
+
+  // Bank Details
+  bankName          String?
+  accountNumber     String?
+  ifscCode          String?
+  accountHolderName String?
+
+  // Status & Verification
+  status          RestaurantStatus  @default(PENDING)
+  isEmailVerified Boolean           @default(false)
+  isActive        Boolean           @default(true)
+
+  // Timestamps
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  // Relations
+  menuItems       MenuItem[]
+  orders          Order[]
+  payouts         RestaurantPayout[]
+
+  @@index([email])
+  @@index([phone])
+  @@index([status])
+  @@index([type])
+  @@map("restaurants")
+}
+
+// ============================================================
+// CATEGORY MODEL (Global - Shared across all restaurants)
+// DB Table: categories
+// ============================================================
+// Customer Model
+model Customer {
+  id              String    @id @default(uuid())
+  name            String
+  email           String    @unique
+  password        String
+  phone           String?   @unique
+  isEmailVerified Boolean   @default(false)
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([email])
+  @@map("customers")
+}
+
+// Category Model (Global - Shared across all restaurants)
+model Category {
+  id          String     @id @default(uuid())
   name        String
   slug        String       @unique
   description String?
@@ -205,96 +281,54 @@ model orders {
   @@index([orderNumber])
   @@index([restaurantId])
   @@index([status])
+  @@index([createdAt])
+  @@map("restaurant_payouts")
 }
 
-model payout_requests {
-  id                String                 @id
+// ============================================================
+// DELIVERY EARNING MODEL (Delivery partner ke earnings)
+// DB Table: delivery_earnings
+// ============================================================
+model DeliveryEarning {
+  id String @id @default(uuid())
+
+  // Delivery Partner Link
   deliveryPartnerId String
-  amount            Float
-  status            payout_requests_status @default(PENDING)
-  adminNote         String?
-  settlementDate    DateTime?
-  createdAt         DateTime               @default(now())
-  updatedAt         DateTime
-  delivery_partners delivery_partners      @relation(fields: [deliveryPartnerId], references: [id])
+  deliveryPartner   DeliveryPartner @relation(fields: [deliveryPartnerId], references: [id])
+
+  // Order Link
+  orderId String @unique
+  order   Order  @relation(fields: [orderId], references: [id])
+
+  // Amount
+  baseAmount    Float           // base delivery fee
+  bonusAmount   Float @default(0) // surge/bonus if any
+  totalAmount   Float           // base + bonus
+
+  // Type
+  earningType EarningType @default(DELIVERY)
+
+  // Status
+  status          DeliveryEarningStatus @default(PENDING)
+  settlementDate  DateTime?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([deliveryPartnerId])
+  @@index([orderId])
   @@index([status])
-}
-
-model restaurant_payouts {
-  id             String                    @id
-  payoutId       String                    @unique
-  restaurantId   String
-  orderId        String?                   @unique
-  amount         Float
-  bankAccount    String
-  ifscCode       String?
-  status         restaurant_payouts_status @default(PENDING)
-  settlementDate DateTime?
-  createdAt      DateTime                  @default(now())
-  updatedAt      DateTime
-  orders         orders?                   @relation(fields: [orderId], references: [id])
-  restaurants    restaurants               @relation(fields: [restaurantId], references: [id])
-
   @@index([createdAt])
-  @@index([payoutId])
-  @@index([restaurantId])
-  @@index([status])
+  @@map("delivery_earnings")
 }
 
-model restaurants {
-  id                 String               @id
-  email              String               @unique
-  password           String
-  businessName       String
-  ownerName          String
-  phone              String               @unique
-  type               restaurants_type     @default(RESTAURANT)
-  address            String               @db.Text
-  city               String
-  state              String
-  pincode            String
-  latitude           Float?
-  longitude          Float?
-  gstNumber          String?              @unique
-  fssaiNumber        String?              @unique
-  panNumber          String?
-  status             restaurants_status   @default(PENDING)
-  isEmailVerified    Boolean              @default(false)
-  isActive           Boolean              @default(true)
-  createdAt          DateTime             @default(now())
-  updatedAt          DateTime
-  accountHolderName  String?
-  accountNumber      String?
-  bankName           String?
-  ifscCode           String?
-  menu_items         menu_items[]
-  orders             orders[]
-  restaurant_payouts restaurant_payouts[]
+// ============================================================
+// ENUMS
+// ============================================================
 
-  @@index([email])
-  @@index([phone])
-  @@index([status])
-  @@index([type])
-}
-
-enum payout_requests_status {
-  PENDING
-  PROCESSING
-  APPROVED
-  REJECTED
-  COMPLETED
-}
-
-enum delivery_earnings_earningType {
-  DELIVERY
-  BONUS
-  INCENTIVE
-  PENALTY
-}
-
-enum restaurants_type {
+// --- Restaurant Enums ---
+enum RestaurantType {
   RESTAURANT
   TIFFIN
 }
@@ -343,38 +377,34 @@ enum orders_paymentStatus {
   PENDING
   COMPLETED
   FAILED
-  REFUNDED
 }
 
-enum delivery_partners_status {
-  PENDING
-  APPROVED
-  REJECTED
-  SUSPENDED
+// --- Delivery Partner Enums ---
+enum DeliveryPartnerStatus {
+  PENDING    // registered, admin verification baki
+  APPROVED   // verified and active
+  REJECTED   // admin ne reject kiya
+  SUSPENDED  // temporarily blocked
 }
 
-enum orders_status {
-  PENDING
-  CONFIRMED
-  PREPARING
-  READY
-  OUT_FOR_DELIVERY
-  DELIVERED
-  CANCELLED
-  REFUNDED
+enum VehicleType {
+  BIKE
+  SCOOTER
+  CYCLE
+  CAR
 }
 
-enum restaurants_status {
-  PENDING
-  APPROVED
-  REJECTED
-  SUSPENDED
+// --- Delivery Earning Enums ---
+enum EarningType {
+  DELIVERY  // normal delivery earning
+  BONUS     // surge/incentive bonus
+  INCENTIVE // daily/weekly incentive
+  PENALTY   // deduction (rare)
 }
 
-enum orders_deliveryStatus {
-  UNASSIGNED
-  ASSIGNED
-  PICKED_UP
-  DELIVERED
-  FAILED
+enum DeliveryEarningStatus {
+  PENDING    // abhi settle nahi hua
+  PROCESSING // settlement in progress
+  SETTLED    // paid to delivery partner
+  FAILED     // settlement fail hua
 }
