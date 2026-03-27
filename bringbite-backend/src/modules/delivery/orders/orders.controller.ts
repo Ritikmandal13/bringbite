@@ -273,19 +273,24 @@ export class DeliveryOrdersController {
           },
         }),
 
-        // 3. Update delivery partner aggregate stats
+        // 3. Update delivery partner aggregate stats & floating cash
         prisma.deliveryPartner.update({
           where: { id: partnerId },
           data: {
             totalDeliveries: { increment: 1 },
             totalEarnings: { increment: earningAmount },
+            ...(order.paymentMethod === 'CASH' ? { floatingCash: { increment: order.totalAmount } } : {}),
           },
           select: {
             totalDeliveries: true,
             totalEarnings: true,
+            floatingCash: true,
+            cashLimit: true,
           },
         }),
       ]);
+
+      const isOverLimit = updatedPartner.floatingCash >= updatedPartner.cashLimit;
 
       res.status(200).json({
         status: 'success',

@@ -1,9 +1,12 @@
 import { motion } from 'framer-motion';
 import { Package, Clock, MapPin, Navigation } from 'lucide-react';
 import Button from '../../../shared/Button';
+import { useAppDispatch, useAppSelector } from '../../../store/hooks';
+import { confirmStartup, confirmDelivery } from '../../../store/slices/riderSlice';
 
 interface ActiveMissionCardProps {
   mission: {
+    id?: string;
     restaurant: string;
     customer: string;
     distance: string;
@@ -13,6 +16,25 @@ interface ActiveMissionCardProps {
 }
 
 const ActiveMissionCard = ({ mission }: ActiveMissionCardProps) => {
+  const dispatch = useAppDispatch();
+  const { isLoading } = useAppSelector(state => state.rider);
+
+  const handleNavigate = () => {
+    // Open Google Maps with restaurant location
+    const query = encodeURIComponent(mission.restaurant);
+    window.open(`https://www.google.com/maps/search/?api=1&query=${query}`, '_blank');
+  };
+
+  const handleConfirmAction = async () => {
+    if (!mission.id) return;
+    
+    if (mission.status === 'pickup') {
+      await dispatch(confirmStartup(mission.id));
+    } else {
+      await dispatch(confirmDelivery(mission.id));
+    }
+  };
+
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.95 }}
@@ -67,11 +89,20 @@ const ActiveMissionCard = ({ mission }: ActiveMissionCardProps) => {
         </div>
 
         <div className="grid grid-cols-2 gap-4">
-          <Button variant="secondary" className="py-4 rounded-2xl bg-white/10 text-white border-white/10 hover:bg-white/20">
+          <Button 
+            variant="secondary" 
+            className="py-4 rounded-2xl bg-white/10 text-white border-white/10 hover:bg-white/20"
+            onClick={handleNavigate}
+          >
             Navigate
           </Button>
-          <Button variant="primary" className="py-4 rounded-2xl shadow-lg shadow-primary/20">
-            Confirm Pickup
+          <Button 
+            variant="primary" 
+            className="py-4 rounded-2xl shadow-lg shadow-primary/20"
+            onClick={handleConfirmAction}
+            disabled={isLoading || !mission.id}
+          >
+            {isLoading ? 'Processing...' : mission.status === 'pickup' ? 'Confirm Pickup' : 'Complete Delivery'}
           </Button>
         </div>
       </div>

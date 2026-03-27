@@ -3,6 +3,8 @@ import { deliveryAuthRoutes } from './auth';
 import { deliveryOrdersRoutes } from './orders';
 import { deliveryEarningsRoutes } from './earnings';
 import { deliveryProfileRoutes } from './profile';
+import { navigationRoutes } from './navigation';
+import { payoutsRoutes } from './payouts';
 
 const router = Router();
 
@@ -13,5 +15,7 @@ router.use('/auth', deliveryAuthRoutes);
 router.use('/orders', deliveryOrdersRoutes);
 router.use('/earnings', deliveryEarningsRoutes);
 router.use('/profile', deliveryProfileRoutes);
+router.use('/navigation', navigationRoutes);
+router.use('/payouts', payoutsRoutes);
 
 export default router;
