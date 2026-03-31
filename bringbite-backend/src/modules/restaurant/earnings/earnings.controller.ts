@@ -1,53 +1,35 @@
 import { Request, Response, NextFunction } from 'express';
 import prisma from '../../../config/database';
 import { AppError } from '../../../middlewares/error.middleware';
-import { OrderStatus, PayoutStatus } from '@prisma/client';
 
 export const getSummary = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const restaurantId = req.user?.id;
-    if (!restaurantId) {
-      throw new AppError('Authentication required', 401);
-    }
+    if (!restaurantId) throw new AppError('Authentication required', 401);
 
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const weekStart = new Date(today);
     weekStart.setDate(today.getDate() - 7);
 
-    const todayEarnings = await prisma.order.aggregate({
-      where: {
-        restaurantId,
-        status: OrderStatus.DELIVERED,
-        deliveredAt: { gte: today },
-      },
-      _sum: { restaurantEarning: true },
-    });
-
-    const weeklyRevenue = await prisma.order.aggregate({
-      where: {
-        restaurantId,
-        status: OrderStatus.DELIVERED,
-        deliveredAt: { gte: weekStart },
-      },
-      _sum: { restaurantEarning: true },
-    });
-
-    const pendingPayout = await prisma.payout.aggregate({
-      where: {
-        restaurantId,
-        status: PayoutStatus.PENDING,
-      },
-      _sum: { amount: true },
-    });
-
-    const totalCommission = await prisma.order.aggregate({
-      where: {
-        restaurantId,
-        status: OrderStatus.DELIVERED,
-      },
-      _sum: { platformCommission: true },
-    });
+    const [todayEarnings, weeklyRevenue, pendingPayout, totalCommission] = await Promise.all([
+      prisma.order.aggregate({
+        where: { restaurantId, status: 'DELIVERED', deliveredAt: { gte: today } },
+        _sum: { restaurantEarning: true },
+      }),
+      prisma.order.aggregate({
+        where: { restaurantId, status: 'DELIVERED', deliveredAt: { gte: weekStart } },
+        _sum: { restaurantEarning: true },
+      }),
+      prisma.payout.aggregate({
+        where: { restaurantId, status: 'PENDING' },
+        _sum: { amount: true },
+      }),
+      prisma.order.aggregate({
+        where: { restaurantId, status: 'DELIVERED' },
+        _sum: { platformCommission: true },
+      }),
+    ]);
 
     const nextSettlement = new Date();
     const daysUntilSunday = (7 - nextSettlement.getDay()) % 7 || 7;
@@ -76,9 +58,7 @@ export const getSummary = async (req: Request, res: Response, next: NextFunction
 export const getPayoutHistory = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const restaurantId = req.user?.id;
-    if (!restaurantId) {
-      throw new AppError('Authentication required', 401);
-    }
+    if (!restaurantId) throw new AppError('Authentication required', 401);
 
     const payouts = await prisma.payout.findMany({
       where: { restaurantId },
@@ -86,10 +66,7 @@ export const getPayoutHistory = async (req: Request, res: Response, next: NextFu
       take: 10,
     });
 
-    res.status(200).json({
-      status: 'success',
-      data: { payouts },
-    });
+    res.status(200).json({ status: 'success', data: { payouts } });
   } catch (error) {
     next(error);
   }
@@ -99,9 +76,7 @@ export const getChartData = async (req: Request, res: Response, next: NextFuncti
   try {
     const restaurantId = req.user?.id;
     const { period = '7days' } = req.query;
-    if (!restaurantId) {
-      throw new AppError('Authentication required', 401);
-    }
+    if (!restaurantId) throw new AppError('Authentication required', 401);
 
     const days = period === '30days' ? 30 : 7;
     const startDate = new Date();
@@ -109,34 +84,22 @@ export const getChartData = async (req: Request, res: Response, next: NextFuncti
     startDate.setHours(0, 0, 0, 0);
 
     const orders = await prisma.order.findMany({
-      where: {
-        restaurantId,
-        status: OrderStatus.DELIVERED,
-        deliveredAt: { gte: startDate },
-      },
-      select: {
-        deliveredAt: true,
-        restaurantEarning: true,
-      },
+      where: { restaurantId, status: 'DELIVERED', deliveredAt: { gte: startDate } },
+      select: { deliveredAt: true, restaurantEarning: true },
       orderBy: { deliveredAt: 'asc' },
     });
 
     const earningsByDate: Record<string, number> = {};
-    orders.forEach((order) => {
-      if (order.deliveredAt) {
-        const date = order.deliveredAt.toISOString().split('T')[0];
-        earningsByDate[date] = (earningsByDate[date] || 0) + order.restaurantEarning;
+    orders.forEach((o: { deliveredAt: Date | null; restaurantEarning: number }) => {
+      if (o.deliveredAt) {
+        const date = o.deliveredAt.toISOString().split('T')[0];
+        earningsByDate[date] = (earningsByDate[date] || 0) + o.restaurantEarning;
       }
     });
 
-    const chartData = Object.entries(earningsByDate).map(([date, amount]) => ({
-      date,
-      amount,
-    }));
-
     res.status(200).json({
       status: 'success',
-      data: { chartData },
+      data: { chartData: Object.entries(earningsByDate).map(([date, amount]) => ({ date, amount })) },
     });
   } catch (error) {
     next(error);

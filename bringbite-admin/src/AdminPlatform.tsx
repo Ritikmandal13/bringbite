@@ -36,25 +36,22 @@ import {
 } from 'lucide-react';
 
 import AdminDashboard from './pages/Dashboard/AdminDashboard';
-import RestaurantManagement from './pages/Restaurants/RestaurantManagement';
+import RestaurantManagement from './pages/RestaurantManagement/Restaurants/RestaurantsList';
 import OrderManagement from './pages/Orders/OrderManagement';
 import DeliveryFleet from './pages/UsersDelivery/DeliveryFleet';
-import ZoneSetup from './pages/UsersDelivery/ZoneSetup';
-import CategoryManagement from './pages/FoodCategory/CategoryManagement';
+import ZoneSetup from './pages/RestaurantManagement/ZoneSetup';
+import Category from './pages/FoodManagement/Categories/Category';
 import POSManagement from './pages/Orders/POSManagement';
 import UserManagement from './pages/UsersDelivery/UserManagement';
 import FinancialReports from './pages/Settings/FinancialReports';
 import Promotions from './pages/Settings/Promotions';
 import SystemSettings from './pages/Settings/SystemSettings';
-import AddRestaurant from './pages/Restaurants/AddRestaurant';
-import NewJoinRequests from './pages/Restaurants/NewJoinRequests';
-import SubCategories from './pages/FoodCategory/SubCategories';
-import BulkImport from './pages/FoodCategory/BulkImport';
-import AddFood from './pages/FoodCategory/AddFood';
-import FoodList from './pages/FoodCategory/FoodList';
-import FoodReviews from './pages/FoodCategory/FoodReviews';
-import Addons from './pages/FoodCategory/Addons';
-import Cuisines from './pages/FoodCategory/Cuisines';
+import NewJoinRequests from './pages/RestaurantManagement/Restaurants/NewJoinRequests';
+import RestaurantCommission from './pages/RestaurantManagement/Restaurants/RestaurantCommission';
+import RestaurantComplaints from './pages/RestaurantManagement/Restaurants/RestaurantComplaints';import MenuAdd from './pages/RestaurantManagement/Restaurants/MenuAdd';
+import RestaurantFoodsList from './pages/FoodManagement/Foods/RestaurantFoodsList';
+import RestaurantAddonsList from './pages/FoodManagement/Foods/RestaurantAddonsList';
+import FoodApproval from './pages/FoodManagement/FoodApproval';
 import RefundRequests from './pages/Orders/RefundRequests';
 import DispatchManagement from './pages/Orders/DispatchManagement';
 import WalletManagement from './pages/UsersDelivery/WalletManagement';
@@ -202,39 +199,37 @@ const AdminPlatform = () => {
         {
             title: "Food Management",
             items: [
-                {
-                    label: "Categories",
-                    icon: Layers,
-                    subItems: [
-                        { label: "Category List", path: "/categories" },
-                        { label: "Sub Categories", path: "/sub-categories" },
-                        { label: "Bulk Import", path: "/bulk-import" }
-                    ]
-                },
+                { path: "/food-approval", icon: Utensils, label: "Food Approval" },
                 {
                     label: "Foods",
                     icon: Utensils,
                     subItems: [
-                        { label: "Add New Food", path: "/add-food" },
-                        { label: "Food List", path: "/food-list" },
-                        { label: "Reviews", path: "/food-reviews" }
+                        { label: "Restaurant Foods List", path: "/food-list" },
+                        { label: "Restaurant Addons List", path: "/addons" }
                     ]
                 },
-                { path: "/addons", icon: Zap, label: "Addons" }
+                {
+                    label: "Categories",
+                    icon: Layers,
+                    subItems: [
+                        { label: "Category", path: "/categories" }
+                    ]
+                }
             ]
         },
         {
             title: "Restaurant Management",
             items: [
                 { path: "/zones", icon: MapPin, label: "Zone Setup" },
-                { path: "/cuisines", icon: Utensils, label: "Cuisines" },
                 {
                     label: "Restaurants",
                     icon: Store,
                     subItems: [
-                        { label: "Add Restaurant", path: "/add-restaurant" },
-                        { label: "Restaurant List", path: "/restaurants" },
-                        { label: "New Join Requests", path: "/join-requests" }
+                        { label: "Restaurants List", path: "/restaurants" },
+                        { label: "New Joining Request", path: "/join-requests" },
+                        { label: "Restaurant Commission", path: "/restaurant-commission" },
+                        { label: "Restaurant Complaints", path: "/restaurant-complaints" },
+                        { label: "Menu Add", path: "/menu-add" }
                     ]
                 }
             ]
@@ -398,8 +393,8 @@ const AdminPlatform = () => {
                     <div className="flex items-center gap-2 md:gap-6">
                         <div className="relative hidden md:block">
                             <select className="appearance-none bg-slate-50 border border-slate-200 rounded-lg py-1.5 pl-3 pr-8 text-xs text-slate-600 hover:border-slate-300 transition-colors cursor-pointer outline-none">
-                                <option>🌐 EN</option>
-                                <option>🇮🇳 HI</option>
+                                <option>ðŸŒ EN</option>
+                                <option>ðŸ‡®ðŸ‡³ HI</option>
                             </select>
                             <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={12} />
                         </div>
@@ -447,20 +442,18 @@ const AdminPlatform = () => {
                         <Route path="/pos" element={<POSManagement />} />
 
                         {/* Food Management */}
-                        <Route path="/categories" element={<CategoryManagement />} />
-                        <Route path="/sub-categories" element={<SubCategories />} />
-                        <Route path="/bulk-import" element={<BulkImport />} />
-                        <Route path="/add-food" element={<AddFood />} />
-                        <Route path="/food-list" element={<FoodList />} />
-                        <Route path="/food-reviews" element={<FoodReviews />} />
-                        <Route path="/addons" element={<Addons />} />
+                        <Route path="/food-approval" element={<FoodApproval />} />
+                        <Route path="/food-list" element={<RestaurantFoodsList />} />
+                        <Route path="/addons" element={<RestaurantAddonsList />} />
+                        <Route path="/categories" element={<Category />} />
 
                         {/* Restaurant Management */}
                         <Route path="/zones" element={<ZoneSetup />} />
-                        <Route path="/cuisines" element={<Cuisines />} />
                         <Route path="/restaurants" element={<RestaurantManagement />} />
-                        <Route path="/add-restaurant" element={<AddRestaurant />} />
                         <Route path="/join-requests" element={<NewJoinRequests />} />
+                        <Route path="/restaurant-commission" element={<RestaurantCommission />} />
+                        <Route path="/restaurant-complaints" element={<RestaurantComplaints />} />
+                        <Route path="/menu-add" element={<MenuAdd />} />
 
                         {/* Order Management */}
                         <Route path="/orders" element={<OrderManagement />} />
