@@ -1,7 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import prisma from '../../../config/database';
 import { AppError } from '../../../middlewares/error.middleware';
-import { OrderStatus, PayoutStatus } from '@prisma/client';
 
 export const getSummary = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
@@ -15,36 +14,36 @@ export const getSummary = async (req: Request, res: Response, next: NextFunction
     const weekStart = new Date(today);
     weekStart.setDate(today.getDate() - 7);
 
-    const todayEarnings = await prisma.order.aggregate({
+    const todayEarnings = await prisma.orders.aggregate({
       where: {
         restaurantId,
-        status: OrderStatus.DELIVERED,
+        status: 'COMPLETED',
         deliveredAt: { gte: today },
       },
       _sum: { restaurantEarning: true },
     });
 
-    const weeklyRevenue = await prisma.order.aggregate({
+    const weeklyRevenue = await prisma.orders.aggregate({
       where: {
         restaurantId,
-        status: OrderStatus.DELIVERED,
+        status: 'COMPLETED',
         deliveredAt: { gte: weekStart },
       },
       _sum: { restaurantEarning: true },
     });
 
-    const pendingPayout = await prisma.payout.aggregate({
+    const pendingPayout = await prisma.restaurant_payouts.aggregate({
       where: {
         restaurantId,
-        status: PayoutStatus.PENDING,
+        status: 'PENDING',
       },
       _sum: { amount: true },
     });
 
-    const totalCommission = await prisma.order.aggregate({
+    const totalCommission = await prisma.orders.aggregate({
       where: {
         restaurantId,
-        status: OrderStatus.DELIVERED,
+        status: 'COMPLETED',
       },
       _sum: { platformCommission: true },
     });
@@ -108,10 +107,10 @@ export const getChartData = async (req: Request, res: Response, next: NextFuncti
     startDate.setDate(startDate.getDate() - days);
     startDate.setHours(0, 0, 0, 0);
 
-    const orders = await prisma.order.findMany({
+    const orders = await prisma.orders.findMany({
       where: {
         restaurantId,
-        status: OrderStatus.DELIVERED,
+        status: 'COMPLETED',
         deliveredAt: { gte: startDate },
       },
       select: {

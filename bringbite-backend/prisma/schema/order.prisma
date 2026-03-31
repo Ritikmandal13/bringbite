@@ -1,0 +1,56 @@
+// ========== ORDERS ==========
+model orders {
+  id                    String                @id
+  orderNumber           String                @unique
+  restaurantId          String
+  customerName          String
+  customerPhone         String
+  deliveryAddress       String                @db.Text
+  deliveryLat           Float?
+  deliveryLng           Float?
+  subtotal              Float
+  deliveryCharge        Float                 @default(0)
+  tax                   Float                 @default(0)
+  discount              Float                 @default(0)
+  totalAmount           Float
+  restaurantEarning     Float                 @default(0)
+  platformCommission    Float                 @default(0)
+  commissionRate        Float                 @default(15)
+  deliveryEarningAmount Float                 @default(0)
+  paymentMethod         orders_paymentMethod
+  paymentStatus         orders_paymentStatus  @default(PENDING)
+  status                orders_status         @default(PENDING)
+  deliveryStatus        orders_deliveryStatus @default(UNASSIGNED)
+  deliveryPartnerId     String?
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime
+  acceptedAt            DateTime?
+  pickedUpAt            DateTime?
+  deliveredAt           DateTime?
+  delivery_earnings     delivery_earnings?
+  order_items           order_items[]
+  delivery_partners     delivery_partners?    @relation(fields: [deliveryPartnerId], references: [id])
+  restaurants           restaurants           @relation(fields: [restaurantId], references: [id])
+  restaurant_payouts    restaurant_payouts?
+
+  @@index([createdAt])
+  @@index([deliveryPartnerId])
+  @@index([deliveryStatus])
+  @@index([orderNumber])
+  @@index([restaurantId])
+  @@index([status])
+}
+
+model order_items {
+  id         String   @id
+  orderId    String
+  menuItemId String
+  name       String
+  price      Float
+  quantity   Int      @default(1)
+  subtotal   Float    @default(0)
+  createdAt  DateTime @default(now())
+  orders     orders   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+}

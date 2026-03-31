@@ -7,6 +7,7 @@ import { errorHandler } from './middlewares/error.middleware';
 
 // Import all module routes
 import { restaurantRoutes, customerRoutes, deliveryRoutes } from './modules';
+import adminRoutes from './modules/admin';
 
 const app: Application = express();
 
@@ -60,6 +61,7 @@ app.get('/health', (req, res) => {
 app.use('/api/restaurant', restaurantRoutes);
 app.use('/api/customer', customerRoutes);
 app.use('/api/delivery', deliveryRoutes);
+app.use('/api/admin', adminRoutes);
 
 // Error Handler (must be last)
 app.use(errorHandler);
