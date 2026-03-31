@@ -12,24 +12,39 @@ export const getSummary = async (req: Request, res: Response, next: NextFunction
     const weekStart = new Date(today);
     weekStart.setDate(today.getDate() - 7);
 
-    const [todayEarnings, weeklyRevenue, pendingPayout, totalCommission] = await Promise.all([
-      prisma.order.aggregate({
-        where: { restaurantId, status: 'DELIVERED', deliveredAt: { gte: today } },
-        _sum: { restaurantEarning: true },
-      }),
-      prisma.order.aggregate({
-        where: { restaurantId, status: 'DELIVERED', deliveredAt: { gte: weekStart } },
-        _sum: { restaurantEarning: true },
-      }),
-      prisma.payout.aggregate({
-        where: { restaurantId, status: 'PENDING' },
-        _sum: { amount: true },
-      }),
-      prisma.order.aggregate({
-        where: { restaurantId, status: 'DELIVERED' },
-        _sum: { platformCommission: true },
-      }),
-    ]);
+    const todayEarnings = await prisma.order.aggregate({
+      where: {
+        restaurantId,
+        status: OrderStatus.DELIVERED,
+        deliveredAt: { gte: today },
+      },
+      _sum: { restaurantEarning: true },
+    });
+
+    const weeklyRevenue = await prisma.order.aggregate({
+      where: {
+        restaurantId,
+        status: OrderStatus.DELIVERED,
+        deliveredAt: { gte: weekStart },
+      },
+      _sum: { restaurantEarning: true },
+    });
+
+    const pendingPayout = await prisma.payout.aggregate({
+      where: {
+        restaurantId,
+        status: PayoutStatus.PENDING,
+      },
+      _sum: { amount: true },
+    });
+
+    const totalCommission = await prisma.order.aggregate({
+      where: {
+        restaurantId,
+        status: OrderStatus.DELIVERED,
+      },
+      _sum: { platformCommission: true },
+    });
 
     const nextSettlement = new Date();
     const daysUntilSunday = (7 - nextSettlement.getDay()) % 7 || 7;
@@ -84,8 +99,15 @@ export const getChartData = async (req: Request, res: Response, next: NextFuncti
     startDate.setHours(0, 0, 0, 0);
 
     const orders = await prisma.order.findMany({
-      where: { restaurantId, status: 'DELIVERED', deliveredAt: { gte: startDate } },
-      select: { deliveredAt: true, restaurantEarning: true },
+      where: {
+        restaurantId,
+        status: OrderStatus.DELIVERED,
+        deliveredAt: { gte: startDate },
+      },
+      select: {
+        deliveredAt: true,
+        restaurantEarning: true,
+      },
       orderBy: { deliveredAt: 'asc' },
     });
 

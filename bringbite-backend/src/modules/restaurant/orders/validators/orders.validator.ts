@@ -1,5 +1,5 @@
 import { body, param, query } from 'express-validator';
-import { OrderStatus, PaymentStatus } from '@prisma/client';
+import { orders_status, orders_paymentStatus } from '@prisma/client';
 
 export const validateCreateOrder = [
     body('customerName')
@@ -47,7 +47,7 @@ export const validateUpdateStatus = [
         .trim()
         .notEmpty().withMessage('Status is required')
         .toUpperCase()
-        .isIn(Object.values(OrderStatus)).withMessage(`Status must be one of: ${Object.values(OrderStatus).join(', ')}`)
+        .isIn(Object.values(orders_status)).withMessage(`Status must be one of: ${Object.values(orders_status).join(', ')}`)
 ];
 
 export const validateGetAllOrders = [
@@ -62,9 +62,9 @@ export const validateGetAllOrders = [
     query('status')
         .optional()
         .custom((value) => {
-            if (value === 'all' || Object.values(OrderStatus).includes(value.toUpperCase())) {
+            if (value === 'all' || Object.values(orders_status).includes(value.toUpperCase())) {
                 return true;
             }
-            throw new Error(`Status must be "all" or one of: ${Object.values(OrderStatus).join(', ')}`);
+            throw new Error(`Status must be "all" or one of: ${Object.values(orders_status).join(', ')}`);
         })
 ];

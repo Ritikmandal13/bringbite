@@ -39,7 +39,7 @@ export class DeliveryAuthController {
 
       otpStore.delete(phone);
 
-      const partner = await prisma.deliveryPartner.findUnique({ where: { phone } });
+      const partner = await prisma.delivery_partners.findUnique({ where: { phone } });
 
       if (partner) {
         if (!partner.isActive) throw new AppError('Account suspended', 403);
@@ -81,14 +81,28 @@ export class DeliveryAuthController {
         password,
         fullName,
         phone,
-        vehicleType,
-        vehicleNumber,
+        // Address Details
+        address,
+        city,
+        state,
+        pincode,
+        zone,
+        // Identity Documents
         aadharNumber,
         panNumber,
+        drivingLicenseNumber,
+        // Vehicle Details
+        vehicleType,
+        vehicleNumber,
+        vehicleBrand,
+        vehicleModel,
+        // Job Details
+        jobType,
+        signupMethod,
       } = req.body;
 
       // Check duplicate email or phone
-      const existing = await prisma.deliveryPartner.findFirst({
+      const existing = await prisma.delivery_partners.findFirst({
         where: {
           OR: [
             { email },
@@ -113,24 +127,47 @@ export class DeliveryAuthController {
       const hashedPassword = await bcrypt.hash(rawPassword, 12);
 
       // Create delivery partner
-      const partner = await prisma.deliveryPartner.create({
+      const partner = await prisma.delivery_partners.create({
         data: {
           email,
           password: hashedPassword,
           fullName,
           phone,
-          vehicleType: vehicleType || 'BIKE',
-          vehicleNumber: vehicleNumber || null,
+          // Address Details
+          address: address || null,
+          city: city || null,
+          state: state || null,
+          pincode: pincode || null,
+          zone: zone || null,
+          // Identity Documents
           aadharNumber: aadharNumber || null,
           panNumber: panNumber || null,
-        },
+          drivingLicenseNumber: drivingLicenseNumber || null,
+          // Vehicle Details
+          vehicleType: vehicleType || 'BIKE',
+          vehicleNumber: vehicleNumber || null,
+          vehicleBrand: vehicleBrand || null,
+          vehicleModel: vehicleModel || null,
+          // Job Details
+          jobType: jobType || 'Freelance',
+          signupMethod: signupMethod || 'Phone',
+          phoneVerified: true, // Set to true if registered via OTP
+        } as any,
         select: {
           id: true,
           email: true,
           fullName: true,
           phone: true,
+          address: true,
+          city: true,
+          state: true,
+          pincode: true,
+          zone: true,
           vehicleType: true,
           vehicleNumber: true,
+          vehicleBrand: true,
+          vehicleModel: true,
+          jobType: true,
           status: true,
           isAvailable: true,
           isVerified: true,
@@ -168,7 +205,7 @@ export class DeliveryAuthController {
       const { email, password } = req.body;
 
       // Find partner
-      const partner = await prisma.deliveryPartner.findUnique({ where: { email } });
+      const partner = await prisma.delivery_partners.findUnique({ where: { email } });
 
       if (!partner) throw new AppError('Invalid email or password', 401);
       if (!partner.isActive) throw new AppError('Account suspended. Contact support.', 403);
@@ -204,7 +241,7 @@ export class DeliveryAuthController {
       const partnerId = req.user?.id;
       if (!partnerId) throw new AppError('Authentication required', 401);
 
-      const partner = await prisma.deliveryPartner.findUnique({
+      const partner = await prisma.delivery_partners.findUnique({
         where: { id: partnerId },
         select: {
           id: true,
@@ -261,7 +298,7 @@ export class DeliveryAuthController {
 
       const { bankName, accountNumber, ifscCode, accountHolderName } = req.body;
 
-      const updated = await prisma.deliveryPartner.update({
+      const updated = await prisma.delivery_partners.update({
         where: { id: partnerId },
         data: { bankName, accountNumber, ifscCode, accountHolderName },
         select: {
@@ -282,6 +319,43 @@ export class DeliveryAuthController {
     } catch (error) {
       next(error);
     }
+  }
+
+  // ─── CHECK EXISTENCE ──────────────────────────────────────────────────────
+  async checkExistence(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { email, phone, aadharNumber, panNumber } = req.query;
+
+      const where: any = { OR: [] };
+      if (email) where.OR.push({ email: email as string });
+      if (phone) where.OR.push({ phone: phone as string });
+      if (aadharNumber) where.OR.push({ aadharNumber: aadharNumber as string });
+      if (panNumber) where.OR.push({ panNumber: panNumber as string });
+
+      if (where.OR.length === 0) {
+        res.status(200).json({ status: 'success', exists: false });
+        return;
+      }
+
+      const existing = await prisma.delivery_partners.findFirst({ where });
+
+      if (existing) {
+        let field = '';
+        if (email && existing.email === email) field = 'email';
+        else if (phone && existing.phone === phone) field = 'phone';
+        else if (aadharNumber && existing.aadharNumber === aadharNumber) field = 'aadharNumber';
+        else if (panNumber && existing.panNumber === panNumber) field = 'panNumber';
+
+        res.status(200).json({
+          status: 'success',
+          exists: true,
+          field,
+          message: `${field.charAt(0).toUpperCase() + field.slice(1)} already registered`
+        });
+      } else {
+        res.status(200).json({ status: 'success', exists: false });
+      }
+    } catch (error) { next(error); }
   }
 }
 

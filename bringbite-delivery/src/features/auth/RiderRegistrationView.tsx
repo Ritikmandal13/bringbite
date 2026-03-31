@@ -30,11 +30,19 @@ const RiderRegistrationView = () => {
         phone: '',
         fullName: '',
         email: '',
+        address: '',
         city: '',
+        state: '',
+        pincode: '',
+        zone: '',
         vehicleType: 'Bike',
         vehicleNumber: '',
+        vehicleBrand: '',
+        vehicleModel: '',
+        drivingLicenseNumber: '',
         aadharNumber: '',
         panNumber: '',
+        jobType: 'Freelance',
         accountNumber: '',
         ifscCode: '',
         bankName: '',
@@ -66,11 +74,20 @@ const RiderRegistrationView = () => {
             if (!formData.fullName.trim()) errors.fullName = '* Required';
             const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
             if (!emailRegex.test(formData.email)) errors.email = '* Invalid email address';
+            if (!formData.address.trim()) errors.address = '* Required';
             if (!formData.city.trim()) errors.city = '* Required';
+            if (!formData.state.trim()) errors.state = '* Required';
+            if (formData.pincode.replace(/\D/g, '').length !== 6) errors.pincode = '* 6-digit pincode required';
         } 
         else if (step === 3) {
             if (formData.vehicleType !== 'Cycle' && !formData.vehicleNumber.trim()) {
                 errors.vehicleNumber = '* Vehicle registration number required';
+            }
+            if (formData.vehicleType !== 'Cycle' && !formData.vehicleBrand.trim()) {
+                errors.vehicleBrand = '* Vehicle brand required';
+            }
+            if (formData.vehicleType !== 'Cycle' && !formData.vehicleModel.trim()) {
+                errors.vehicleModel = '* Vehicle model required';
             }
         } 
         else if (step === 4) {
@@ -79,6 +96,10 @@ const RiderRegistrationView = () => {
             const cleanPan = formData.panNumber.replace(/\s/g, '').toUpperCase();
             if (!/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(cleanPan)) {
                 errors.panNumber = '* Invalid PAN format (Example: ABCDE1234F)';
+            }
+            
+            if (!formData.drivingLicenseNumber.trim()) {
+                errors.drivingLicenseNumber = '* Driving license required';
             }
         }
         else if (step === 5) {
@@ -90,6 +111,13 @@ const RiderRegistrationView = () => {
             if (!formData.bankName.trim()) errors.bankName = '* Required';
             if (!formData.accountHolderName.trim()) errors.accountHolderName = '* Required';
         }
+
+        // Preserve "Already registered" errors from API checks
+        Object.keys(localErrors).forEach(key => {
+            if (localErrors[key].includes('registered') && !errors[key]) {
+                errors[key] = localErrors[key];
+            }
+        });
 
         setLocalErrors(errors);
         return Object.keys(errors).length === 0;
@@ -143,10 +171,20 @@ const RiderRegistrationView = () => {
             password: 'DUMMYPASSWORD123', 
             fullName: formData.fullName,
             phone: cleanedPhone,
+            address: formData.address.trim(),
+            city: formData.city.trim(),
+            state: formData.state.trim(),
+            pincode: formData.pincode.trim(),
+            zone: `${formData.city}, ${formData.state}, India`,
             vehicleType: formattedVehicleType,
             vehicleNumber: formData.vehicleNumber.trim() || 'N/A',
+            vehicleBrand: formData.vehicleBrand.trim() || 'N/A',
+            vehicleModel: formData.vehicleModel.trim() || 'N/A',
+            drivingLicenseNumber: formData.drivingLicenseNumber.trim(),
             aadharNumber: formData.aadharNumber.replace(/\D/g, ''),
-            panNumber: formData.panNumber.replace(/\s/g, '').toUpperCase()
+            panNumber: formData.panNumber.replace(/\s/g, '').toUpperCase(),
+            jobType: formData.jobType,
+            signupMethod: 'Phone'
         };
 
         const resultAction = await dispatch(register(payload));
@@ -198,6 +236,18 @@ const RiderRegistrationView = () => {
         { title: "Age Limit", desc: "Drivers must be 18 years or older to apply.", icon: User }
     ];
 
+    const checkFieldExistence = async (name: string, value: string) => {
+        if (!value) return;
+        try {
+            const res = await api.get(`/delivery/auth/check-existence?${name}=${value}`);
+            if (res.data.exists) {
+                setLocalErrors(prev => ({ ...prev, [name]: `* ${res.data.message}` }));
+            }
+        } catch (err) {
+            console.error('Existence check failed:', err);
+        }
+    };
+
     const renderInput = (
         name: keyof typeof formData, 
         label: string, 
@@ -224,6 +274,11 @@ const RiderRegistrationView = () => {
                         maxLength={maxLength}
                         className={`w-full pl-12 pr-4 py-4 rounded-2xl bg-white/50 border-2 focus:outline-none transition-all font-bold text-sm shadow-sm ${localErrors[name] ? 'border-red-500 focus:border-red-500 bg-red-50/50' : 'border-slate-100 focus:border-primary focus:bg-white'} ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
                         placeholder={placeholder}
+                        onBlur={() => {
+                            if (name === 'email' || name === 'phone' || name === 'aadharNumber' || name === 'panNumber') {
+                                checkFieldExistence(name, formData[name]);
+                            }
+                        }}
                         value={formData[name]}
                         onChange={(e) => {
                             let val = e.target.value;
@@ -379,7 +434,12 @@ const RiderRegistrationView = () => {
                                                 <motion.div initial={{opacity:0, x:20}} animate={{opacity:1, x:0}} className="space-y-5">
                                                     {renderInput('fullName', 'Full Name (As per Aadhar)', User, 'text', 'John Doe')}
                                                     {renderInput('email', 'Email Address', Mail, 'email', 'name@example.com')}
-                                                    {renderInput('city', 'Delivery City', MapPin, 'text', 'Gurugram')}
+                                                    {renderInput('address', 'Full Address', MapPin, 'text', 'House No, Street, Area')}
+                                                    <div className="grid grid-cols-2 gap-3">
+                                                        {renderInput('city', 'City', MapPin, 'text', 'Mainpuri')}
+                                                        {renderInput('state', 'State', MapPin, 'text', 'Uttar Pradesh')}
+                                                    </div>
+                                                    {renderInput('pincode', 'Pincode', MapPin, 'text', '205001', false, false, 6, true)}
                                                 </motion.div>
                                             )}
 
@@ -401,7 +461,30 @@ const RiderRegistrationView = () => {
                                                             ))}
                                                         </div>
                                                     </div>
-                                                    {formData.vehicleType !== 'Cycle' && renderInput('vehicleNumber', 'Vehicle Reg. Number (RC)', Car, 'text', 'HR 26 AB 1234', true, false, 12, false, true)}
+                                                    {formData.vehicleType !== 'Cycle' && (
+                                                        <>
+                                                            {renderInput('vehicleNumber', 'Vehicle Reg. Number (RC)', Car, 'text', 'HR 26 AB 1234', true, false, 12, false, true)}
+                                                            <div className="grid grid-cols-2 gap-3">
+                                                                {renderInput('vehicleBrand', 'Brand', Car, 'text', 'Honda')}
+                                                                {renderInput('vehicleModel', 'Model', Car, 'text', 'Activa')}
+                                                            </div>
+                                                        </>
+                                                    )}
+                                                    <div className="space-y-1.5">
+                                                        <label className="text-[10px] font-semibold uppercase tracking-widest text-slate-500 ml-1">Job Type</label>
+                                                        <div className="grid grid-cols-3 gap-3">
+                                                            {['Freelance', 'Full-time', 'Part-time'].map((j) => (
+                                                                <button
+                                                                    key={j}
+                                                                    type="button"
+                                                                    onClick={() => setFormData({ ...formData, jobType: j })}
+                                                                    className={`py-3 rounded-xl border-2 font-semibold text-xs transition-all ${formData.jobType === j ? 'border-primary bg-primary/10 text-primary shadow-sm' : 'border-slate-100 bg-white/50 text-slate-500 hover:border-slate-200'}`}
+                                                                >
+                                                                    {j}
+                                                                </button>
+                                                            ))}
+                                                        </div>
+                                                    </div>
                                                 </motion.div>
                                             )}
 
@@ -410,6 +493,7 @@ const RiderRegistrationView = () => {
                                                 <motion.div initial={{opacity:0, x:20}} animate={{opacity:1, x:0}} className="space-y-5">
                                                     {renderInput('aadharNumber', 'Aadhar Number (12 Digits)', FileText, 'text', 'xxxx xxxx xxxx', false, false, 12, true)}
                                                     {renderInput('panNumber', 'PAN Number', CreditCard, 'text', 'ABCDE1234F', true, false, 10, false, true)}
+                                                    {renderInput('drivingLicenseNumber', 'Driving License Number', FileText, 'text', 'DL1234567890', true, false, 20)}
                                                 </motion.div>
                                             )}
 

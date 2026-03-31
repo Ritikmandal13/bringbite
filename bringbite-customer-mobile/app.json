@@ -12,6 +12,9 @@
       "resizeMode": "contain",
       "backgroundColor": "#ffffff"
     },
+    "updates": {
+      "enabled": false
+    },
     "ios": {
       "supportsTablet": true
     },
@@ -29,7 +32,14 @@
       "bundler": "metro"
     },
     "plugins": [
-      "expo-router"
+      "expo-router",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Allow BringBite to use the microphone for voice search.",
+          "speechRecognitionPermission": "Allow BringBite to recognize your speech for search."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

@@ -38,12 +38,10 @@ export class RestaurantsController {
         }
       });
 
-      // Filter restaurants that have menu items
-      const restaurantsWithItems = restaurants.filter(r => r.menuItems.length > 0);
-
+      // Return all restaurants, even without menu items
       res.json({
         success: true,
-        data: restaurantsWithItems
+        data: restaurants
       });
     } catch (error) {
       next(error);
