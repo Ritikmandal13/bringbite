@@ -23,6 +23,54 @@ export const registerValidation = [
     .matches(/^\d{10}$/)
     .withMessage('Valid 10-digit phone number is required'),
 
+  // Address Details (Optional)
+  body('address')
+    .optional()
+    .trim()
+    .isLength({ min: 5, max: 500 })
+    .withMessage('Address must be between 5-500 characters'),
+
+  body('city')
+    .optional()
+    .trim()
+    .isLength({ min: 2, max: 100 })
+    .withMessage('City must be between 2-100 characters'),
+
+  body('state')
+    .optional()
+    .trim()
+    .isLength({ min: 2, max: 100 })
+    .withMessage('State must be between 2-100 characters'),
+
+  body('pincode')
+    .optional()
+    .matches(/^\d{6}$/)
+    .withMessage('Pincode must be 6 digits'),
+
+  body('zone')
+    .optional()
+    .trim()
+    .isLength({ min: 2, max: 200 })
+    .withMessage('Zone must be between 2-200 characters'),
+
+  // Identity Documents (Optional)
+  body('aadharNumber')
+    .optional()
+    .matches(/^\d{12}$/)
+    .withMessage('Aadhar number must be 12 digits'),
+
+  body('panNumber')
+    .optional()
+    .matches(/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/)
+    .withMessage('Invalid PAN number format'),
+
+  body('drivingLicenseNumber')
+    .optional()
+    .trim()
+    .isLength({ min: 5, max: 20 })
+    .withMessage('Driving license number must be between 5-20 characters'),
+
+  // Vehicle Details (Optional)
   body('vehicleType')
     .optional()
     .isIn(['BIKE', 'SCOOTER', 'CYCLE', 'CAR'])
@@ -34,15 +82,28 @@ export const registerValidation = [
     .isLength({ min: 2, max: 20 })
     .withMessage('Vehicle number must be between 2-20 characters'),
 
-  body('aadharNumber')
+  body('vehicleBrand')
     .optional()
-    .matches(/^\d{12}$/)
-    .withMessage('Aadhar number must be 12 digits'),
+    .trim()
+    .isLength({ min: 2, max: 50 })
+    .withMessage('Vehicle brand must be between 2-50 characters'),
 
-  body('panNumber')
+  body('vehicleModel')
     .optional()
-    .matches(/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/)
-    .withMessage('Invalid PAN number format'),
+    .trim()
+    .isLength({ min: 2, max: 50 })
+    .withMessage('Vehicle model must be between 2-50 characters'),
+
+  // Job Details (Optional)
+  body('jobType')
+    .optional()
+    .isIn(['Freelance', 'Full-time', 'Part-time'])
+    .withMessage('Job type must be Freelance, Full-time or Part-time'),
+
+  body('signupMethod')
+    .optional()
+    .isIn(['Phone', 'Email', 'Google'])
+    .withMessage('Signup method must be Phone, Email or Google'),
 ];
 
 export const loginValidation = [

@@ -1,0 +1,21 @@
+// ========== PAYOUTS ==========
+model restaurant_payouts {
+  id             String                        @id
+  payoutId       String                        @unique
+  restaurantId   String
+  orderId        String?                       @unique
+  amount         Float
+  bankAccount    String
+  ifscCode       String?
+  status         restaurant_payouts_status     @default(PENDING)
+  settlementDate DateTime?
+  createdAt      DateTime                      @default(now())
+  updatedAt      DateTime
+  orders         orders?                       @relation(fields: [orderId], references: [id])
+  restaurants    restaurants                   @relation(fields: [restaurantId], references: [id])
+
+  @@index([restaurantId])
+  @@index([payoutId])
+  @@index([status])
+  @@index([createdAt])
+}

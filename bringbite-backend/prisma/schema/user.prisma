@@ -1,0 +1,15 @@
+// ========== USER & AUTH ==========
+model customers {
+  id              String   @id
+  name            String
+  email           String   @unique
+  password        String
+  phone           String?  @unique
+  isEmailVerified Boolean  @default(false)
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime
+
+  @@index([email])
+  @@index([phone])
+}

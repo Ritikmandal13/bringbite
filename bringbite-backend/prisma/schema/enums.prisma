@@ -1,0 +1,125 @@
+// ========== ENUMS ==========
+
+// Restaurant Enums
+enum restaurants_type {
+  RESTAURANT
+  TIFFIN
+}
+
+enum restaurants_status {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+// Delivery Partner Enums
+enum delivery_partners_status {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum delivery_partners_vehicleType {
+  BIKE
+  SCOOTER
+  CYCLE
+  CAR
+}
+
+// Delivery Earnings Enums
+enum delivery_earnings_earningType {
+  DELIVERY
+  BONUS
+  INCENTIVE
+  PENALTY
+}
+
+enum delivery_earnings_status {
+  PENDING
+  PROCESSING
+  SETTLED
+  FAILED
+}
+
+// Payout Request Enums
+enum payout_requests_status {
+  PENDING
+  APPROVED
+  REJECTED
+  PROCESSING
+  COMPLETED
+}
+
+// Order Enums
+enum orders_status {
+  PENDING
+  ACCEPTED
+  PREPARING
+  READY
+  COMPLETED
+  CANCELLED
+}
+
+enum orders_deliveryStatus {
+  UNASSIGNED
+  ASSIGNED
+  PICKED_UP
+  DELIVERED
+  FAILED
+}
+
+enum orders_paymentMethod {
+  CASH
+  CARD
+  UPI
+  WALLET
+}
+
+enum orders_paymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+}
+
+// Restaurant Payout Enums
+enum restaurant_payouts_status {
+  PENDING
+  PROCESSING
+  SETTLED
+  FAILED
+}
+
+// Menu Item Enums
+enum menu_items_mealType {
+  LUNCH
+  DINNER
+  BOTH
+}
+
+enum menu_items_planType {
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+// Tiffin Subscription Enums
+enum tiffin_subscriptions_status {
+  ACTIVE
+  PAUSED
+  CANCELLED
+  EXPIRED
+}
+
+enum tiffin_subscriptions_plan {
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+enum tiffin_subscriptions_mealSlot {
+  LUNCH
+  DINNER
+  BOTH
+}

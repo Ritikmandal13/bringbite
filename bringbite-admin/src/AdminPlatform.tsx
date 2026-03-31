@@ -65,6 +65,22 @@ import Disbursements from './pages/Settings/Disbursements';
 import ThirdPartyConfig from './pages/Settings/ThirdPartyConfig';
 import Support from './pages/Settings/Support';
 import AdminLogin from './pages/Auth/AdminLogin';
+import DeliveryCashLimit from './pages/DeliverymanManagement/DeliveryCashLimit';
+import DeliveryPlatformFee from './pages/DeliverymanManagement/DeliveryPlatformFee';
+import CashSettlement from './pages/DeliverymanManagement/CashSettlement';
+import DeliveryWithdrawal from './pages/DeliverymanManagement/DeliveryWithdrawal';
+import DeliveryBoyWallet from './pages/DeliverymanManagement/DeliveryBoyWallet';
+import DeliveryBoyCommission from './pages/DeliverymanManagement/DeliveryBoyCommission';
+import DeliveryEmergencyHelp from './pages/DeliverymanManagement/DeliveryEmergencyHelp';
+import DeliverySupportTickets from './pages/DeliverymanManagement/DeliverySupportTickets';
+import NewJoinRequest from './pages/DeliverymanManagement/NewJoinRequest';
+import DeliverymanList from './pages/DeliverymanManagement/DeliverymanList';
+import DeliverymanReviews from './pages/DeliverymanManagement/DeliverymanReviews';
+import Bonus from './pages/DeliverymanManagement/Bonus';
+import EarningAddon from './pages/DeliverymanManagement/EarningAddon';
+import EarningAddonHistory from './pages/DeliverymanManagement/EarningAddonHistory';
+import DeliveryEarning from './pages/DeliverymanManagement/DeliveryEarning';
+
 
 const SidebarItem = ({ item, isActive, isCollapsed }) => {
     const [isOpen, setIsOpen] = useState(false);
@@ -251,8 +267,33 @@ const AdminPlatform = () => {
             title: "User Management",
             items: [
                 { path: "/users", icon: Users, label: "Customer List" },
-                { path: "/wallet", icon: CreditCard, label: "Wallet Management" },
-                { path: "/deliverymen", icon: Bike, label: "Delivery Fleet" }
+                { path: "/wallet", icon: CreditCard, label: "Wallet Management" }
+            ]
+        },
+        {
+            title: "Deliveryman Management",
+            items: [
+                { path: "/delivery-cash-limit", icon: CreditCard, label: "Delivery Cash Limit" },
+                { path: "/delivery-platform-fee", icon: Activity, label: "Delivery & Platform Fee" },
+                { path: "/cash-settlement", icon: Download, label: "Cash Limit Settlement" },
+                { path: "/delivery-withdrawal", icon: CreditCard, label: "Delivery Withdrawal" },
+                { path: "/delivery-boy-wallet", icon: CreditCard, label: "Delivery Boy Wallet" },
+                { path: "/delivery-boy-commission", icon: Activity, label: "Delivery Boy Commission" },
+                { path: "/delivery-emergency-help", icon: Headphones, label: "Delivery Emergency Help" },
+                { path: "/delivery-support-tickets", icon: FileText, label: "Delivery Support Tickets" },
+                {
+                    label: "Deliveryman",
+                    icon: Bike,
+                    subItems: [
+                        { label: "New Join Request", path: "/deliveryman-requests" },
+                        { label: "Deliveryman List", path: "/deliverymen" },
+                        { label: "Deliveryman Reviews", path: "/deliveryman-reviews" },
+                        { label: "Bonus", path: "/deliveryman-bonus" },
+                        { label: "Earning Addon", path: "/earning-addon" },
+                        { label: "Earning Addon History", path: "/earning-addon-history" },
+                        { label: "Delivery Earning", path: "/delivery-earning" }
+                    ]
+                }
             ]
         },
         {
@@ -282,7 +323,7 @@ const AdminPlatform = () => {
     ];
 
     return (
-        <div className="min-h-screen bg-[#F8FAFC] flex relative overflow-x-hidden">
+        <div className="h-screen bg-[#F8FAFC] flex relative overflow-hidden">
             {/* Mobile Sidebar Overlay */}
             <AnimatePresence>
                 {isSidebarOpen && (
@@ -299,8 +340,8 @@ const AdminPlatform = () => {
             {/* Sidebar */}
             <aside className={`fixed inset-y-0 left-0 z-[70] bg-[#0B1120] text-slate-300 transition-all duration-300 ease-in-out 
                 ${isSidebarOpen ? 'w-72 translate-x-0' : 'w-20 -translate-x-full lg:translate-x-0'} 
-                lg:relative`}>
-                <div className="h-full flex flex-col">
+                lg:static lg:h-screen`}>
+                <div className="h-full flex flex-col overflow-hidden">
                     <div className={`p-4 ${isSidebarOpen ? '' : 'lg:px-2 px-4'}`}>
                         <div className="flex items-center justify-between mb-3">
                             {isSidebarOpen ? (
@@ -375,9 +416,9 @@ const AdminPlatform = () => {
             </aside>
 
             {/* Main Content Area */}
-            <main className={`flex-1 flex flex-col min-w-0 overflow-hidden transition-all duration-300`}>
+            <main className={`flex-1 flex flex-col min-w-0 transition-all duration-300`}>
                 {/* Header */}
-                <header className="h-16 bg-white/80 backdrop-blur-md border-b border-slate-200 px-4 md:px-6 flex items-center justify-between sticky top-0 z-[50] transition-all duration-300">
+                <header className="h-16 bg-white/80 backdrop-blur-md border-b border-slate-200 px-4 md:px-6 flex items-center justify-between z-[50] transition-all duration-300 flex-shrink-0">
                     <div className="flex items-center gap-2 md:gap-4 flex-1">
                         <button
                             onClick={() => setSidebarOpen(!isSidebarOpen)}
@@ -470,7 +511,23 @@ const AdminPlatform = () => {
                         {/* User Management */}
                         <Route path="/users" element={<UserManagement />} />
                         <Route path="/wallet" element={<WalletManagement />} />
-                        <Route path="/deliverymen" element={<DeliveryFleet />} />
+                        
+                        {/* Deliveryman Management */}
+                        <Route path="/delivery-cash-limit" element={<DeliveryCashLimit />} />
+                        <Route path="/delivery-platform-fee" element={<DeliveryPlatformFee />} />
+                        <Route path="/cash-settlement" element={<CashSettlement />} />
+                        <Route path="/delivery-withdrawal" element={<DeliveryWithdrawal />} />
+                        <Route path="/delivery-boy-wallet" element={<DeliveryBoyWallet />} />
+                        <Route path="/delivery-boy-commission" element={<DeliveryBoyCommission />} />
+                        <Route path="/delivery-emergency-help" element={<DeliveryEmergencyHelp />} />
+                        <Route path="/delivery-support-tickets" element={<DeliverySupportTickets />} />
+                        <Route path="/deliveryman-requests" element={<NewJoinRequest />} />
+                        <Route path="/deliverymen" element={<DeliverymanList />} />
+                        <Route path="/deliveryman-reviews" element={<DeliverymanReviews />} />
+                        <Route path="/deliveryman-bonus" element={<Bonus />} />
+                        <Route path="/earning-addon" element={<EarningAddon />} />
+                        <Route path="/earning-addon-history" element={<EarningAddonHistory />} />
+                        <Route path="/delivery-earning" element={<DeliveryEarning />} />
 
                         {/* Promotions */}
                         <Route path="/promotions" element={<Promotions />} />
