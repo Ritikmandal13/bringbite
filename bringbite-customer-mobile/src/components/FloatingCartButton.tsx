@@ -17,9 +17,13 @@ import triggerHaptic from '../utils/haptics';
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
 
-
-
-const FloatingCartButton = () => {
+let globalNavLock = false;
+const safelyNavigateToRestaurant = (router: any, id: string | number) => {
+  if (globalNavLock) return;
+  globalNavLock = true;
+  router.push(`/restaurant/${id}` as any);
+  setTimeout(() => { globalNavLock = false; }, 800);
+};const FloatingCartButton = () => {
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     
     const { cart, currentRestaurantId, currentRestaurantName, isScrollingDown } = useSelector((state: RootState) => state.cart);
@@ -218,7 +222,7 @@ const FloatingCartButton = () => {
                         <Text numberOfLines={1} style={{ color: '#1C1C2E', fontSize: 15, fontWeight: '800' }}>
                             {restaurantName}
                         </Text>
-                        <TouchableOpacity onPress={() => router.push(`/restaurant/${currentRestaurantId}`)}>
+                        <TouchableOpacity onPress={() => safelyNavigateToRestaurant(router, currentRestaurantId)}>
                             <Text style={{ color: '#E8500A', fontSize: 13, fontWeight: '600', marginTop: 1 }}>
                                 View Menu
                             </Text>

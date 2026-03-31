@@ -32,7 +32,7 @@ const formatPrice = (p) => {
   return match ? `Avg. ₹${match[0]}` : p;
 };
 
-export const RestaurantCard = ({ bannerImage, logo, name, rating, deliveryTime, price, cuisines = [], onClick, compact = false, cardWidth, promoted = false }) => {
+export const RestaurantCard = React.memo(({ bannerImage, logo, name, rating, deliveryTime, price, cuisines = [], onClick, compact = false, cardWidth, promoted = false }: any) => {
   
   // Compact Grid Card
   if (compact && cardWidth) {
@@ -212,7 +212,7 @@ export const RestaurantCard = ({ bannerImage, logo, name, rating, deliveryTime, 
       </View>
     </TouchableOpacity>
   );
-};
+});
 
 export const CategoryCard = ({ image, name, count = 21, bgColor = '#FFF9E5', onClick }) => {
   return (
@@ -238,7 +238,7 @@ export const CategoryCard = ({ image, name, count = 21, bgColor = '#FFF9E5', onC
   );
 };
 
-export const MenuProductCard = ({ 
+export const MenuProductCard = React.memo(({ 
   image, 
   name, 
   description, 
@@ -252,7 +252,7 @@ export const MenuProductCard = ({
   isBestseller = false,
   isCustomizable = false,
   disabled = false,
-}) => {
+}: any) => {
   const [imgError, setImgError] = useState(false);
   const [showFullDesc, setShowFullDesc] = useState(false);
   const qtyScale = useRef(new RNAnimated.Value(1)).current;
@@ -395,4 +395,4 @@ export const MenuProductCard = ({
       </View>
     </View>
   );
-};
+});

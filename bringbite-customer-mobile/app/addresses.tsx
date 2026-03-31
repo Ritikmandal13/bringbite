@@ -1,18 +1,29 @@
-import React from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Alert } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import React, { useRef, useEffect } from 'react';
+import { View, Text, ScrollView, TouchableOpacity, Alert, Animated, Platform } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { ChevronLeft, MapPin, Home, Briefcase, Trash2, Plus } from 'lucide-react-native';
+import { ChevronLeft, MapPin, Home, Briefcase, Trash2, Plus, ArrowLeft } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import { useSelector, useDispatch } from 'react-redux';
 import { setLocation, removeSavedAddress } from '../src/store/slices/locationSlice';
+import triggerHaptic from '../src/utils/haptics';
+
+const THEME = { orange: '#FF6B00', navy: '#1C1C2E', gray: '#888888', bg: '#FFFFFF' };
 
 export default function AddressesScreen() {
     const router = useRouter();
     const dispatch = useDispatch();
-    const { savedAddresses, lat, lng } = useSelector((state) => state.location);
+    const insets = useSafeAreaInsets();
+    const { savedAddresses, lat, lng } = useSelector((state: any) => state.location);
+
+    const fadeAnim = useRef(new Animated.Value(0)).current;
+
+    useEffect(() => {
+        Animated.timing(fadeAnim, { toValue: 1, duration: 600, useNativeDriver: true }).start();
+    }, []);
 
     const handleSelectAddress = (addr) => {
+        triggerHaptic('selection');
         dispatch(setLocation({
             address: addr.address,
             lat: addr.lat,
@@ -20,91 +31,141 @@ export default function AddressesScreen() {
             title: addr.title,
             subtitle: addr.subtitle
         }));
-        Alert.alert("Success", "Delivery location updated to " + addr.title);
+        Alert.alert("Location Updated", `Delivering to ${addr.title} now.`);
         router.back();
     };
 
     const handleDeleteAddress = (id) => {
+        triggerHaptic('warning');
         Alert.alert(
-            "Delete Address",
-            "Are you sure you want to remove this address?",
+            "Remove Address?",
+            "This address will be deleted from your saved list.",
             [
                 { text: "Cancel", style: "cancel" },
-                { text: "Delete", style: "destructive", onPress: () => dispatch(removeSavedAddress(id)) }
+                { text: "Delete", style: "destructive", onPress: () => {
+                    triggerHaptic('success');
+                    dispatch(removeSavedAddress(id));
+                }}
             ]
         );
     };
 
     return (
-        <SafeAreaView className="flex-1 bg-white" edges={['top', 'bottom']}>
+        <View style={{ flex: 1, backgroundColor: THEME.bg }}>
             <StatusBar style="dark" />
-            
-            {/* Header layout frame setups */}
-            <View className="flex-row items-center px-4 py-4 border-b border-gray-100 bg-white">
-                <TouchableOpacity onPress={() => router.back()} className="p-2 rounded-full bg-gray-50 border border-gray-100">
-                    <ChevronLeft size={20} color="#03081F" />
-                </TouchableOpacity>
-                <Text className="text-xl font-black text-dark ml-4 tracking-tight">Saved Addresses</Text>
-            </View>
+            <SafeAreaView style={{ flex: 1 }} edges={['top']}>
+                
+                {/* Premium Header */}
+                <View style={{ 
+                    flexDirection: 'row', alignItems: 'center', 
+                    paddingHorizontal: 16, paddingVertical: 12, 
+                    borderBottomWidth: 1, borderBottomColor: '#F2F2F2' 
+                }}>
+                  <TouchableOpacity 
+                    onPress={() => { triggerHaptic('light'); router.back(); }} 
+                    style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#F9FAFB', alignItems: 'center', justifyContent: 'center' }}
+                  >
+                    <ArrowLeft size={18} color={THEME.navy} strokeWidth={2.5} />
+                  </TouchableOpacity>
+                  <Text style={{ flex: 1, textAlign: 'center', fontSize: 18, fontWeight: '800', color: THEME.navy, marginRight: 40 }}>Manage Addresses</Text>
+                </View>
 
-            <ScrollView contentContainerStyle={{ paddingBottom: 80 }} showsVerticalScrollIndicator={false}>
-                {savedAddresses && savedAddresses.length > 0 ? (
-                    <View className="px-4 pt-5">
-                        {savedAddresses.map((addr) => {
-                            const isActive = lat === addr.lat && lng === addr.lng;
-                            const IconComponent = addr.title === 'Work' ? Briefcase : addr.title === 'Other' ? MapPin : Home;
+                <Animated.ScrollView 
+                   style={{ flex: 1, opacity: fadeAnim }}
+                   contentContainerStyle={{ padding: 20, paddingBottom: 100 }} 
+                   showsVerticalScrollIndicator={false}
+                >
+                    {savedAddresses && savedAddresses.length > 0 ? (
+                        <View>
+                            <Text style={{ fontSize: 11, fontWeight: '800', color: THEME.orange, letterSpacing: 1.5, marginBottom: 20, textTransform: 'uppercase' }}>Saved Locations</Text>
+                            {savedAddresses.map((addr) => {
+                                const isActive = lat === addr.lat && lng === addr.lng;
+                                const IconComponent = addr.title === 'Work' ? Briefcase : addr.title === 'Other' ? MapPin : Home;
 
-                            return (
-                                <TouchableOpacity 
-                                    key={addr.id}
-                                    onPress={() => handleSelectAddress(addr)}
-                                    className={`bg-white rounded-3xl p-5 mb-4 shadow-sm border ${isActive ? 'border-primary' : 'border-gray-50'} flex-row items-center justify-between`}
-                                >
-                                    <View className="flex-row items-center flex-1">
-                                        <View className={`w-12 h-12 rounded-2xl items-center justify-center mr-4 ${isActive ? 'bg-orange-50' : 'bg-gray-50'}`}>
-                                            <IconComponent size={20} color={isActive ? '#FF8A00' : '#6B7280'} strokeWidth={2.5} />
+                                return (
+                                    <TouchableOpacity 
+                                        key={addr.id}
+                                        onPress={() => handleSelectAddress(addr)}
+                                        activeOpacity={0.8}
+                                        style={{
+                                            backgroundColor: '#FFFFFF',
+                                            borderRadius: 20,
+                                            padding: 16,
+                                            marginBottom: 16,
+                                            borderWidth: 1.5,
+                                            borderColor: isActive ? THEME.orange : '#F2F2F2',
+                                            flexDirection: 'row',
+                                            alignItems: 'center',
+                                            shadowColor: '#000',
+                                            shadowOffset: { width: 0, height: 4 },
+                                            shadowOpacity: isActive ? 0.05 : 0.02,
+                                            shadowRadius: 10,
+                                            elevation: isActive ? 4 : 2,
+                                        }}
+                                    >
+                                        <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: isActive ? '#FFF3EE' : '#F9FAFB', alignItems: 'center', justifyContent: 'center', marginRight: 16 }}>
+                                            <IconComponent size={22} color={isActive ? THEME.orange : '#6B7280'} strokeWidth={2.5} />
                                         </View>
-                                        <View className="flex-1 mr-2">
-                                            <View className="flex-row items-center gap-2 mb-1">
-                                                <Text className={`text-base font-black ${isActive ? 'text-primary' : 'text-dark'}`}>{addr.title}</Text>
+                                        
+                                        <View style={{ flex: 1 }}>
+                                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                                                <Text style={{ fontSize: 16, fontWeight: '800', color: THEME.navy }}>{addr.title}</Text>
                                                 {isActive && (
-                                                    <View className="bg-primary/10 px-2 py-0.5 rounded-full">
-                                                        <Text className="text-[9px] font-black text-primary uppercase tracking-wider">Active</Text>
+                                                    <View style={{ backgroundColor: THEME.orange, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 }}>
+                                                        <Text style={{ fontSize: 9, fontWeight: '900', color: '#FFFFFF', textTransform: 'uppercase' }}>Selected</Text>
                                                     </View>
                                                 )}
                                             </View>
-                                            <Text className="text-gray-400 font-semibold text-xs leading-5" numberOfLines={2}>{addr.subtitle || addr.address}</Text>
+                                            <Text style={{ fontSize: 13, color: THEME.gray, fontWeight: '600', lineHeight: 18 }} numberOfLines={2}>
+                                                {addr.subtitle || addr.address}
+                                            </Text>
                                         </View>
-                                    </View>
 
-                                    <TouchableOpacity onPress={() => handleDeleteAddress(addr.id)} className="p-2.5 rounded-xl bg-red-50/50">
-                                        <Trash2 size={16} color="#EF4444" />
+                                        <TouchableOpacity 
+                                            onPress={() => handleDeleteAddress(addr.id)} 
+                                            style={{ padding: 10, borderRadius: 12, backgroundColor: '#FFF5F5' }}
+                                        >
+                                            <Trash2 size={18} color="#FF6B6B" strokeWidth={2.5} />
+                                        </TouchableOpacity>
                                     </TouchableOpacity>
-                                </TouchableOpacity>
-                            );
-                        })}
-                    </View>
-                ) : (
-                    <View className="flex-1 items-center justify-center mt-20 px-8">
-                        <View className="w-20 h-20 bg-gray-100 rounded-full items-center justify-center mb-4">
-                            <MapPin size={32} color="#9CA3AF" />
+                                );
+                            })}
                         </View>
-                        <Text className="text-dark font-black text-lg mb-1">No Saved Addresses</Text>
-                        <Text className="text-gray-400 font-bold text-center text-sm leading-5">Add your home or work address to speed up order checkouts!</Text>
-                    </View>
-                )}
-            </ScrollView>
+                    ) : (
+                        <View style={{ marginTop: 60, alignItems: 'center', paddingHorizontal: 40 }}>
+                            <View style={{ width: 120, height: 120, borderRadius: 60, backgroundColor: '#F9FAFB', alignItems: 'center', justifyContent: 'center', marginBottom: 24 }}>
+                                <MapPin size={48} color="#E5E7EB" strokeWidth={1.5} />
+                            </View>
+                            <Text style={{ fontSize: 22, fontWeight: '800', color: THEME.navy, textAlign: 'center' }}>No addresses yet</Text>
+                            <Text style={{ fontSize: 14, color: THEME.gray, textAlign: 'center', marginTop: 10, lineHeight: 22, fontWeight: '500' }}>
+                                Add your Home, Work or Other addresses for a faster checkout experience.
+                            </Text>
+                        </View>
+                    )}
+                </Animated.ScrollView>
 
-            {/* Bottom Add Address Action parameters layout frame setups triggers */}
-            <View className="absolute bottom-5 left-5 right-5">
-                <TouchableOpacity 
-                    onPress={() => router.push('/manual-search')}
-                    className="flex-row items-center justify-center bg-[#03081F] py-4 rounded-2xl shadow-lg shadow-gray-200"
-                >
-                    <Plus size={18} color="white" strokeWidth={2.5} />
-                    <Text className="text-white font-black text-[15px] uppercase tracking-wider ml-2">Add New Address</Text>
-                </TouchableOpacity>
-            </View>
-        </SafeAreaView>
+                {/* Sticky Add Button */}
+                <View style={{ 
+                    position: 'absolute', bottom: 0, left: 0, right: 0, 
+                    padding: 20, backgroundColor: 'rgba(255,255,255,0.9)', 
+                    borderTopWidth: 1, borderTopColor: '#F2F2F2',
+                    paddingBottom: Math.max(insets.bottom, 20)
+                }}>
+                    <TouchableOpacity 
+                        onPress={() => { triggerHaptic('light'); router.push('/manual-search'); }}
+                        activeOpacity={0.8}
+                        style={{
+                            height: 54, backgroundColor: THEME.navy,
+                            borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,
+                            shadowColor: '#000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.2, shadowRadius: 16, elevation: 6
+                        }}
+                    >
+                        <Plus size={20} color="#FFFFFF" strokeWidth={3} />
+                        <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }}>Add New Address</Text>
+                    </TouchableOpacity>
+                </View>
+            </SafeAreaView>
+        </View>
     );
 }
+

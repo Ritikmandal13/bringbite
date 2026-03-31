@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect } from "react";
-import { View, ScrollView, Text, TouchableOpacity, Dimensions, FlatList, Image, ImageBackground, Animated as RNAnimated, StyleSheet } from "react-native";
+import { View, ScrollView, Text, TouchableOpacity, Dimensions, FlatList, Image, ImageBackground, Animated as RNAnimated, StyleSheet, InteractionManager } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { useRouter } from "expo-router";
@@ -12,6 +12,7 @@ import { restaurants, pastOrders, menuItems } from "../../src/data/mockData";
 import triggerHaptic from "../../src/utils/haptics";
 import { useDispatch, useSelector } from "react-redux";
 import { setIsScrollingDown, addToCart } from "../../src/store/slices/cartSlice";
+import { SkeletonBox, HomeScreenSkeleton } from "../../src/components/SkeletonLoader";
 
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
@@ -31,19 +32,7 @@ const cuisineSections = [
 
 // === Shimmer Skeleton ===
 const ShimmerPlaceholder = ({ width, height, borderRadius = 0, style }) => {
-  const shimmerAnim = useRef(new RNAnimated.Value(0)).current;
-  useEffect(() => {
-    const loop = RNAnimated.loop(
-      RNAnimated.sequence([
-        RNAnimated.timing(shimmerAnim, { toValue: 1, duration: 600, useNativeDriver: false }),
-        RNAnimated.timing(shimmerAnim, { toValue: 0, duration: 600, useNativeDriver: false }),
-      ])
-    );
-    loop.start();
-    return () => loop.stop();
-  }, []);
-  const bg = shimmerAnim.interpolate({ inputRange: [0, 1], outputRange: ['#F0F0F0', '#E0E0E0'] });
-  return <RNAnimated.View style={[{ width, height, borderRadius, backgroundColor: bg }, style]} />;
+  return <SkeletonBox width={width} height={height} borderRadius={borderRadius} style={style} />;
 };
 
 // === Order Again Card ===
@@ -238,6 +227,19 @@ const TiffinPlansBanner = ({ onPress }) => {
   );
 };
 
+// === Safe Navigation Helper (prevents double-tap bugs) ===
+let globalNavLock = false;
+const safelyNavigateToRestaurant = (router: any, id: string | number) => {
+  if (globalNavLock) return;
+  globalNavLock = true;
+  // Use a small timeout to allow Touchable opacity/ripple effect to render on UI thread 
+  // before JS thread is blocked by heavy screen mount operations
+  setTimeout(() => {
+    router.push(`/restaurant/${id}` as any);
+  }, 50);
+  setTimeout(() => { globalNavLock = false; }, 800);
+};
+
 // === Cuisine Section Horizontal Row ===
 const CuisineSectionRow = ({ title, restaurants: allRestaurants, tags, router }) => {
   const filtered = allRestaurants.filter(r =>
@@ -274,7 +276,7 @@ const CuisineSectionRow = ({ title, restaurants: allRestaurants, tags, router })
             deliveryTime={item.deliveryTime}
             price={item.price}
             cuisines={item.cuisines}
-            onClick={() => router.push(`/restaurant/${item.id}`)}
+            onClick={() => safelyNavigateToRestaurant(router, item.id)}
             compact={true}
             cardWidth={CUISINE_CARD_WIDTH}
           />
@@ -293,6 +295,14 @@ export default function HomeScreen() {
   const hasPastOrders = pastOrders && pastOrders.length > 0;
   const insets = useSafeAreaInsets();
   const [selectedCuisine, setSelectedCuisine] = useState<string | null>(null);
+
+  const [isReady, setIsReady] = useState(false);
+  useEffect(() => {
+    const task = InteractionManager.runAfterInteractions(() => {
+      setIsReady(true);
+    });
+    return () => task.cancel();
+  }, []);
   
   const handleAddToCart = (dish: any, resId: any, resName: any) => {
       triggerHaptic('success');
@@ -359,7 +369,9 @@ export default function HomeScreen() {
            }} />
         )}
 
-        {isFocused ? (
+        {!isReady ? (
+          <HomeScreenSkeleton />
+        ) : (
           <ScrollView 
           showsVerticalScrollIndicator={false}
           style={{ backgroundColor: '#FAF9F7' }}
@@ -406,7 +418,7 @@ export default function HomeScreen() {
                     deliveryTime={res.deliveryTime}
                     price={res.price}
                     cuisines={res.cuisines}
-                    onClick={() => router.push(`/restaurant/${res.id}`)}
+                    onClick={() => safelyNavigateToRestaurant(router, res.id)}
                     compact={true}
                     cardWidth={CARD_WIDTH}
                   />
@@ -443,7 +455,7 @@ export default function HomeScreen() {
                 price={res.price}
                 cuisines={res.cuisines}
                 promoted={idx === 0 || idx === 3}
-                onClick={() => router.push(`/restaurant/${res.id}`)}
+                onClick={() => safelyNavigateToRestaurant(router, res.id)}
                 compact={true}
                 cardWidth={CARD_WIDTH}
               />
@@ -455,7 +467,11 @@ export default function HomeScreen() {
 
         {/* ========== SECTION 2 — TIFFIN PLANS BANNER ========== */}
         <View style={{ backgroundColor: '#FFFFFF', paddingTop: 0 }}>
-          <TiffinPlansBanner onPress={() => router.push('/tiffin')} />
+          <TiffinPlansBanner onPress={() => {
+            setTimeout(() => {
+              router.push('/tiffin');
+            }, 50);
+          }} />
         </View>
 
         {/* ========== SECTION 3 — ALL RESTAURANTS VERTICAL FEED ========== */}
@@ -476,7 +492,7 @@ export default function HomeScreen() {
                   deliveryTime={item.deliveryTime}
                   price={item.price}
                   cuisines={item.cuisines}
-                  onClick={() => router.push(`/restaurant/${item.id}`)}
+                  onClick={() => safelyNavigateToRestaurant(router, item.id)}
                   compact={false} // Full width card!
                   cardWidth={0} // Appease TS interface
                 />
@@ -493,7 +509,7 @@ export default function HomeScreen() {
                       <TouchableOpacity 
                         key={dish.id} 
                         activeOpacity={0.9}
-                        onPress={() => router.push(`/restaurant/${item.id}`)}
+                        onPress={() => safelyNavigateToRestaurant(router, item.id)}
                         style={{ 
                           width: 140, 
                           backgroundColor: '#FFFFFF', 
@@ -541,8 +557,6 @@ export default function HomeScreen() {
         {/* Extra Bottom Spacing for Tab Bar visibility */}
         <View style={{ height: 120, backgroundColor: '#FFFFFF' }} />
       </ScrollView>
-      ) : (
-        <View style={{ flex: 1, backgroundColor: '#FAF9F7' }} />
       )}
       </SafeAreaView>
     </View>

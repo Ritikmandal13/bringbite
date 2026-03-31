@@ -1,4 +1,4 @@
-import { View, Text, TextInput, ScrollView, TouchableOpacity, FlatList, Image, Dimensions } from "react-native";
+import { View, Text, TextInput, ScrollView, TouchableOpacity, FlatList, Image, Dimensions, InteractionManager } from "react-native";
 import { Search as SearchIcon, SlidersHorizontal, ChevronRight, ArrowLeft, TrendingUp, Clock, Star, X, MapPin } from "lucide-react-native";
 import { restaurants, menuItems } from "../src/data/mockData";
 import { useState, useRef, useEffect } from "react";
@@ -6,6 +6,7 @@ import { RestaurantCard } from "../src/components/Cards";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import triggerHaptic from "../src/utils/haptics";
+import { SearchSkeleton } from "../src/components/SkeletonLoader";
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
 const CARD_GAP = 12;
@@ -27,6 +28,14 @@ const searchCategories = [
 
 const trendingSearches = ['Chicken Biryani', 'Momo', 'Pizza', 'Paneer Tikka', 'Burger', 'Coffee'];
 
+let globalNavLock = false;
+const safelyNavigateToRestaurant = (router: any, id: string | number) => {
+  if (globalNavLock) return;
+  globalNavLock = true;
+  router.push(`/restaurant/${id}` as any);
+  setTimeout(() => { globalNavLock = false; }, 800);
+};
+
 export default function SearchScreen() {
   const { query: initialQuery } = useLocalSearchParams();
   const [searchQuery, setSearchQuery] = useState(typeof initialQuery === 'string' ? initialQuery : "");
@@ -39,6 +48,12 @@ export default function SearchScreen() {
         setSearchQuery(initialQuery as string);
     }
   }, [initialQuery]);
+
+  const [isReady, setIsReady] = useState(false);
+  useEffect(() => {
+    const task = InteractionManager.runAfterInteractions(() => setIsReady(true));
+    return () => task.cancel();
+  }, []);
 
   // Search logic for dishes + restaurants
   const allDishes = restaurants.flatMap(r => {
@@ -130,7 +145,9 @@ export default function SearchScreen() {
         </View>
       </View>
 
-      {searchQuery.length === 0 ? (
+      {!isReady ? (
+        <SearchSkeleton />
+      ) : searchQuery.length === 0 ? (
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
 
           {/* 🔥 Trending Grid (Bubbles) */}
@@ -213,7 +230,7 @@ export default function SearchScreen() {
                     deliveryTime={res.deliveryTime}
                     price={res.price}
                     cuisines={res.cuisines}
-                    onClick={() => router.push(`/restaurant/${res.id}`)}
+                    onClick={() => safelyNavigateToRestaurant(router, res.id)}
                     compact={true}
                     cardWidth={CARD_WIDTH}
                   />
@@ -237,7 +254,7 @@ export default function SearchScreen() {
               {filteredDishes.map((dish: any) => (
                 <TouchableOpacity
                   key={`dish-${dish.id}`}
-                  onPress={() => { triggerHaptic('light'); router.push(`/restaurant/${dish.restaurantId}`); }}
+                  onPress={() => { triggerHaptic('light'); safelyNavigateToRestaurant(router, dish.restaurantId); }}
                   activeOpacity={0.7}
                   style={{
                     flexDirection: 'row', alignItems: 'center',
@@ -295,7 +312,7 @@ export default function SearchScreen() {
                     deliveryTime={res.deliveryTime}
                     price={res.price}
                     cuisines={res.cuisines}
-                    onClick={() => router.push(`/restaurant/${res.id}`)}
+                    onClick={() => safelyNavigateToRestaurant(router, res.id)}
                     compact={true}
                     cardWidth={CARD_WIDTH}
                   />

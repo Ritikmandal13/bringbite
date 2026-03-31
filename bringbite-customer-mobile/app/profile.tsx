@@ -20,11 +20,7 @@ export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const { user } = useSelector((state: RootState) => state.user);
 
-  useEffect(() => {
-    if (!user) {
-      router.replace('/auth');
-    }
-  }, [user]);
+  // Remove forced redirect so guest users can stay without getting bounced
 
   const displayUser = {
     name: user?.name || "Ritik Mandal",
@@ -75,6 +71,27 @@ export default function ProfileScreen() {
       ]
     }
   ];
+
+  if (!user) {
+    return (
+      <View style={{ flex: 1, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 }}>
+          <View style={{ width: 120, height: 120, borderRadius: 60, backgroundColor: '#FFF3EE', alignItems: 'center', justifyContent: 'center', marginBottom: 20 }}>
+              <Text style={{ fontSize: 48, opacity: 0.6 }}>👤</Text>
+          </View>
+          <Text style={{ fontSize: 20, fontWeight: '800', color: '#1C1C2E', marginBottom: 8 }}>Account & Profile</Text>
+          <Text style={{ fontSize: 14, color: '#888888', textAlign: 'center', lineHeight: 20, marginBottom: 24 }}>
+              Login with your mobile number to view and update your profile, orders, and addresses.
+          </Text>
+          <TouchableOpacity
+              onPress={() => router.push('/auth')}
+              activeOpacity={0.9}
+              style={{ height: 48, paddingHorizontal: 32, borderRadius: 100, backgroundColor: '#E8500A', alignItems: 'center', justifyContent: 'center' }}
+          >
+              <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '700' }}>Login with Mobile</Text>
+          </TouchableOpacity>
+      </View>
+    );
+  }
 
   return (
     <View className="flex-1 bg-white">

@@ -1,3 +1,8 @@
+import { enableScreens, enableFreeze } from 'react-native-screens';
+
+enableScreens(true);
+enableFreeze(true);
+
 import { Stack } from "expo-router";
 import { Provider } from "react-redux";
 import { store } from "../src/store/store";
@@ -35,7 +40,7 @@ export default function RootLayout() {
               screenOptions={{
                 headerShown: false,
                 contentStyle: { backgroundColor: '#FFFFFF' },
-                animation: 'default',
+                animation: 'fade',
                 gestureEnabled: true,
                 fullScreenGestureEnabled: true,
                 freezeOnBlur: true,

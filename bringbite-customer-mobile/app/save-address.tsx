@@ -1,43 +1,53 @@
-import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { X, MapPin } from 'lucide-react-native';
+import React, { useState, useRef, useEffect } from 'react';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, Animated, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
+import { X, MapPin, Home, Briefcase, Minus, Check, ArrowLeft } from 'lucide-react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useDispatch } from 'react-redux';
-import { setLocation } from '../src/store/slices/locationSlice';
+import { setLocation as setStoreLocation } from '../src/store/slices/locationSlice';
+import triggerHaptic from '../src/utils/haptics';
+import { LinearGradient } from 'expo-linear-gradient';
 
 const HOME_KEY = 'Home';
 const WORK_KEY = 'Work';
 const OTHER_KEY = 'Other';
 
+const THEME = { orange: '#FF6B00', navy: '#1C1C2E', gray: '#888888', border: '#EEEEEE' };
+
 export default function SaveAddressScreen() {
   const router = useRouter();
   const dispatch = useDispatch();
   const params = useLocalSearchParams();
+  const insets = useSafeAreaInsets();
   
   const [selectedType, setSelectedType] = useState(HOME_KEY);
   const [flatNumber, setFlatNumber] = useState('');
+  const [landmark, setLandmark] = useState('');
+  const [isInputFocused, setIsInputFocused] = useState(false);
 
   const fullAddress = params.fullAddress || "Address not provided";
   const title = params.title || "Selected Location";
-  const subtitle = params.subtitle || "Details not provided";
+
+  const btnScaleAnim = useRef(new Animated.Value(1)).current;
 
   const handleSaveAndContinue = () => {
+    triggerHaptic('heavy');
     let displayTitle = selectedType;
-    let displaySubtitle = flatNumber ? `${flatNumber}, ${fullAddress}` : fullAddress;
+    let combinedSubtitle = flatNumber ? `${flatNumber}, ${fullAddress}` : fullAddress;
+    if (landmark) combinedSubtitle = `${landmark}, ${combinedSubtitle}`;
 
-    dispatch(setLocation({
-      address: displaySubtitle,
+    dispatch(setStoreLocation({
+      address: combinedSubtitle,
       lat: parseFloat(params.lat as string) || 0,
       lng: parseFloat(params.lng as string) || 0,
       title: displayTitle,
-      subtitle: displaySubtitle
+      subtitle: combinedSubtitle
     }));
     
-    // Small delay to ensure Redux state is committed before navigating
+    // Smooth transition
     setTimeout(() => {
       if (params.redirect === '/tiffin/checkout') {
-         // Pop iteratively to return to standard mounted Checkout parameters
          router.back();
          setTimeout(() => router.back(), 100);
       } else if (params.redirect) {
@@ -45,80 +55,150 @@ export default function SaveAddressScreen() {
       } else {
          router.navigate('/(tabs)');
       }
-    }, 100);
+    }, 200);
   };
 
-  const AddressTypeBadge = ({ type }) => {
+  const AddressTypeItem = ({ type, icon: IconComponent }) => {
     const isSelected = selectedType === type;
     return (
       <TouchableOpacity
-        onPress={() => setSelectedType(type)}
-        activeOpacity={0.7}
-        className={`px-5 py-2.5 rounded-full border mr-3 ${
-          isSelected ? 'border-primary bg-orange-50' : 'border-gray-200 bg-white'
-        }`}
+        onPress={() => { triggerHaptic('selection'); setSelectedType(type); }}
+        activeOpacity={0.8}
+        style={{
+          flex: 1,
+          height: 60,
+          backgroundColor: isSelected ? '#FFF3EE' : '#FFFFFF',
+          borderRadius: 16,
+          borderWidth: 1.5,
+          borderColor: isSelected ? THEME.orange : '#F2F2F2',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 6,
+          shadowColor: isSelected ? THEME.orange : '#000',
+          shadowOffset: { width: 0, height: 4 },
+          shadowOpacity: isSelected ? 0.1 : 0.02,
+          shadowRadius: 8,
+          elevation: isSelected ? 4 : 0,
+        }}
       >
-        <Text className={`font-bold text-[14px] ${
-          isSelected ? 'text-primary' : 'text-gray-600'
-        }`}>{type}</Text>
+        <IconComponent size={18} color={isSelected ? THEME.orange : '#6B7280'} strokeWidth={isSelected ? 2.5 : 2} />
+        <Text style={{ fontSize: 13, fontWeight: isSelected ? '800' : '600', color: isSelected ? THEME.orange : '#6B7280' }}>{type}</Text>
       </TouchableOpacity>
     );
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-white" edges={['top']}>
-      {/* Header */}
-      <View className="flex-row items-center justify-between px-5 py-4 border-b border-gray-100 bg-white/95">
-         <View className="flex-row items-center gap-4">
-             <TouchableOpacity onPress={() => router.back()} className="p-1 -ml-1">
-                 <X size={24} color="#03081F" />
-             </TouchableOpacity>
-             <Text className="text-[18px] font-black text-dark tracking-tight">Save Address</Text>
-         </View>
-      </View>
-
-      <ScrollView className="flex-1" contentContainerStyle={{ padding: 20 }}>
+    <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+      <StatusBar style="dark" />
+      <SafeAreaView style={{ flex: 1 }} edges={['top']}>
         
-        {/* Selected Address Display Card */}
-        <View className="bg-[#FFF9F2] p-4 flex-row items-start rounded-xl border border-orange-100 shadow-sm mb-6">
-          <MapPin size={22} color="#FF8A00" className="mr-3" />
-          <View className="flex-1">
-            <Text className="text-[16px] font-black text-dark tracking-tight mb-2">Selected Address</Text>
-            <Text className="text-[13px] font-medium text-gray-500 leading-5 pr-2">
-              {fullAddress}
-            </Text>
-          </View>
+        {/* Modern Absolute Header */}
+        <View style={{ 
+            flexDirection: 'row', alignItems: 'center', 
+            height: 60, paddingHorizontal: 16, 
+            backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#F2F2F2' 
+        }}>
+           <TouchableOpacity 
+             onPress={() => { triggerHaptic('light'); router.back(); }} 
+             style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#F9FAFB', alignItems: 'center', justifyContent: 'center' }}
+           >
+              <ArrowLeft size={18} color={THEME.navy} strokeWidth={2.5} />
+           </TouchableOpacity>
+           <Text style={{ flex: 1, textAlign: 'center', fontSize: 18, fontWeight: '800', color: THEME.navy, marginRight: 40 }}>Save Delivery Address</Text>
         </View>
 
-        {/* Address Label Selector */}
-        <Text className="text-[11px] font-black tracking-widest text-gray-500 mb-3 uppercase">Save Address As</Text>
-        <View className="flex-row items-center mb-8">
-          <AddressTypeBadge type={HOME_KEY} />
-          <AddressTypeBadge type={WORK_KEY} />
-          <AddressTypeBadge type={OTHER_KEY} />
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
+          <ScrollView 
+            className="flex-1" 
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ padding: 20, paddingBottom: 40 }}
+          >
+            
+            {/* Header: Delivering to Card */}
+            <View style={{ marginBottom: 24 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
+                    <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#FFF3EE', alignItems: 'center', justifyContent: 'center' }}>
+                        <MapPin size={22} color={THEME.orange} strokeWidth={2.5} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 18, fontWeight: '800', color: THEME.navy, letterSpacing: -0.5 }}>{title}</Text>
+                        <Text style={{ fontSize: 13, color: '#666666', marginTop: 4, lineHeight: 18 }}>{fullAddress}</Text>
+                        <TouchableOpacity onPress={() => router.back()} style={{ marginTop: 8 }}>
+                            <Text style={{ color: THEME.orange, fontSize: 13, fontWeight: '800' }}>Change Location</Text>
+                        </TouchableOpacity>
+                    </View>
+                </View>
+            </View>
+
+            {/* Separator Line */}
+            <View style={{ height: 6, backgroundColor: '#FAFAFA', marginHorizontal: -20, marginBottom: 24 }} />
+
+            {/* Address Type Selector */}
+            <Text style={{ fontSize: 11, fontWeight: '800', color: THEME.orange, letterSpacing: 1.5, marginBottom: 12, textTransform: 'uppercase' }}>Save As</Text>
+            <View style={{ flexDirection: 'row', gap: 12, marginBottom: 24 }}>
+              <AddressTypeItem type={HOME_KEY} icon={Home} />
+              <AddressTypeItem type={WORK_KEY} icon={Briefcase} />
+              <AddressTypeItem type={OTHER_KEY} icon={MapPin} />
+            </View>
+
+            {/* Form Fields */}
+            <Text style={{ fontSize: 11, fontWeight: '800', color: THEME.orange, letterSpacing: 1.5, marginBottom: 12, textTransform: 'uppercase' }}>Building / Flat / Details</Text>
+            
+            {/* Flat details input */}
+            <View style={{ 
+                backgroundColor: '#F9FAFB', borderRadius: 16, 
+                borderWidth: 1, borderColor: isInputFocused ? THEME.orange : '#F2F2F2',
+                paddingHorizontal: 16, paddingVertical: 4, marginBottom: 16,
+                shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.02, shadowRadius: 4
+            }}>
+                <TextInput 
+                   style={{ height: 50, fontSize: 15, fontWeight: '600', color: THEME.navy }}
+                   placeholder="Building Name / Flat No. (Optional)"
+                   placeholderTextColor="#9CA3AF"
+                   value={flatNumber}
+                   onChangeText={setFlatNumber}
+                   onFocus={() => setIsInputFocused(true)}
+                   onBlur={() => setIsInputFocused(false)}
+                />
+            </View>
+
+            <View style={{ 
+                backgroundColor: '#F9FAFB', borderRadius: 16, 
+                borderWidth: 1, borderColor: '#F2F2F2',
+                paddingHorizontal: 16, paddingVertical: 4, marginBottom: 16
+            }}>
+                <TextInput 
+                   style={{ height: 50, fontSize: 15, fontWeight: '600', color: THEME.navy }}
+                   placeholder="Nearby Landmark (Optional)"
+                   placeholderTextColor="#9CA3AF"
+                   value={landmark}
+                   onChangeText={setLandmark}
+                />
+            </View>
+
+          </ScrollView>
+        </KeyboardAvoidingView>
+
+        {/* Footer: Confirm Button */}
+        <View style={{ padding: 20, borderTopWidth: 1, borderTopColor: '#F2F2F2', paddingBottom: Math.max(insets.bottom, 20) }}>
+            <TouchableOpacity
+                activeOpacity={1}
+                onPressIn={() => Animated.spring(btnScaleAnim, { toValue: 0.97, useNativeDriver: true }).start()}
+                onPressOut={() => Animated.spring(btnScaleAnim, { toValue: 1, useNativeDriver: true }).start()}
+                onPress={handleSaveAndContinue}
+            >
+                <Animated.View style={{
+                    height: 54, backgroundColor: THEME.orange,
+                    borderRadius: 16, alignItems: 'center', justifyContent: 'center',
+                    shadowColor: THEME.orange, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.25, shadowRadius: 16, elevation: 5,
+                    transform: [{ scale: btnScaleAnim }]
+                }}>
+                    <Text style={{ fontSize: 16, fontWeight: '800', color: '#FFFFFF', letterSpacing: 0.2 }}>Confirm and Save Address</Text>
+                </Animated.View>
+            </TouchableOpacity>
         </View>
 
-        {/* Flat/Floor Details */}
-        <Text className="text-[11px] font-black tracking-widest text-gray-500 mb-3 uppercase">Building No. / Flat Number / floor</Text>
-        <TextInput 
-           className="w-full bg-white border border-gray-200 rounded-xl px-4 py-3.5 text-[15px] font-medium text-dark shadow-sm mb-6"
-           placeholder="Eg: Flat 4B, Building Name, 3rd Floor"
-           placeholderTextColor="#9CA3AF"
-           value={flatNumber}
-           onChangeText={setFlatNumber}
-        />
-        
-        {/* Save Button */}
-        <TouchableOpacity 
-          activeOpacity={0.8}
-          onPress={handleSaveAndContinue}
-          className="w-full bg-primary py-4 rounded-xl items-center justify-center shadow-md shadow-orange-200"
-        >
-          <Text className="text-white font-bold text-[16px] tracking-tight">
-             Save Address
-          </Text>
-        </TouchableOpacity>
-      </ScrollView>
-    </SafeAreaView>
+      </SafeAreaView>
+    </View>
   );
 }
