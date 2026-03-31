@@ -10,6 +10,8 @@ import { Input } from './Input';
 import { useSelector, useDispatch } from 'react-redux';
 import { setLocation, openLocationModal, closeLocationModal, setHasInitiatedLocationFlow } from '../store/slices/locationSlice';
 import triggerHaptic from '../utils/haptics';
+import { SearchBar } from './Search/SearchBar';
+import { VoiceSearchModal } from './Search/VoiceSearchModal';
 
 const LocationToggleRow = ({ onRequestLocation }) => {
     const locationState = useSelector((state: any) => state.location);
@@ -157,53 +159,16 @@ export const Hero = ({ section = 'all', onCategorySelect = null }: { section?: s
     const { user } = useSelector((state: any) => state.user);
     const insets = useSafeAreaInsets();
     
-// Isolated sub-component with Standard Animated API for total reliable state updates
-const AutoTicker = () => {
-    const placeholderItems = ["'pizza'", "'burger'", "'biryani'", "'tiffin meals'", "'desserts'"];
-    const [placeholderIndex, setPlaceholderIndex] = useState(0);
-    const fadeAnim = useRef(new RNAnimated.Value(0)).current;
+    // Voice Search State
+    const [searchQuery, setSearchQuery] = useState('');
+    const [isVoiceModalVisible, setIsVoiceModalVisible] = useState(false);
 
-    useEffect(() => {
-        const interval = setInterval(() => {
-            // Slide up & fade out
-            RNAnimated.timing(fadeAnim, {
-                toValue: -14,
-                duration: 250,
-                useNativeDriver: true
-            }).start(() => {
-                // Change State
-                setPlaceholderIndex(prev => (prev + 1) % placeholderItems.length);
-                // Position at bottom
-                fadeAnim.setValue(14);
-                // Spring into place
-                RNAnimated.spring(fadeAnim, {
-                    toValue: 0,
-                    damping: 12,
-                    useNativeDriver: true
-                }).start();
-            });
-        }, 2200);
-        return () => clearInterval(interval);
-    }, []);
-
-    const opacity = fadeAnim.interpolate({
-        inputRange: [-14, 0, 14],
-        outputRange: [0, 1, 0]
-    });
-
-    return (
-        <RNAnimated.Text style={{ 
-            color: '#555555', 
-            fontSize: 14, 
-            fontWeight: '700', 
-            marginLeft: 0,
-            opacity: opacity,
-            transform: [{ translateY: fadeAnim }]
-        }}>
-            {placeholderItems[placeholderIndex]}
-        </RNAnimated.Text>
-    );
-};
+    const handleSearch = (query: string) => {
+        if (query.trim()) {
+            triggerHaptic('medium');
+            router.push({ pathname: '/search', params: { query: query.trim() } });
+        }
+    };
     
     // Fallback if no location exists
     const selectedTitle = locationState?.title || "Set Location";
@@ -299,17 +264,14 @@ const AutoTicker = () => {
     };
 
     // Quick action buttons
+    // TODO: Replace with API data
     const categories = [
-        { name: 'North Indian', image: require('../../assets/images/cat_north_indian_round.png') },
-        { name: 'South Indian', image: require('../../assets/images/cat_south_indian_round.png') },
-        { name: 'Biryani', image: require('../../assets/images/cat_biryani_round.png') },
-        { name: 'Street Food', image: require('../../assets/images/cat_street_food_round.png') },
-        { name: 'Burger', image: require('../../assets/images/cat_burger_round.png') },
-        { name: 'Pizza', image: require('../../assets/images/cat_pizza_round.png') },
-        { name: 'Chinese', image: require('../../assets/images/cat_chinese_round.png') },
-        { name: 'Healthy', image: require('../../assets/images/cat_healthy_round.png') },
-        { name: 'Beverages', image: require('../../assets/images/cat_coffee_round.png') },
-        { name: 'Desserts', image: require('../../assets/images/cat_sweets_round.png') },
+        { name: 'Burgers', image: require('../../assets/images/cat_burger_round.png'), color: '#FFF3E0' },
+        { name: 'Pizza', image: require('../../assets/images/cat_pizza_round.png'), color: '#FFEBEE' },
+        { name: 'Biryani', image: require('../../assets/images/cat_biryani_round.png'), color: '#E8F5E9' },
+        { name: 'Rolls', image: require('../../assets/images/cat_street_food_round.png'), color: '#FFF8E1' },
+        { name: 'Desserts', image: require('../../assets/images/cat_sweets_round.png'), color: '#F3E5F5' },
+        { name: 'Drinks', image: require('../../assets/images/cat_coffee_round.png'), color: '#E3F2FD' },
     ];
 
     const filters = ['Filters', 'New to you', 'Schedule', 'Under ₹200', 'Rating 4.0+'];
@@ -345,26 +307,29 @@ const AutoTicker = () => {
     const [selectedFilter, setSelectedFilter] = useState(null);
     const [bannerIndex, setBannerIndex] = useState(0);
     const [isFilterModalVisible, setIsFilterModalVisible] = useState(false);
+    const isAutoScrollPaused = useRef(false);
 
     const BANNER_WIDTH = Dimensions.get('window').width;
     const bannerListRef = useRef<FlatList>(null);
 
+    // TODO: Replace with API data
     const banners = [
-        { title: 'TIFFIN\nMEALS', subtitle: 'Homemade & Fast', colors: ['#E8500A', '#C94200', '#FF6D3A'], emoji: '🍱', cta: 'Explore Plans', link: '/tiffin' },
-        { title: 'ITEMS AT\n50% OFF', subtitle: getGreeting().replace(/\s[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/u, ''), colors: ['#FCD34D', '#F59E0B', '#DC2626'], emoji: '⚡', cta: 'Order Now', link: '/search' },
-        { title: 'FREE\nDELIVERY', subtitle: 'First 3 orders', colors: ['#6366F1', '#8B5CF6', '#A855F7'], emoji: '🚀', cta: 'Explore', link: '/search' },
-        { title: 'FLAT ₹100\nOFF', subtitle: 'Use code BITE100', colors: ['#10B981', '#059669', '#047857'], emoji: '🎉', cta: 'Apply Now', link: '/search' },
+        { id: '1', title: 'Daily Tiffin,\nDelivered Fresh', subtitle: 'SUBSCRIPTION PLANS', colors: ['#E8500A', '#C94200', '#FF6D3A'], cta: 'Explore Plans', link: '/tiffin', image: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=400&q=80' },
+        { id: '2', title: 'Items at\n50% Off', subtitle: 'LATE NIGHT HUNGER?', colors: ['#FF6B00', '#FF9A00', '#FFB347'], cta: 'Order Now', link: '/search', image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=400&q=80' },
+        { id: '3', title: 'Free Delivery\non First Order', subtitle: 'NEW USER OFFER', colors: ['#8B5CF6', '#A855F7', '#C084FC'], cta: 'Claim Now', link: '/search', image: 'https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?w=400&q=80' },
+        { id: '4', title: 'New Restaurants\nNear You', subtitle: 'EXPLORE FLAVORS', colors: ['#059669', '#10B981', '#34D399'], cta: 'Explore', link: '/search', image: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=400&q=80' },
     ];
 
     // Auto-scroll banners
     useEffect(() => {
         const timer = setInterval(() => {
+            if (isAutoScrollPaused.current) return;
             setBannerIndex(prev => {
                 const next = (prev + 1) % banners.length;
                 bannerListRef.current?.scrollToIndex({ index: next, animated: true });
                 return next;
             });
-        }, 4000);
+        }, 3000);
         return () => clearInterval(timer);
     }, []);
 
@@ -438,53 +403,44 @@ const AutoTicker = () => {
                 </View>
 
 
-                {/* Search Bar */}
-                <TouchableOpacity 
-                    onPress={() => {
+                {/* Search Bar & Voice Search */}
+                <SearchBar
+                    value={searchQuery}
+                    onChangeText={setSearchQuery}
+                    onMicPress={() => {
+                        triggerHaptic('selection');
+                        setIsVoiceModalVisible(true);
+                    }}
+                    onClear={() => {
+                        setSearchQuery('');
                         triggerHaptic('light');
-                        router.push('/search');
                     }}
-                    activeOpacity={0.9}
-                    style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        backgroundColor: '#FFFFFF',
-                        borderRadius: 14,
-                        height: 50,
-                        borderWidth: 1,
-                        borderColor: '#EEEEEE',
-                        shadowColor: '#000',
-                        shadowOffset: { width: 0, height: 2 },
-                        shadowOpacity: 0.07,
-                        shadowRadius: 10,
-                        elevation: 3,
-                        marginBottom: 16
+                    onSubmit={handleSearch}
+                />
+
+                <VoiceSearchModal
+                    visible={isVoiceModalVisible}
+                    onClose={() => setIsVoiceModalVisible(false)}
+                    onResult={(text) => {
+                        setSearchQuery(text);
+                        // TODO: Connect to backend search API with recognized text
+                        setTimeout(() => handleSearch(text), 800);
                     }}
-                >
-                    <View style={{ paddingLeft: 14 }}>
-                        <SearchIcon size={18} color="#E8500A" strokeWidth={2.5} />
-                    </View>
-                    <View style={{ flex: 1, height: '100%', flexDirection: 'row', alignItems: 'center' }}>
-                        <Text style={{ color: '#555555', fontSize: 14, fontWeight: '700', marginLeft: 10 }}>
-                            Search for
-                        </Text>
-                        <View style={{ flex: 1, height: '100%', justifyContent: 'center', overflow: 'hidden', marginLeft: 2 }}>
-                            <AutoTicker />
-                        </View>
-                    </View>
-                </TouchableOpacity>
+                />
             </View>
 
             {/* Promotional Banners — Horizontal Auto-scroll */}
             <View style={{ paddingHorizontal: 16, marginBottom: 4 }}>
-                <View style={{ borderRadius: 24, overflow: 'hidden', shadowColor: '#000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.3, shadowRadius: 16, elevation: 10 }}>
+                <View style={{ borderRadius: 16, overflow: 'hidden', shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 10, elevation: 5 }}>
                     <FlatList
                         ref={(ref) => { bannerListRef.current = ref; }}
                         data={banners}
                         horizontal
                         pagingEnabled
                         showsHorizontalScrollIndicator={false}
-                        keyExtractor={(_, i) => String(i)}
+                        keyExtractor={(item) => item.id}
+                        onScrollBeginDrag={() => { isAutoScrollPaused.current = true; }}
+                        onScrollEndDrag={() => { setTimeout(() => { isAutoScrollPaused.current = false; }, 3000); }}
                         onMomentumScrollEnd={(e) => {
                             const idx = Math.round(e.nativeEvent.contentOffset.x / (BANNER_WIDTH - 32));
                             setBannerIndex(idx);
@@ -495,35 +451,52 @@ const AutoTicker = () => {
                                     colors={item.colors as [string, string, ...string[]]}
                                     start={{ x: 0, y: 0 }}
                                     end={{ x: 1, y: 1 }}
-                                    style={{ padding: 24, position: 'relative', overflow: 'hidden', minHeight: 160 }}
+                                    style={{ height: 170, position: 'relative', overflow: 'hidden', flexDirection: 'row' }}
                                 >
-                                    {/* Decorative elements */}
-                                    <View style={{ position: 'absolute', right: -10, top: 0, width: 128, height: 128, borderRadius: 64, backgroundColor: 'rgba(255,255,255,0.1)' }} />
-                                    <View style={{ position: 'absolute', left: 0, bottom: -10, width: 96, height: 96, borderRadius: 48, backgroundColor: 'rgba(0,0,0,0.1)' }} />
-                                    <Text style={{ position: 'absolute', top: 8, right: 16, fontSize: 48, opacity: 0.2 }}>{item.emoji}</Text>
-                                    
-                                    <View style={{ position: 'relative', zIndex: 10 }}>
-                                        <Text style={{ color: 'rgba(255,255,255,0.9)', fontSize: 11, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 2, marginBottom: 8 }}>
+                                    {/* Subtly patterned background using absolute elements */}
+                                    <View style={{ position: 'absolute', inset: 0, opacity: 0.05, flexDirection: 'row', flexWrap: 'wrap' }}>
+                                        {[...Array(60)].map((_, i) => <View key={i} style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: '#FFF', margin: 10 }} />)}
+                                    </View>
+
+                                    {/* Radial Glow Setup */}
+                                    <View style={{ position: 'absolute', right: -30, top: '5%', width: 160, height: 160, borderRadius: 80, backgroundColor: 'rgba(255,255,255,0.15)' }} />
+
+                                    {/* Left Content (60%) */}
+                                    <View style={{ width: '60%', padding: 20, justifyContent: 'center', zIndex: 10 }}>
+                                        <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 10, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1.5, marginBottom: 6 }}>
                                             {item.subtitle}
                                         </Text>
-                                        <Text style={{ color: '#FFFFFF', fontSize: 28, fontWeight: '900', lineHeight: 32, marginBottom: 12 }}>
+                                        <Text style={{ color: '#FFFFFF', fontSize: 24, fontWeight: '800', lineHeight: 28, marginBottom: 12 }} numberOfLines={2}>
                                             {item.title}
                                         </Text>
-                                        <View style={{ backgroundColor: '#000', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 100, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                                            <Text style={{ color: '#FFFFFF', fontWeight: '900', fontSize: 12, textTransform: 'uppercase', letterSpacing: 1 }}>{item.cta}</Text>
+                                        <View style={{ backgroundColor: '#1A1A1A', borderRadius: 24, paddingVertical: 8, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start' }}>
+                                            <Text style={{ color: '#FFF', fontSize: 12, fontWeight: '800', marginRight: 6 }}>{item.cta}</Text>
                                             <ChevronDown size={14} color="#FFF" style={{ transform: [{ rotate: '-90deg' }] }} strokeWidth={3} />
                                         </View>
+                                    </View>
+
+                                    {/* Right Image (40% - overflowing bottom) */}
+                                    <View style={{ width: '40%', position: 'relative', zIndex: 5, justifyContent: 'flex-end', paddingBottom: -20, paddingRight: -10 }}>
+                                        <Image 
+                                            source={{ uri: item.image }} 
+                                            style={{ position: 'absolute', right: -25, bottom: -20, width: 160, height: 160, borderRadius: 80, resizeMode: 'cover', transform: [{ scale: 1.1 }] }} 
+                                        />
                                     </View>
                                 </LinearGradient>
                             </TouchableOpacity>
                         )}
                     />
-                    {/* Pagination dots */}
-                    <View style={{ position: 'absolute', bottom: 12, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
+                    {/* Animated Pagination indicators */}
+                    <View style={{ position: 'absolute', bottom: 12, left: 20, flexDirection: 'row', gap: 6 }}>
                         {banners.map((_, i) => (
-                            <View 
+                            <RNAnimated.View 
                                 key={i}
-                                style={{ width: bannerIndex === i ? 16 : 6, height: 6, borderRadius: 3, backgroundColor: bannerIndex === i ? '#FFF' : 'rgba(255,255,255,0.4)' }}
+                                style={{
+                                    height: 6,
+                                    borderRadius: 3,
+                                    backgroundColor: bannerIndex === i ? '#FFFFFF' : 'rgba(255,255,255,0.4)',
+                                    width: bannerIndex === i ? 20 : 6
+                                }}
                             />
                         ))}
                     </View>
@@ -536,13 +509,24 @@ const AutoTicker = () => {
 
     const renderBottom = () => (
         <View className="bg-white pt-4 pb-1">
-            {/* Categories with Images */}
+            {/* Category Row */}
             <ScrollView 
                 horizontal 
                 showsHorizontalScrollIndicator={false} 
                 className="mb-5"
-                contentContainerStyle={{ paddingHorizontal: 16 }}
+                contentContainerStyle={{ paddingHorizontal: 16, alignItems: 'center' }}
             >
+                {/* All Categories Chip */}
+                <TouchableOpacity 
+                    activeOpacity={0.8}
+                    style={{ alignItems: 'center', marginRight: 16 }}
+                >
+                    <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: '#F3F4F6', alignItems: 'center', justifyContent: 'center', marginBottom: 6 }}>
+                        <SlidersHorizontal size={24} color="#4B5563" />
+                    </View>
+                    <Text style={{ fontSize: 12, fontWeight: '700', color: '#4B5563' }}>All</Text>
+                </TouchableOpacity>
+
                 <View className="flex-row gap-4">
                     {categories.map((cat, i) => {
                         const isActive = i === selectedCategory;
@@ -554,23 +538,21 @@ const AutoTicker = () => {
                                 activeOpacity={0.8}
                             >
                                 <View 
-                                    className={`w-20 h-20 rounded-full items-center justify-center mb-2 overflow-hidden ${isActive ? 'border-[3px] border-orange-500' : 'border border-gray-100'}`}
                                     style={{
-                                        backgroundColor: '#FFFFFF',
-                                        shadowColor: '#000',
-                                        shadowOffset: { width: 0, height: 2 },
-                                        shadowOpacity: 0.1,
-                                        shadowRadius: 3,
-                                        elevation: 2,
+                                        width: 60, height: 60, borderRadius: 30, 
+                                        backgroundColor: cat.color, alignItems: 'center', justifyContent: 'center',
+                                        marginBottom: 6,
+                                        borderWidth: isActive ? 2 : 0,
+                                        borderColor: '#FF8A00'
                                     }}
                                 >
                                     <Image
                                         source={typeof cat.image === 'string' ? { uri: cat.image } : cat.image}
-                                        className="w-full h-full"
+                                        style={{ width: 40, height: 40, borderRadius: 20 }}
                                         resizeMode="cover"
                                     />
                                 </View>
-                                <Text className={`text-[13px] font-bold ${isActive ? 'text-orange-600' : 'text-gray-700'}`}>
+                                <Text style={{ fontSize: 12, fontWeight: isActive ? '800' : '600', color: isActive ? '#FF8A00' : '#1C1C2E' }}>
                                     {cat.name}
                                 </Text>
                             </TouchableOpacity>

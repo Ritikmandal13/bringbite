@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
-import { View, Text, Image, TouchableOpacity, Animated, Dimensions, StyleSheet, FlatList, TextInput, Modal, Pressable, ScrollView, ActivityIndicator, Platform, StatusBar as RNStatusBar, PanResponder } from "react-native";
+import { View, Text, Image, TouchableOpacity, Animated, Dimensions, StyleSheet, FlatList, TextInput, Modal, Pressable, ScrollView, ActivityIndicator, Platform, StatusBar as RNStatusBar, PanResponder, InteractionManager } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ChevronLeft, Share2, Heart, Star, Clock, Info, Search, X, Check, MapPin, Phone, AlertCircle, Menu, UtensilsCrossed } from "lucide-react-native";
@@ -12,6 +12,7 @@ import { restaurants, menuItems } from "../../src/data/mockData";
 import { MenuProductCard } from "../../src/components/Cards";
 import { StatusBar } from "expo-status-bar";
 import triggerHaptic from "../../src/utils/haptics";
+import { RestaurantDetailSkeleton } from "../../src/components/SkeletonLoader";
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
 const HERO_HEIGHT = 260;
@@ -43,6 +44,14 @@ export default function RestaurantDetail() {
   const restaurant = restaurants.find(r => r.id === parseInt(id));
   const menu: MenuMap = (menuItems[id] || {}) as MenuMap;
   const cartItems = useSelector((state: RootState) => state.cart.cart);
+
+  const [isReady, setIsReady] = useState(false);
+  useEffect(() => {
+    const task = InteractionManager.runAfterInteractions(() => {
+      setIsReady(true);
+    });
+    return () => task.cancel();
+  }, []);
 
   // --- States ---
   const [favorite, setFavorite] = useState(false);
@@ -199,7 +208,9 @@ export default function RestaurantDetail() {
            }} />
         )}
 
-      {isFocused ? (
+      {!isReady ? (
+          <RestaurantDetailSkeleton />
+      ) : (
       <Animated.ScrollView
         ref={scrollRef}
         showsVerticalScrollIndicator={false}
@@ -451,8 +462,6 @@ export default function RestaurantDetail() {
           <View style={{ height: 100, backgroundColor: '#FFFFFF' }} />
         </View>
       </Animated.ScrollView>
-      ) : (
-        <View style={{ flex: 1, backgroundColor: '#FFFFFF' }} />
       )}
 
       {/* modal Customization bottom sheet inline with basic React sheet structure */}

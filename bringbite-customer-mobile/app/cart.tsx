@@ -1,18 +1,22 @@
-import React, { useState, useRef } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Image, TextInput, Alert, Animated as RNAnimated, ActivityIndicator } from 'react-native';
+import React, { useState, useRef, useEffect } from 'react';
+import { View, Text, ScrollView, TouchableOpacity, Image, TextInput, Alert, Animated as RNAnimated, ActivityIndicator, InteractionManager, Modal } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useSelector, useDispatch } from 'react-redux';
 import { RootState } from '../src/store/store';
-import { ChevronLeft, MapPin, Minus, Plus, Tag, X, ChevronRight, Zap, Info, ShieldCheck, CheckCircle, FileText } from 'lucide-react-native';
+import { ChevronLeft, MapPin, Minus, Plus, Tag, X, ChevronRight, Zap, Info, ShieldCheck, CheckCircle, FileText, Lock } from 'lucide-react-native';
 import { updateQty, clearCart, applyCoupon, removeCoupon, setDeliveryInstructions } from '../src/store/slices/cartSlice';
 import { restaurants } from '../src/data/mockData';
 import triggerHaptic from '../src/utils/haptics';
 import { useIsFocused } from '@react-navigation/native';
+import { CartSkeleton } from '../src/components/SkeletonLoader';
 
 export default function CartScreen() {
     const { cart, currentRestaurantId, currentRestaurantName, coupon, deliveryInstructions } = useSelector((state: RootState) => state.cart);
     const locationState = useSelector((state: RootState) => state.location);
+    const user = useSelector((state: RootState) => state.user.user);
+    const isLoggedIn = !!user; // TODO: Replace with real auth token check
+    const [showLoginModal, setShowLoginModal] = useState(false);
     const router = useRouter();
     const dispatch = useDispatch();
     const insets = useSafeAreaInsets();
@@ -24,6 +28,12 @@ export default function CartScreen() {
     const [couponCode, setCouponCode] = useState('');
     const [showInstructions, setShowInstructions] = useState(!!deliveryInstructions);
     const [instructions, setInstructions] = useState(deliveryInstructions || '');
+
+    const [isReady, setIsReady] = useState(false);
+    useEffect(() => {
+        const task = InteractionManager.runAfterInteractions(() => setIsReady(true));
+        return () => task.cancel();
+    }, []);
 
     const itemTotal = cart.reduce((sum, i) => sum + (i.price * i.qty), 0);
     const deliveryFee = itemTotal > 500 ? 0 : 30;
@@ -65,8 +75,8 @@ export default function CartScreen() {
             setTimeout(() => {
                 dispatch(clearCart());
                 router.replace('/(tabs)');
-            }, 2000);
-        }, 1500);
+            }, 1000);
+        }, 600);
     };
 
     // Quantity stepper
@@ -154,7 +164,9 @@ export default function CartScreen() {
                 </View>
             </SafeAreaView>
 
-            {isFocused ? (
+            {!isReady ? (
+                <CartSkeleton />
+            ) : (
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 160 }}>
                 {/* Delivery Address */}
                 <View style={{ margin: 16, padding: 16, backgroundColor: '#FFFFFF', borderRadius: 14, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 8, elevation: 2 }}>
@@ -327,8 +339,6 @@ export default function CartScreen() {
                     </View>
                 </View>
             </ScrollView>
-            ) : (
-                <View style={{ flex: 1, backgroundColor: '#FAF9F7' }} />
             )}
 
             {/* Bottom Checkout Bar */}
@@ -342,7 +352,14 @@ export default function CartScreen() {
                     <Text style={{ fontSize: 12, color: '#888888' }}>Estimated delivery: 30–40 min</Text>
                 </View>
                 <TouchableOpacity
-                    onPress={handlePlaceOrder}
+                    onPress={() => {
+                        if (!isLoggedIn) {
+                            triggerHaptic('medium');
+                            setShowLoginModal(true);
+                        } else {
+                            handlePlaceOrder();
+                        }
+                    }}
                     activeOpacity={0.9}
                     disabled={isPlacing}
                     style={{
@@ -358,6 +375,60 @@ export default function CartScreen() {
                     )}
                 </TouchableOpacity>
             </View>
+
+            {/* Login Required Bottom Sheet Modal */}
+            <Modal
+                visible={showLoginModal}
+                transparent={true}
+                animationType="slide"
+                onRequestClose={() => setShowLoginModal(false)}
+            >
+                <TouchableOpacity 
+                    style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' }} 
+                    activeOpacity={1} 
+                    onPress={() => setShowLoginModal(false)}
+                >
+                    <TouchableOpacity 
+                        activeOpacity={1} 
+                        style={{ 
+                            backgroundColor: '#FFFFFF', 
+                            borderTopLeftRadius: 32, 
+                            borderTopRightRadius: 32,
+                            padding: 24,
+                            paddingBottom: Math.max(insets.bottom + 24, 40)
+                        }}
+                    >
+                        <View style={{ alignItems: 'center', marginBottom: 20 }}>
+                            <View style={{ width: 48, height: 5, backgroundColor: '#E5E7EB', borderRadius: 3, marginBottom: 24 }} />
+                            <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: '#FFF3EE', alignItems: 'center', justifyContent: 'center', marginBottom: 20 }}>
+                                <Lock size={28} color="#E8500A" strokeWidth={2.5} />
+                            </View>
+                            <Text style={{ fontSize: 22, fontWeight: '800', color: '#1C1C2E', marginBottom: 10 }}>Login to Place Your Order</Text>
+                            <Text style={{ fontSize: 15, color: '#6B7280', textAlign: 'center', lineHeight: 22, paddingHorizontal: 16 }}>
+                                Your cart items are saved! Login quickly with your mobile number to complete your order.
+                            </Text>
+                        </View>
+                        
+                        <TouchableOpacity 
+                            onPress={() => {
+                                setShowLoginModal(false);
+                                router.push('/auth');
+                            }}
+                            activeOpacity={0.9}
+                            style={{ backgroundColor: '#E8500A', height: 56, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginBottom: 16, shadowColor: '#E8500A', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8, elevation: 5 }}
+                        >
+                            <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '700' }}>Login with Mobile</Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity 
+                            onPress={() => setShowLoginModal(false)}
+                            style={{ height: 48, alignItems: 'center', justifyContent: 'center' }}
+                        >
+                            <Text style={{ color: '#6B7280', fontSize: 15, fontWeight: '600' }}>Continue Browsing</Text>
+                        </TouchableOpacity>
+                    </TouchableOpacity>
+                </TouchableOpacity>
+            </Modal>
         </View>
     );
 }
