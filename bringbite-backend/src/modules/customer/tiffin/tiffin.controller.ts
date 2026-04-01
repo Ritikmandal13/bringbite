@@ -6,7 +6,7 @@ const prisma = new PrismaClient();
 // GET /customer/tiffin
 export const listTiffinProviders = async (req: Request, res: Response) => {
   try {
-    const providers = await prisma.restaurant.findMany({
+    const providers = await prisma.restaurants.findMany({
       where: { type: 'TIFFIN', status: 'APPROVED', isActive: true },
       select: {
         id: true,
@@ -56,7 +56,7 @@ export const getTiffinProvider = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
-    const provider = await prisma.restaurant.findFirst({
+    const provider = await prisma.restaurants.findFirst({
       where: { id: String(id), type: 'TIFFIN', status: 'APPROVED' },
       select: {
         id: true,
@@ -141,7 +141,7 @@ export const getMySubscriptions = async (req: Request, res: Response) => {
     const subs = await prisma.tiffinSubscription.findMany({
       where: { customerId },
       include: {
-        restaurant: { select: { businessName: true, address: true, city: true, cuisine: true, deliveryTimeSlot: true } },
+        restaurants: { select: { businessName: true, address: true, city: true } }
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -157,12 +157,13 @@ export const pauseSubscription = async (req: Request, res: Response) => {
   try {
     const customerId = (req as any).user?.id;
     const { id } = req.params;
+    const subId = String(id);
 
-    const sub = await prisma.tiffinSubscription.findFirst({ where: { id, customerId } });
+    const sub = await prisma.tiffinSubscription.findFirst({ where: { id: subId, customerId } });
     if (!sub) return res.status(404).json({ success: false, message: 'Subscription not found' });
     if (sub.status !== 'ACTIVE') return res.status(400).json({ success: false, message: 'Only active subscriptions can be paused' });
 
-    const updated = await prisma.tiffinSubscription.update({ where: { id }, data: { status: 'PAUSED' } });
+    const updated = await prisma.tiffinSubscription.update({ where: { id: subId }, data: { status: 'PAUSED' } });
     res.json({ success: true, data: updated });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Failed to pause subscription' });
@@ -174,12 +175,13 @@ export const resumeSubscription = async (req: Request, res: Response) => {
   try {
     const customerId = (req as any).user?.id;
     const { id } = req.params;
+    const subId = String(id);
 
-    const sub = await prisma.tiffinSubscription.findFirst({ where: { id, customerId } });
+    const sub = await prisma.tiffinSubscription.findFirst({ where: { id: subId, customerId } });
     if (!sub) return res.status(404).json({ success: false, message: 'Subscription not found' });
     if (sub.status !== 'PAUSED') return res.status(400).json({ success: false, message: 'Only paused subscriptions can be resumed' });
 
-    const updated = await prisma.tiffinSubscription.update({ where: { id }, data: { status: 'ACTIVE' } });
+    const updated = await prisma.tiffinSubscription.update({ where: { id: subId }, data: { status: 'ACTIVE' } });
     res.json({ success: true, data: updated });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Failed to resume subscription' });
@@ -191,11 +193,12 @@ export const cancelSubscription = async (req: Request, res: Response) => {
   try {
     const customerId = (req as any).user?.id;
     const { id } = req.params;
+    const subId = String(id);
 
-    const sub = await prisma.tiffinSubscription.findFirst({ where: { id, customerId } });
+    const sub = await prisma.tiffinSubscription.findFirst({ where: { id: subId, customerId } });
     if (!sub) return res.status(404).json({ success: false, message: 'Subscription not found' });
 
-    const updated = await prisma.tiffinSubscription.update({ where: { id }, data: { status: 'CANCELLED' } });
+    const updated = await prisma.tiffinSubscription.update({ where: { id: subId }, data: { status: 'CANCELLED' } });
     res.json({ success: true, data: updated });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Failed to cancel subscription' });

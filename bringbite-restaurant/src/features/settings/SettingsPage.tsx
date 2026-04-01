@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
     Store, Clock, Upload,
     Bell, CreditCard, Shield, Save, Camera, ShieldCheck, Zap
 } from 'lucide-react';
 import Button from '../../shared/Button';
+import api from '../../services/api';
 
 interface SettingsFormData {
     restaurantName: string;
@@ -23,10 +24,16 @@ interface SettingsFormData {
     emailNotifications: boolean;
     smsNotifications: boolean;
     pushNotifications: boolean;
+    bankAccountNumber: string;
+    bankIfsc: string;
+    bankName: string;
+    accountHolderName: string;
 }
 
 const Settings = () => {
     const [activeTab, setActiveTab] = useState('general');
+    const [saving, setSaving] = useState(false);
+    const [saveSuccess, setSaveSuccess] = useState(false);
     const [formData, setFormData] = useState<SettingsFormData>({
         restaurantName: 'The Burger Hub',
         email: 'contact@burgerhub.com',
@@ -44,7 +51,11 @@ const Settings = () => {
         isBusyMode: false,
         emailNotifications: true,
         smsNotifications: false,
-        pushNotifications: true
+        pushNotifications: true,
+        bankAccountNumber: '',
+        bankIfsc: '',
+        bankName: '',
+        accountHolderName: ''
     });
 
     const tabs = [
@@ -54,9 +65,40 @@ const Settings = () => {
         { id: 'payments', label: 'Payments', icon: CreditCard }
     ];
 
-    const handleSave = () => {
-        console.log('Saving settings:', formData);
-        alert('Settings saved successfully!');
+    const handleSave = async () => {
+        setSaving(true);
+        try {
+            await api.put('/restaurant/settings', {
+                restaurantName: formData.restaurantName,
+                email: formData.email,
+                phone: formData.phone,
+                address: formData.address,
+                website: formData.website,
+                openTime: formData.openTime,
+                closeTime: formData.closeTime,
+                minOrder: formData.minOrder,
+                deliveryFee: formData.deliveryFee,
+                deliveryRadius: formData.deliveryRadius,
+                acceptingOrders: formData.acceptingOrders,
+                fssaiLicense: formData.fssaiLicense,
+                avgPrepTime: formData.avgPrepTime,
+                isBusyMode: formData.isBusyMode,
+                emailNotifications: formData.emailNotifications,
+                smsNotifications: formData.smsNotifications,
+                pushNotifications: formData.pushNotifications,
+                bankAccountNumber: formData.bankAccountNumber,
+                bankIfsc: formData.bankIfsc,
+                bankName: formData.bankName,
+                accountHolderName: formData.accountHolderName,
+            });
+            setSaveSuccess(true);
+            setTimeout(() => setSaveSuccess(false), 3000);
+        } catch (error: any) {
+            console.error('Failed to save settings:', error);
+            alert(error?.response?.data?.message || 'Failed to save settings. Please try again.');
+        } finally {
+            setSaving(false);
+        }
     };
 
     return (
@@ -71,9 +113,12 @@ const Settings = () => {
                     variant="primary"
                     className="w-full sm:w-auto h-12 md:h-14 px-8 rounded-2xl shadow-xl shadow-primary/20 group"
                     onClick={handleSave}
+                    disabled={saving}
                 >
                     <Save size={18} className="group-hover:scale-110 transition-transform" />
-                    <span className="ml-2 font-semibold text-[10px] md:text-xs uppercase tracking-[0.2em]">Save Changes</span>
+                    <span className="ml-2 font-semibold text-[10px] md:text-xs uppercase tracking-[0.2em]">
+                        {saving ? 'Saving...' : saveSuccess ? 'Saved ✓' : 'Save Changes'}
+                    </span>
                 </Button>
             </header>
 
@@ -396,6 +441,8 @@ const Settings = () => {
                                     <input
                                         type="text"
                                         placeholder="XXXX XXXX XXXX 1234"
+                                        value={formData.bankAccountNumber}
+                                        onChange={(e) => setFormData({ ...formData, bankAccountNumber: e.target.value })}
                                         className="w-full px-6 py-4 bg-white border border-primary/10 rounded-2xl focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary font-semibold text-sm transition-all"
                                     />
                                 </div>
@@ -404,6 +451,28 @@ const Settings = () => {
                                     <input
                                         type="text"
                                         placeholder="SBIN0001234"
+                                        value={formData.bankIfsc}
+                                        onChange={(e) => setFormData({ ...formData, bankIfsc: e.target.value.toUpperCase() })}
+                                        className="w-full px-6 py-4 bg-white border border-primary/10 rounded-2xl focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary font-semibold text-sm transition-all"
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <label className="block text-[10px] font-semibold text-primary uppercase tracking-widest ml-1">Bank Name</label>
+                                    <input
+                                        type="text"
+                                        placeholder="e.g. HDFC Bank"
+                                        value={formData.bankName}
+                                        onChange={(e) => setFormData({ ...formData, bankName: e.target.value })}
+                                        className="w-full px-6 py-4 bg-white border border-primary/10 rounded-2xl focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary font-semibold text-sm transition-all"
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <label className="block text-[10px] font-semibold text-primary uppercase tracking-widest ml-1">Account Holder Name</label>
+                                    <input
+                                        type="text"
+                                        placeholder="As per bank records"
+                                        value={formData.accountHolderName}
+                                        onChange={(e) => setFormData({ ...formData, accountHolderName: e.target.value })}
                                         className="w-full px-6 py-4 bg-white border border-primary/10 rounded-2xl focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary font-semibold text-sm transition-all"
                                     />
                                 </div>

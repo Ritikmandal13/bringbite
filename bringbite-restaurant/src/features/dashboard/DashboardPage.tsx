@@ -30,7 +30,7 @@ const Dashboard = () => {
         const fetchDashboardData = async () => {
             try {
                 const [statsRes, recentRes, bestRes] = await Promise.all([
-                    api.get('/restaurant/dashboard/stats'),
+                    api.get(`/restaurant/dashboard/stats?range=${timeRange}`),
                     api.get('/restaurant/dashboard/recent-orders'),
                     api.get('/restaurant/dashboard/best-sellers')
                 ]);
@@ -46,10 +46,19 @@ const Dashboard = () => {
         };
 
         fetchDashboardData();
-    }, []);
+    }, [timeRange]);
 
-    const handleToggleStatus = () => {
+    const handleToggleStatus = async () => {
         dispatch(toggleRestaurantStatus());
+        try {
+            await api.put('/restaurant/settings/status', {
+                isOpen: !restaurantInfo?.isOpen
+            });
+        } catch (error) {
+            // Revert on failure
+            dispatch(toggleRestaurantStatus());
+            console.error('Failed to update store status:', error);
+        }
     };
 
     // Stats aligned with Backend DB

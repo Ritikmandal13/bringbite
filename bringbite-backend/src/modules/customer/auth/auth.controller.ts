@@ -16,7 +16,7 @@ export class CustomerAuthController {
         return;
       }
 
-      const existing = await prisma.customer.findUnique({ where: { email } });
+      const existing = await prisma.customers.findUnique({ where: { email } });
       if (existing) {
         res.status(409).json({ message: 'Email already registered' });
         return;
@@ -24,7 +24,7 @@ export class CustomerAuthController {
 
       const hashedPassword = await bcrypt.hash(password, 10);
 
-      const customer = await prisma.customer.create({
+      const customer = await prisma.customers.create({
         data: { name, email, password: hashedPassword, phone: phone || null }
       });
 
@@ -61,7 +61,7 @@ export class CustomerAuthController {
         return;
       }
 
-      const customer = await prisma.customer.findUnique({ where: { email } });
+      const customer = await prisma.customers.findUnique({ where: { email } });
       if (!customer) {
         res.status(401).json({ message: 'Invalid email or password' });
         return;
@@ -106,7 +106,7 @@ export class CustomerAuthController {
       }
 
       const decoded: any = jwt.verify(token, JWT_SECRET);
-      const customer = await prisma.customer.findUnique({
+      const customer = await prisma.customers.findUnique({
         where: { id: decoded.id },
         select: { id: true, name: true, email: true, phone: true, createdAt: true }
       });

@@ -1,30 +1,50 @@
 // ========== RESTAURANTS ==========
 model restaurants {
-  id                   String                   @id
+  id                   String                   @id @default(uuid())
   email                String                   @unique
   password             String
   businessName         String
   ownerName            String
   phone                String                   @unique
   type                 restaurants_type         @default(RESTAURANT)
+  
+  // Profile
+  profileImage         String?
+  
+  // Address Details (Step 1)
   address              String                   @db.Text
   city                 String
   state                String
   pincode              String
+  shopNo               String?
+  floor                String?
+  landmark             String?
   latitude             Float?
   longitude            Float?
+  
+  // Documents (Step 2)
+  panNumber            String?
+  panName              String?
   gstNumber            String?                  @unique
   fssaiNumber          String?                  @unique
-  panNumber            String?
-  status               restaurants_status       @default(PENDING)
-  isEmailVerified      Boolean                  @default(false)
-  isActive             Boolean                  @default(true)
-  createdAt            DateTime                 @default(now())
-  updatedAt            DateTime
+  fssaiExpiry          DateTime?
+  
+  // Bank Details (Step 2)
   accountHolderName    String?
   accountNumber        String?
   bankName             String?
   ifscCode             String?
+  accountType          String?
+  
+  // Status
+  status               restaurants_status       @default(PENDING)
+  isEmailVerified      Boolean                  @default(false)
+  isPhoneVerified      Boolean                  @default(false)
+  isActive             Boolean                  @default(true)
+  createdAt            DateTime                 @default(now())
+  updatedAt            DateTime                 @updatedAt
+  
+  // Relations
   menu_items           menu_items[]
   orders               orders[]
   restaurant_payouts   restaurant_payouts[]
@@ -35,6 +55,7 @@ model restaurants {
   @@index([phone])
   @@index([status])
   @@index([type])
+  @@map("restaurants")
 }
 
 model categories {
