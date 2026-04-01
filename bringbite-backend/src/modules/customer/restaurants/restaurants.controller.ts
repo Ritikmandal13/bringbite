@@ -12,7 +12,7 @@ export class RestaurantsController {
         status: 'APPROVED'
       };
 
-      const restaurants = await prisma.restaurant.findMany({
+      const restaurants = await prisma.restaurants.findMany({
         where,
         select: {
           id: true,
@@ -53,7 +53,7 @@ export class RestaurantsController {
     try {
       const { id } = req.params;
 
-      const restaurant = await prisma.restaurant.findFirst({
+      const restaurant = await prisma.restaurants.findFirst({
         where: {
           id: id as string,
           isActive: true,

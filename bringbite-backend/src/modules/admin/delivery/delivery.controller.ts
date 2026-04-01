@@ -8,7 +8,7 @@ export class AdminDeliveryController {
     try {
       const status = req.query.status as string || 'PENDING';
 
-      const partners = await prisma.delivery_partners.findMany({
+      const partners = await prisma.deliveryPartner.findMany({
         where: { status: status as any },
         select: {
           zone: true,
@@ -73,7 +73,7 @@ export class AdminDeliveryController {
       }
 
       const [requests, total] = await Promise.all([
-        prisma.delivery_partners.findMany({
+        prisma.deliveryPartner.findMany({
           where,
           select: {
             id: true,
@@ -103,7 +103,7 @@ export class AdminDeliveryController {
           take: Number(limit),
           skip: Number(offset)
         }),
-        prisma.delivery_partners.count({ where })
+        prisma.deliveryPartner.count({ where })
       ]);
 
       res.json({
@@ -161,7 +161,7 @@ export class AdminDeliveryController {
       }
 
       const [partners, total] = await Promise.all([
-        prisma.delivery_partners.findMany({
+        prisma.deliveryPartner.findMany({
           where,
           select: {
             id: true,
@@ -183,7 +183,7 @@ export class AdminDeliveryController {
           take: Number(limit),
           skip: Number(offset)
         }),
-        prisma.delivery_partners.count({ where })
+        prisma.deliveryPartner.count({ where })
       ]);
 
       res.json({
@@ -241,7 +241,7 @@ export class AdminDeliveryController {
       }
 
       const [partners, total] = await Promise.all([
-        prisma.delivery_partners.findMany({
+        prisma.deliveryPartner.findMany({
           where,
           select: {
             id: true,
@@ -258,7 +258,7 @@ export class AdminDeliveryController {
           take: Number(limit),
           skip: Number(offset)
         }),
-        prisma.delivery_partners.count({ where })
+        prisma.deliveryPartner.count({ where })
       ]);
 
       res.json({
@@ -283,10 +283,10 @@ export class AdminDeliveryController {
     try {
       const id = req.params.id as string;
 
-      const partner = await prisma.delivery_partners.findUnique({
+      const partner = await prisma.deliveryPartner.findUnique({
         where: { id },
         include: {
-          delivery_earnings: {
+          deliveryEarnings: {
             take: 10,
             orderBy: { createdAt: 'desc' }
           },
@@ -323,7 +323,7 @@ export class AdminDeliveryController {
     try {
       const id = req.params.id as string;
 
-      const partner = await prisma.delivery_partners.findUnique({
+      const partner = await prisma.deliveryPartner.findUnique({
         where: { id }
       });
 
@@ -335,7 +335,7 @@ export class AdminDeliveryController {
         throw new AppError('Only pending requests can be approved', 400);
       }
 
-      const updated = await prisma.delivery_partners.update({
+      const updated = await prisma.deliveryPartner.update({
         where: { id },
         data: {
           status: 'APPROVED',
@@ -362,7 +362,7 @@ export class AdminDeliveryController {
       const id = req.params.id as string;
       const { reason } = req.body;
 
-      const partner = await prisma.delivery_partners.findUnique({
+      const partner = await prisma.deliveryPartner.findUnique({
         where: { id }
       });
 
@@ -374,7 +374,7 @@ export class AdminDeliveryController {
         throw new AppError('Only pending requests can be rejected', 400);
       }
 
-      const updated = await prisma.delivery_partners.update({
+      const updated = await prisma.deliveryPartner.update({
         where: { id },
         data: {
           status: 'REJECTED',
@@ -400,7 +400,7 @@ export class AdminDeliveryController {
       const id = req.params.id as string;
       const { reason } = req.body;
 
-      const partner = await prisma.delivery_partners.findUnique({
+      const partner = await prisma.deliveryPartner.findUnique({
         where: { id }
       });
 
@@ -408,7 +408,7 @@ export class AdminDeliveryController {
         throw new AppError('Delivery partner not found', 404);
       }
 
-      const updated = await prisma.delivery_partners.update({
+      const updated = await prisma.deliveryPartner.update({
         where: { id },
         data: {
           status: 'SUSPENDED',
@@ -434,7 +434,7 @@ export class AdminDeliveryController {
     try {
       const id = req.params.id as string;
 
-      const partner = await prisma.delivery_partners.findUnique({
+      const partner = await prisma.deliveryPartner.findUnique({
         where: { id }
       });
 
@@ -443,7 +443,7 @@ export class AdminDeliveryController {
       }
 
       // Check if partner has active orders
-      const activeOrders = await prisma.orders.count({
+      const activeOrders = await prisma.order.count({
         where: {
           deliveryPartnerId: id,
           deliveryStatus: { in: ['ASSIGNED', 'PICKED_UP'] }
@@ -454,7 +454,7 @@ export class AdminDeliveryController {
         throw new AppError('Cannot delete partner with active orders', 400);
       }
 
-      await prisma.delivery_partners.delete({
+      await prisma.deliveryPartner.delete({
         where: { id }
       });
 

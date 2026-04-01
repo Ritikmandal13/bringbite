@@ -1,6 +1,8 @@
-import { useState, useRef } from 'react';
-import { Plus, Download, Search, Settings2, Star, X, Eye, ShieldCheck, Trash2 } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import { Plus, Download, Search, Settings2, Star, X, Eye, ShieldCheck, Trash2, Loader2 } from 'lucide-react';
 import AddRestaurant from './AddRestaurant';
+import { useAppDispatch, useAppSelector } from '../../../store/hooks';
+import { fetchRestaurants, updateRestaurantStatus, deleteRestaurant } from '../../../store/slices/restaurantSlice';
 
 interface Restaurant {
   id: string;
@@ -15,19 +17,25 @@ interface Restaurant {
   status: 'Active' | 'Inactive';
 }
 
-const INITIAL: Restaurant[] = [
-  { id: '1', restId: 'REST009809', name: 'Shree', ownerName: 'Shree', ownerPhone: '918882236180', zone: 'N/A', cuisine: 'N/A', rating: 0, status: 'Active' },
-  { id: '2', restId: 'REST006984', name: 'Masala masala', ownerName: 'Kml', ownerPhone: '+918920226927', zone: 'Ranchi', cuisine: 'N/A', rating: 0, status: 'Active' },
-  { id: '3', restId: 'REST003421', name: 'KUNU DEHURI', image: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=80&h=80&fit=crop', ownerName: 'Kunu dehuri', ownerPhone: '+918917823456', zone: 'Bhubaneswar', cuisine: 'North Indian', rating: 3, status: 'Active' },
-  { id: '4', restId: 'REST007712', name: 'Spice Hub', image: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=80&h=80&fit=crop', ownerName: 'Rahul Sharma', ownerPhone: '+919876543210', zone: 'Delhi', cuisine: 'Mughlai', rating: 4, status: 'Active' },
-  { id: '5', restId: 'REST002233', name: 'Biryani Palace', image: 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=80&h=80&fit=crop', ownerName: 'Arjun Mehta', ownerPhone: '+917654321098', zone: 'Hyderabad', cuisine: 'Biryani', rating: 5, status: 'Active' },
-  { id: '6', restId: 'REST009901', name: 'Dosa Corner', ownerName: 'Suresh Kumar', ownerPhone: '+919988776655', zone: 'Chennai', cuisine: 'South Indian', rating: 4, status: 'Inactive' },
-];
+// Map API restaurant data to UI format
+const mapApiToUi = (apiRestaurant: any): Restaurant => ({
+  id: apiRestaurant.id,
+  restId: apiRestaurant.id.slice(0, 12).toUpperCase(),
+  name: apiRestaurant.businessName,
+  image: apiRestaurant.profileImage || undefined,
+  rating: 0,
+  ownerName: apiRestaurant.ownerName,
+  ownerPhone: apiRestaurant.phone,
+  zone: apiRestaurant.city || 'N/A',
+  cuisine: 'N/A',
+  status: apiRestaurant.isActive ? 'Active' : 'Inactive',
+});
 
 const EMPTY_FORM = { name: '', ownerName: '', ownerPhone: '', zone: '', cuisine: '', status: 'Active' as const };
 
 export default function RestaurantsList() {
-  const [restaurants, setRestaurants] = useState<Restaurant[]>(INITIAL);
+  const dispatch = useAppDispatch();
+  const { restaurants: apiRestaurants, loading } = useAppSelector((state) => state.restaurant);
   const [search, setSearch] = useState('');
   const [showAdd, setShowAdd] = useState(false);
   const [showAddPage, setShowAddPage] = useState(false);
@@ -36,11 +44,23 @@ export default function RestaurantsList() {
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const printRef = useRef<HTMLDivElement>(null);
 
-  const toggleStatus = (id: string) =>
-    setRestaurants(prev => prev.map(r => r.id === id ? { ...r, status: r.status === 'Active' ? 'Inactive' : 'Active' } : r));
+  useEffect(() => {
+    dispatch(fetchRestaurants({ status: 'APPROVED' }));
+  }, [dispatch]);
 
-  const handleDelete = (id: string) => {
-    setRestaurants(prev => prev.filter(r => r.id !== id));
+  const restaurants = apiRestaurants.map(mapApiToUi);
+
+  const toggleStatus = async (id: string) => {
+    const restaurant = apiRestaurants.find(r => r.id === id);
+    if (restaurant) {
+      const newStatus = restaurant.isActive ? 'SUSPENDED' : 'APPROVED';
+      await dispatch(updateRestaurantStatus({ id, status: newStatus }));
+      dispatch(fetchRestaurants({ status: 'APPROVED' }));
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    await dispatch(deleteRestaurant(id));
     setDeleteId(null);
   };
 
@@ -56,25 +76,8 @@ export default function RestaurantsList() {
 
   // ── Add Restaurant ──────────────────────────────────────────────────────────
   const handleAdd = () => {
-    if (!form.name.trim() || !form.ownerName.trim() || !form.ownerPhone.trim()) {
-      setFormError('Name, Owner Name and Phone are required.');
-      return;
-    }
-    const newId = `REST${String(Date.now()).slice(-6)}`;
-    setRestaurants(prev => [...prev, {
-      id: Date.now().toString(),
-      restId: newId,
-      name: form.name.trim(),
-      ownerName: form.ownerName.trim(),
-      ownerPhone: form.ownerPhone.trim(),
-      zone: form.zone.trim() || 'N/A',
-      cuisine: form.cuisine.trim() || 'N/A',
-      rating: 0,
-      status: form.status,
-    }]);
-    setForm(EMPTY_FORM);
-    setFormError('');
-    setShowAdd(false);
+    // Redirect to full AddRestaurant page instead of inline add
+    setShowAddPage(true);
   };
 
   // ── Export as PDF ───────────────────────────────────────────────────────────
@@ -223,7 +226,12 @@ export default function RestaurantsList() {
               </tr>
             </thead>
             <tbody>
-              {filtered.length === 0 ? (
+              {loading ? (
+                <tr><td colSpan={6} className="px-5 py-16 text-center text-slate-400">
+                  <Loader2 className="h-8 w-8 animate-spin mx-auto text-orange-500" />
+                  <p className="mt-2">Loading restaurants...</p>
+                </td></tr>
+              ) : filtered.length === 0 ? (
                 <tr><td colSpan={6} className="px-5 py-16 text-center text-slate-400">No restaurants found</td></tr>
               ) : filtered.map((r, idx) => (
                 <tr key={r.id} className="border-b border-slate-50 hover:bg-slate-50/50 transition-colors">

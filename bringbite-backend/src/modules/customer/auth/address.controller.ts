@@ -60,10 +60,11 @@ export class CustomerAddressController {
       if (!customerId) { res.status(401).json({ message: 'Unauthorized' }); return; }
 
       const { id } = req.params;
-      const existing = await prisma.customerAddress.findFirst({ where: { id, customerId } });
+      const addressId = String(id);
+      const existing = await prisma.customerAddress.findFirst({ where: { id: addressId, customerId } });
       if (!existing) { res.status(404).json({ message: 'Address not found' }); return; }
 
-      await prisma.customerAddress.delete({ where: { id } });
+      await prisma.customerAddress.delete({ where: { id: addressId } });
       res.json({ success: true, message: 'Address deleted' });
     } catch (error) { next(error); }
   }

@@ -78,7 +78,7 @@ class MapsService {
         },
         startAddress: leg.start_address,
         endAddress: leg.end_address,
-        steps: leg.steps.map((step) => ({
+        steps: leg.steps.map((step: any) => ({
           instruction: step.html_instructions.replace(/<[^>]*>/g, ''), // Remove HTML tags
           distance: step.distance.text,
           duration: step.duration.text,
@@ -150,7 +150,7 @@ class MapsService {
       let totalDistance = 0;
       let totalDuration = 0;
 
-      const legs = route.legs.map((leg) => {
+      const legs = route.legs.map((leg: any) => {
         totalDistance += leg.distance.value;
         totalDuration += leg.duration.value;
 

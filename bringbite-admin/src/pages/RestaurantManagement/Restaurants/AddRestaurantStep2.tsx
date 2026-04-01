@@ -1,8 +1,26 @@
 import { useState, useRef } from 'react';
 import { Building2, ChevronLeft } from 'lucide-react';
 import AddRestaurantStep3 from './AddRestaurantStep3';
+import type { Step1Data } from './AddRestaurant';
 
-interface Props { onBack: () => void; onContinue: () => void; }
+interface Props { 
+  step1Data: Step1Data;
+  onBack: () => void; 
+  onSuccess?: () => void; 
+}
+
+// Combined data from steps 1 and 2
+export interface Step2Data {
+  panNumber: string;
+  panName: string;
+  gstNumber: string;
+  fssaiNumber: string;
+  fssaiExpiry: string;
+  accountNumber: string;
+  ifscCode: string;
+  accountType: string;
+  accountHolderName: string;
+}
 
 interface Step3FieldProps {
   label: string; value: string; onChange: (v: string) => void;
@@ -24,7 +42,7 @@ function Step3Field({ label, value, onChange, placeholder, type = 'text', err }:
   );
 }
 
-export default function AddRestaurantStep2({ onBack, onContinue }: Props) {
+export default function AddRestaurantStep2({ step1Data, onBack, onSuccess }: Props) {
   const [panNumber, setPanNumber] = useState('');
   const [panName, setPanName] = useState('');
   const [panFile, setPanFile] = useState<File | null>(null);
@@ -45,8 +63,27 @@ export default function AddRestaurantStep2({ onBack, onContinue }: Props) {
 
   const [showStep3, setShowStep3] = useState(false);
 
+  const getStep2Data = (): Step2Data => ({
+    panNumber,
+    panName,
+    gstNumber: gstRegistered === 'yes' ? gstNumber : '',
+    fssaiNumber,
+    fssaiExpiry,
+    accountNumber,
+    ifscCode: ifsc,
+    accountType,
+    accountHolderName: accountHolder,
+  });
+
   if (showStep3) {
-    return <AddRestaurantStep3 onBack={() => setShowStep3(false)} onSuccess={onContinue} />;
+    return (
+      <AddRestaurantStep3 
+        step1Data={step1Data} 
+        step2Data={getStep2Data()} 
+        onBack={() => setShowStep3(false)} 
+        onSuccess={onSuccess} 
+      />
+    );
   }
 
   const validate = () => {

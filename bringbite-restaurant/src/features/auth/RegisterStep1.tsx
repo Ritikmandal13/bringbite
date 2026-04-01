@@ -1,11 +1,12 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { Store, ChefHat, FileText, Phone, Mail, ArrowRight, MapPin, Building2 } from 'lucide-react';
+import { Store, ChefHat, FileText, Phone, Mail, ArrowRight, MapPin, Building2, Upload, Image as ImageIcon } from 'lucide-react';
 
 export interface Step1Data {
   partnerType: 'restaurant' | 'tiffin';
   // Restaurant info
   restaurantName: string;
+  profileImage: File | null;
   // Owner details
   ownerName: string;
   ownerEmail: string;
@@ -29,6 +30,18 @@ interface Props {
 
 export default function RegisterStep1({ data, onChange, onNext }: Props) {
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [profilePreview, setProfilePreview] = useState<string>('');
+  const profileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleProfileFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    onChange({ ...data, profileImage: file });
+    setProfilePreview(URL.createObjectURL(file));
+    if (errors.profileImage) {
+      setErrors(prev => ({ ...prev, profileImage: '' }));
+    }
+  };
 
   const validate = () => {
     const newErrors: Record<string, string> = {};
@@ -38,6 +51,11 @@ export default function RegisterStep1({ data, onChange, onNext }: Props) {
       newErrors.restaurantName = "Restaurant name is required";
     } else if (data.restaurantName.length < 3) {
       newErrors.restaurantName = "Restaurant name must be at least 3 characters";
+    }
+
+    // Profile Image
+    if (!data.profileImage) {
+      newErrors.profileImage = "Restaurant profile image is required";
     }
 
     // Owner Name
@@ -141,6 +159,32 @@ export default function RegisterStep1({ data, onChange, onNext }: Props) {
             className={`w-full px-5 py-3 text-sm bg-transparent focus:outline-none placeholder:text-slate-400 ${errors.restaurantName ? 'text-rose-500' : 'text-slate-800'}`}
           />
           {errors.restaurantName && <p className="text-xs text-rose-500 px-5 pb-2">{errors.restaurantName}</p>}
+        </div>
+
+        {/* Profile Image Upload */}
+        <div className="px-5 py-4 border-t border-slate-100">
+          <label className="block text-xs font-semibold text-slate-600 mb-3">
+            {data.partnerType === 'restaurant' ? 'Restaurant' : 'Tiffin service'} profile image<span className="text-rose-500 ml-0.5">*</span>
+          </label>
+          <div className="flex items-center gap-4">
+            <div className={`w-16 h-16 rounded-xl border-2 flex items-center justify-center overflow-hidden flex-shrink-0 ${errors.profileImage ? 'border-rose-400' : 'border-slate-200'}`}>
+              {profilePreview ? (
+                <img src={profilePreview} alt="profile" className="w-full h-full object-cover" />
+              ) : (
+                <ImageIcon size={24} className="text-slate-300" />
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => profileInputRef.current?.click()}
+              className="flex items-center gap-2 px-4 py-2 text-sm text-slate-600 hover:text-slate-900 font-medium border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors"
+            >
+              <Upload size={16} />
+              Upload Image
+            </button>
+            <input ref={profileInputRef} type="file" accept="image/*" className="hidden" onChange={handleProfileFile} />
+          </div>
+          {errors.profileImage && <p className="text-xs text-rose-500 mt-2">{errors.profileImage}</p>}
         </div>
       </div>
 

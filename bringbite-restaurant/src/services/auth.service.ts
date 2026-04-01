@@ -57,11 +57,8 @@ class AuthService {
   async register(data: RegisterData): Promise<AuthResponse> {
     const response = await api.post<AuthResponse>('/restaurant/auth/register', data);
     
-    // Store token and user data
-    if (response.data.data.token) {
-      localStorage.setItem('restaurant_token', response.data.data.token);
-      localStorage.setItem('restaurant_data', JSON.stringify(response.data.data.restaurant));
-    }
+    // Don't store token for pending restaurants - they need admin approval first
+    // Token will be stored after successful login (when approved)
     
     return response.data;
   }

@@ -27,7 +27,7 @@ export class AuthController {
       } = req.body;
 
       // Check if restaurant already exists
-      const existingRestaurant = await prisma.restaurant.findFirst({
+      const existingRestaurant = await prisma.restaurants.findFirst({
         where: {
           OR: [
             { email },
@@ -60,8 +60,8 @@ export class AuthController {
       // Hash password
       const hashedPassword = await bcrypt.hash(password, 12);
 
-      // Create restaurant
-      const restaurant = await prisma.restaurant.create({
+      // Create restaurant with PENDING status for admin approval
+      const restaurant = await prisma.restaurants.create({
         data: {
           email,
           password: hashedPassword,
@@ -78,6 +78,8 @@ export class AuthController {
           panNumber: panNumber || null,
           latitude: latitude || null,
           longitude: longitude || null,
+          status: 'PENDING',
+          isActive: false,
         },
         select: {
           id: true,
@@ -123,7 +125,7 @@ export class AuthController {
       const { email, password } = req.body;
 
       // Find restaurant
-      const restaurant = await prisma.restaurant.findUnique({
+      const restaurant = await prisma.restaurants.findUnique({
         where: { email },
       });
 
@@ -131,8 +133,14 @@ export class AuthController {
         throw new AppError('Invalid email or password', 401);
       }
 
-      // Check if restaurant is active
-      if (!restaurant.isActive) {
+      // Check restaurant status
+      if (restaurant.status === 'PENDING') {
+        throw new AppError('Your account is pending admin approval. Please wait for approval.', 403);
+      }
+      if (restaurant.status === 'REJECTED') {
+        throw new AppError('Your account has been rejected. Please contact support.', 403);
+      }
+      if (!restaurant.isActive || restaurant.status === 'SUSPENDED') {
         throw new AppError('Account is suspended. Please contact support', 403);
       }
 
@@ -180,7 +188,7 @@ export class AuthController {
         throw new AppError('Authentication required', 401);
       }
 
-      const restaurant = await prisma.restaurant.findUnique({
+      const restaurant = await prisma.restaurants.findUnique({
         where: { id: restaurantId },
         select: {
           id: true,

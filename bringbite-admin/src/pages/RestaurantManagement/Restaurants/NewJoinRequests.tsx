@@ -1,5 +1,7 @@
-import { useState } from 'react';
-import { Search, Filter, Eye, Check, X, Utensils, XIcon, User, Phone, Mail, MapPin, Clock, FileText, CreditCard, Calendar } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Search, Filter, Eye, Check, X, Utensils, XIcon, User, Phone, Mail, MapPin, Clock, FileText, CreditCard, Calendar, Loader2 } from 'lucide-react';
+import { useAppDispatch, useAppSelector } from '../../../store/hooks';
+import { fetchRestaurants, updateRestaurantStatus, deleteRestaurant } from '../../../store/slices/restaurantSlice';
 
 interface JoinRequest {
   id: string;
@@ -29,95 +31,47 @@ interface JoinRequest {
   onboardingSteps: string;
 }
 
-const MOCK_REQUESTS: JoinRequest[] = [
-  {
-    id: '1',
-    restaurantName: 'KUNU FOOD SHOP',
-    restaurantImage: 'https://images.unsplash.com/photo-1552566626-52f8b828add9?w=80&h=80&fit=crop',
-    ownerName: 'Kunu dehuri',
-    ownerPhone: '+919692616546',
-    ownerEmail: 'kunudehuri4@gmail.com',
-    zone: 'Bidyaharaour basta',
-    businessModel: 'Commission Base',
-    status: 'pending',
-    address: '21, 12, Bidyaharaour basta, Balasore Odisha, Bidyaharaour basta, Balasore Odisha',
-    cuisines: ['Chinese', 'South Indian', 'North Indian'],
-    deliveryTime: '09:00 - 21:00',
-    openDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sun', 'Sat'],
-    accountNumber: '33996921183',
-    ifscCode: 'SBIN0013583',
-    accountHolderName: 'KUNU DEHURI',
-    accountType: 'Savings',
-    gstRegistered: 'No',
-    fssaiNumber: '22026011000173',
-    fssaiExpiry: '28 October 2030',
-    panNumber: 'INHPD5838M',
-    registrationDate: '27 March 2026 at 03:25 pm',
-    restaurantId: 'REST-1774605315669-3350',
-    phoneVerified: 'Yes',
-    onboardingSteps: '4 / 4',
-  },
-  {
-    id: '2',
-    restaurantName: 'NUmber',
-    restaurantImage: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=80&h=80&fit=crop',
-    ownerName: 'Arjun',
-    ownerPhone: '917498537342',
-    ownerEmail: 'arjun@gmail.com',
-    zone: 'nirmal',
-    businessModel: 'Commission Base',
-    status: 'pending',
-    address: 'Nirmal, Hyderabad',
-    cuisines: ['North Indian', 'Biryani'],
-    deliveryTime: '10:00 - 22:00',
-    openDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-    accountNumber: '9876543210',
-    ifscCode: 'HDFC0001234',
-    accountHolderName: 'ARJUN KUMAR',
-    accountType: 'Current',
-    gstRegistered: 'Yes',
-    fssaiNumber: '22026011000174',
-    fssaiExpiry: '15 December 2028',
-    panNumber: 'ABCDE1234F',
-    registrationDate: '28 March 2026 at 10:15 am',
-    restaurantId: 'REST-1774605315670-3351',
-    phoneVerified: 'Yes',
-    onboardingSteps: '4 / 4',
-  },
-  {
-    id: '3',
-    restaurantName: 'Oi',
-    restaurantImage: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=80&h=80&fit=crop',
-    ownerName: 'Ooo',
-    ownerPhone: '+919585509573',
-    ownerEmail: 'ooo@gmail.com',
-    zone: 'Hdh',
-    businessModel: 'Commission Base',
-    status: 'pending',
-    address: 'Hdh, Mumbai',
-    cuisines: ['Italian', 'Pizza'],
-    deliveryTime: '11:00 - 23:00',
-    openDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
-    accountNumber: '1122334455',
-    ifscCode: 'ICIC0005678',
-    accountHolderName: 'OOO RESTAURANT',
-    accountType: 'Current',
-    gstRegistered: 'Yes',
-    fssaiNumber: '22026011000175',
-    fssaiExpiry: '20 June 2029',
-    panNumber: 'FGHIJ5678K',
-    registrationDate: '29 March 2026 at 02:30 pm',
-    restaurantId: 'REST-1774605315671-3352',
-    phoneVerified: 'Yes',
-    onboardingSteps: '3 / 4',
-  },
-];
+// Map API restaurant data to JoinRequest format
+const mapRestaurantToJoinRequest = (restaurant: any): JoinRequest => ({
+  id: restaurant.id,
+  restaurantName: restaurant.businessName,
+  restaurantImage: restaurant.profileImage || 'https://images.unsplash.com/photo-1552566626-52f8b828add9?w=80&h=80&fit=crop',
+  ownerName: restaurant.ownerName,
+  ownerPhone: restaurant.phone,
+  ownerEmail: restaurant.email,
+  zone: restaurant.city || 'N/A',
+  businessModel: 'Commission Base',
+  status: restaurant.status === 'PENDING' ? 'pending' : 'rejected',
+  address: restaurant.address || 'N/A',
+  cuisines: ['Indian', 'Chinese'], // Default cuisines
+  deliveryTime: '09:00 - 21:00',
+  openDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+  accountNumber: restaurant.accountNumber || 'N/A',
+  ifscCode: restaurant.ifscCode || 'N/A',
+  accountHolderName: restaurant.accountHolderName || restaurant.ownerName,
+  accountType: restaurant.accountType || 'Savings',
+  gstRegistered: restaurant.gstNumber ? 'Yes' : 'No',
+  fssaiNumber: restaurant.fssaiNumber || 'N/A',
+  fssaiExpiry: restaurant.fssaiExpiry ? new Date(restaurant.fssaiExpiry).toLocaleDateString() : 'N/A',
+  panNumber: restaurant.panNumber || 'N/A',
+  registrationDate: new Date(restaurant.createdAt).toLocaleString(),
+  restaurantId: restaurant.id.slice(0, 20),
+  phoneVerified: restaurant.isPhoneVerified ? 'Yes' : 'No',
+  onboardingSteps: '4 / 4',
+});
 
 export default function NewJoinRequests() {
+  const dispatch = useAppDispatch();
+  const { restaurants, loading } = useAppSelector((state) => state.restaurant);
   const [activeTab, setActiveTab] = useState<'pending' | 'rejected'>('pending');
   const [searchQuery, setSearchQuery] = useState('');
-  const [requests, setRequests] = useState<JoinRequest[]>(MOCK_REQUESTS);
   const [selectedRequest, setSelectedRequest] = useState<JoinRequest | null>(null);
+
+  useEffect(() => {
+    dispatch(fetchRestaurants({ status: 'PENDING' }));
+  }, [dispatch]);
+
+  const requests = restaurants.map(mapRestaurantToJoinRequest);
 
   const filteredRequests = requests.filter(
     (req) =>
@@ -126,14 +80,16 @@ export default function NewJoinRequests() {
         req.ownerName.toLowerCase().includes(searchQuery.toLowerCase()))
   );
 
-  const handleApprove = (id: string) => {
-    setRequests((prev) => prev.filter((req) => req.id !== id));
+  const handleApprove = async (id: string) => {
+    await dispatch(updateRestaurantStatus({ id, status: 'APPROVED' }));
+    dispatch(fetchRestaurants({ status: 'PENDING' }));
+    setSelectedRequest(null);
   };
 
-  const handleReject = (id: string) => {
-    setRequests((prev) =>
-      prev.map((req) => (req.id === id ? { ...req, status: 'rejected' } : req))
-    );
+  const handleReject = async (id: string) => {
+    await dispatch(updateRestaurantStatus({ id, status: 'REJECTED' }));
+    dispatch(fetchRestaurants({ status: 'PENDING' }));
+    setSelectedRequest(null);
   };
 
   return (
@@ -226,7 +182,14 @@ export default function NewJoinRequests() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-50">
-              {filteredRequests.length === 0 ? (
+              {loading ? (
+                <tr>
+                  <td colSpan={7} className="px-6 py-16 text-center text-slate-400">
+                    <Loader2 className="h-8 w-8 animate-spin mx-auto text-orange-500" />
+                    <p className="mt-2">Loading requests...</p>
+                  </td>
+                </tr>
+              ) : filteredRequests.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-6 py-16 text-center text-slate-400">
                     No {activeTab} requests found

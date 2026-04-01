@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import prisma from '../../../config/database';
 import { AppError } from '../../../middlewares/error.middleware';
+import { OrderStatus, PayoutStatus } from '@prisma/client';
 
 export const getSummary = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
@@ -30,7 +31,7 @@ export const getSummary = async (req: Request, res: Response, next: NextFunction
       _sum: { restaurantEarning: true },
     });
 
-    const pendingPayout = await prisma.payout.aggregate({
+    const pendingPayout = await prisma.restaurantPayout.aggregate({
       where: {
         restaurantId,
         status: PayoutStatus.PENDING,
@@ -75,7 +76,7 @@ export const getPayoutHistory = async (req: Request, res: Response, next: NextFu
     const restaurantId = req.user?.id;
     if (!restaurantId) throw new AppError('Authentication required', 401);
 
-    const payouts = await prisma.payout.findMany({
+    const payouts = await prisma.restaurantPayout.findMany({
       where: { restaurantId },
       orderBy: { createdAt: 'desc' },
       take: 10,

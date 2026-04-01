@@ -4,6 +4,23 @@ import AddRestaurantStep2 from './AddRestaurantStep2';
 
 interface Props { onBack?: () => void; onSuccess?: () => void; }
 
+// Data passed between steps
+export interface Step1Data {
+  restaurantName: string;
+  ownerName: string;
+  ownerEmail: string;
+  ownerPhone: string;
+  primaryContact: string;
+  area: string;
+  city: string;
+  shopNo: string;
+  floor: string;
+  state: string;
+  pinCode: string;
+  landmark: string;
+  profileImage: string; // base64 or URL
+}
+
 interface Form {
   restaurantName: string;
   ownerName: string;
@@ -55,7 +72,6 @@ function FormField({ label, k, placeholder, type = 'text', required, form, error
 export default function AddRestaurant({ onBack, onSuccess }: Props) {
   const [form, setForm] = useState<Form>(EMPTY);
   const [errors, setErrors] = useState<FormErrors>({});
-  const [submitted, setSubmitted] = useState(false);
   const [step, setStep] = useState(1);
   const [profileImage, setProfileImage] = useState<File | null>(null);
   const [profilePreview, setProfilePreview] = useState<string>('');
@@ -93,8 +109,22 @@ export default function AddRestaurant({ onBack, onSuccess }: Props) {
     setStep(2);
   };
 
+  // Convert image to base64 for passing to next step
+  const getStep1Data = (): Step1Data => {
+    return {
+      ...form,
+      profileImage: profilePreview, // In production, upload to server and get URL
+    };
+  };
+
   if (step === 2) {
-    return <AddRestaurantStep2 onBack={() => setStep(1)} onContinue={() => onSuccess?.()} />;
+    return (
+      <AddRestaurantStep2 
+        step1Data={getStep1Data()} 
+        onBack={() => setStep(1)} 
+        onSuccess={onSuccess} 
+      />
+    );
   }
 
   return (

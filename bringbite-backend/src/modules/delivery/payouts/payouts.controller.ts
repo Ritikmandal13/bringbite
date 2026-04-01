@@ -113,7 +113,7 @@ export class PayoutsController {
       // Create payout request
       const payoutRequest = await prisma.payoutRequest.create({
         data: {
-          deliveryPartnerId,
+          deliveryPartnerId: deliveryPartnerId!,
           amount,
           status: 'PENDING'
         }
@@ -165,10 +165,11 @@ export class PayoutsController {
     try {
       const deliveryPartnerId = req.user?.id;
       const { id } = req.params;
+      const payoutId = String(id);
 
       const payout = await prisma.payoutRequest.findFirst({
         where: {
-          id,
+          id: payoutId,
           deliveryPartnerId
         }
       });
@@ -192,10 +193,11 @@ export class PayoutsController {
     try {
       const deliveryPartnerId = req.user?.id;
       const { id } = req.params;
+      const payoutId = String(id);
 
       const payout = await prisma.payoutRequest.findFirst({
         where: {
-          id,
+          id: payoutId,
           deliveryPartnerId,
           status: 'PENDING'
         }
@@ -207,7 +209,7 @@ export class PayoutsController {
       }
 
       await prisma.payoutRequest.delete({
-        where: { id }
+        where: { id: payoutId }
       });
 
       res.json({

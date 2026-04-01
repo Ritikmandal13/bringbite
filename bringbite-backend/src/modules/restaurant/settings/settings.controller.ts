@@ -12,7 +12,7 @@ export class SettingsController {
         throw new AppError('Authentication required', 401);
       }
 
-      const restaurant = await prisma.restaurant.findUnique({
+      const restaurant = await prisma.restaurants.findUnique({
         where: { id: restaurantId },
         select: {
           bankName: true,
@@ -45,7 +45,7 @@ export class SettingsController {
         throw new AppError('Authentication required', 401);
       }
 
-      const restaurant = await prisma.restaurant.update({
+      const restaurant = await prisma.restaurants.update({
         where: { id: restaurantId },
         data: {
           bankName,
@@ -80,7 +80,7 @@ export class SettingsController {
         throw new AppError('Authentication required', 401);
       }
 
-      const restaurant = await prisma.restaurant.findUnique({
+      const restaurant = await prisma.restaurants.findUnique({
         where: { id: restaurantId },
         select: {
           id: true,
@@ -124,7 +124,7 @@ export class SettingsController {
         throw new AppError('Authentication required', 401);
       }
 
-      const restaurant = await prisma.restaurant.update({
+      const restaurant = await prisma.restaurants.update({
         where: { id: restaurantId },
         data: {
           businessName,
@@ -156,7 +156,7 @@ export class SettingsController {
         throw new AppError('Authentication required', 401);
       }
 
-      const restaurant = await prisma.restaurant.findUnique({
+      const restaurant = await prisma.restaurants.findUnique({
         where: { id: restaurantId },
       });
 
@@ -164,7 +164,7 @@ export class SettingsController {
         throw new AppError('Restaurant not found', 404);
       }
 
-      const updated = await prisma.restaurant.update({
+      const updated = await prisma.restaurants.update({
         where: { id: restaurantId },
         data: {
           isActive: !restaurant.isActive,

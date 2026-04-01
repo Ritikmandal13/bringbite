@@ -42,6 +42,7 @@ const RestaurantRegistrationView = () => {
     const [step1Data, setStep1Data] = useState<Step1Data>({
         partnerType: 'restaurant',
         restaurantName: '',
+        profileImage: null,
         ownerName: '',
         ownerEmail: '',
         ownerPhone: '+91 ',
@@ -70,9 +71,10 @@ const RestaurantRegistrationView = () => {
         accountHolder: '',
     });
 
-    // Step 3 Data - Authentication
+    // Step 3 Data - Authentication (Phone + OTP + Password)
     const [step3Data, setStep3Data] = useState<Step3Data>({
-        email: '',
+        phone: '+91 ',
+        otp: '',
         password: '',
         confirmPassword: '',
     });
@@ -84,8 +86,8 @@ const RestaurantRegistrationView = () => {
         try {
             // Map form data to API format
             const apiData = {
-                // Auth credentials from Step 3
-                email: step3Data.email,
+                // Auth credentials from Step 3 - using phone as email (backend requires email)
+                email: step3Data.phone.replace(/\s/g, '') + '@bringbite.com',
                 password: step3Data.password,
                 // Business info from Step 1
                 businessName: step1Data.restaurantName,
@@ -111,18 +113,17 @@ const RestaurantRegistrationView = () => {
 
             if (response.status === 'success') {
                 setIsSubmitted(true);
-                // Auto login after successful registration
-                if (response.data?.token) {
-                    dispatch(loginSuccess({
-                        restaurant: response.data.restaurant,
-                        token: response.data.token,
-                    }));
-                }
+                // Don't auto-login - restaurant needs admin approval first
+                // Token will be used after approval
             }
         } catch (error: unknown) {
-            const err = error as { response?: { data?: { message?: string; errors?: string[] } } };
+            const err = error as { response?: { data?: { message?: string; errors?: any[] } } };
             if (err.response?.data?.errors) {
-                setValidationErrors(err.response.data.errors);
+                // Handle both string[] and object[] errors
+                const errorMessages = err.response.data.errors.map((e: any) => 
+                    typeof e === 'string' ? e : (e.msg || e.message || JSON.stringify(e))
+                );
+                setValidationErrors(errorMessages);
             } else if (err.response?.data?.message) {
                 setValidationErrors([err.response.data.message]);
             } else {
@@ -313,8 +314,11 @@ const RestaurantRegistrationView = () => {
                                         <CheckCircle2 size={48} />
                                     </div>
                                     <h3 className="text-3xl font-semibold text-slate-900 mb-4 uppercase tracking-tighter">Application Sent!</h3>
-                                    <p className="text-slate-500 font-bold mb-10 leading-relaxed">
-                                        Success! Our partnership expert will reach out to <span className="text-slate-900">{step1Data.ownerName}</span> within 24 hours to onboard your <span className="text-primary font-black uppercase tracking-tight">{step1Data.partnerType === 'restaurant' ? 'Restaurant' : 'Tiffin Service'}</span>.
+                                    <p className="text-slate-500 font-bold mb-4 leading-relaxed">
+                                        Success! Your application has been submitted for admin approval.
+                                    </p>
+                                    <p className="text-slate-500 mb-10 leading-relaxed">
+                                        Our partnership expert will reach out to <span className="text-slate-900">{step1Data.ownerName}</span> within 24 hours to onboard your <span className="text-primary font-black uppercase tracking-tight">{step1Data.partnerType === 'restaurant' ? 'Restaurant' : 'Tiffin Service'}</span>.
                                     </p>
                                     <Button
                                         onClick={() => setIsSubmitted(false)}
