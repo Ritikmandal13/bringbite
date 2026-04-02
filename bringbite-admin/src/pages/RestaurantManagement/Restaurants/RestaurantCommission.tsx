@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { Search, Percent, Pencil, Trash2, Plus, X, Building2 } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Search, Percent, Pencil, Trash2, Plus, X, Building2, Loader2 } from 'lucide-react';
+import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 
 interface CommissionItem {
   id: string;
@@ -7,6 +8,7 @@ interface CommissionItem {
   restaurantId: string;
   defaultCommission: string;
   isActive: boolean;
+  notes?: string;
 }
 
 interface Restaurant {
@@ -15,28 +17,28 @@ interface Restaurant {
   restaurantId: string;
 }
 
-const MOCK: CommissionItem[] = [
-  { id: '1', restaurantName: 'Pintu', restaurantId: 'REST-1774009525853-1547', defaultCommission: '10%', isActive: true },
-  { id: '2', restaurantName: 'Swaad Sutra', restaurantId: 'REST-1772773821937-3149', defaultCommission: '40%', isActive: true },
-  { id: '3', restaurantName: 'asd', restaurantId: 'REST-1772106376289-2252', defaultCommission: '10%', isActive: true },
-  { id: '4', restaurantName: "Bagalkot Praveen's Delight", restaurantId: 'REST-1771408493223-1936', defaultCommission: '30%', isActive: true },
-  { id: '5', restaurantName: 'Eat&go', restaurantId: 'REST-1770556951999-385', defaultCommission: '10%', isActive: true },
-  { id: '6', restaurantName: 'foodxyz', restaurantId: 'REST-1770200942062-3078', defaultCommission: '20%', isActive: true },
-  { id: '7', restaurantName: 'Ajay Restaurant', restaurantId: 'REST-1769804233527-6412', defaultCommission: '20%', isActive: true },
-  { id: '8', restaurantName: 'Spice Hub', restaurantId: 'REST-1769501234567-8901', defaultCommission: '15%', isActive: true },
-];
+const API_BASE_URL = (import.meta as any).env?.VITE_API_URL || 'http://localhost:5000';
 
-// Available restaurants without commission
-const AVAILABLE_RESTAURANTS: Restaurant[] = [
-  { id: 'r1', name: 'KUNU DEHURI', restaurantId: 'REST-1774607893899-5794' },
-  { id: 'r2', name: 'dddd', restaurantId: 'REST-1774726085959-2562' },
-  { id: 'r3', name: 'Bherji dabeli', restaurantId: 'REST-1773995740668-4328' },
-  { id: 'r4', name: 'Haldiram', restaurantId: 'REST-1773650868111-9399' },
-  { id: 'r5', name: 'Desi way', restaurantId: 'REST-1773543210987-1234' },
-];
+const apiRequest = async (endpoint: string, options: RequestInit = {}) => {
+  const url = `${API_BASE_URL}${endpoint}`;
+  const token = localStorage.getItem('adminToken');
+  const headers: HeadersInit = {
+    'Content-Type': 'application/json',
+    ...(token && { Authorization: `Bearer ${token}` }),
+    ...options.headers,
+  };
+  const response = await fetch(url, { ...options, headers });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.message || 'API request failed');
+  }
+  return data;
+};
 
 export default function RestaurantCommission() {
-  const [items, setItems] = useState<CommissionItem[]>(MOCK);
+  const [items, setItems] = useState<CommissionItem[]>([]);
+  const [availableRestaurants, setAvailableRestaurants] = useState<Restaurant[]>([]);
+  const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
   const [editItem, setEditItem] = useState<CommissionItem | null>(null);
   const [showAdd, setShowAdd] = useState(false);
@@ -49,12 +51,80 @@ export default function RestaurantCommission() {
   });
   const [restaurantSearch, setRestaurantSearch] = useState('');
 
+  // Fetch restaurants with commission on load
+  useEffect(() => {
+    fetchRestaurantsWithCommission();
+  }, []);
+
+  const fetchRestaurantsWithCommission = async () => {
+    setLoading(true);
+    try {
+      const response = await apiRequest('/api/admin/commission/restaurants');
+      if (response.success && response.data) {
+        // Map API response to CommissionItem format
+        const mappedItems = response.data.map((r: any) => ({
+          id: r.id,
+          restaurantName: r.businessName,
+          restaurantId: r.id,
+          defaultCommission: r.commission ? `${r.commission.commissionValue}%` : '10%',
+          isActive: r.commission ? r.commission.isActive : true,
+        }));
+        setItems(mappedItems);
+      }
+    } catch (error) {
+      console.error('Failed to fetch restaurants:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Fetch available restaurants when opening select modal
+  const fetchAvailableRestaurants = async () => {
+    try {
+      console.log('Fetching approved restaurants...');
+      const response = await apiRequest('/api/admin/restaurants?status=APPROVED');
+      console.log('API Response:', response);
+      
+      // Handle both response structures
+      let restaurants = [];
+      if (response.success && response.data?.restaurants) {
+        restaurants = response.data.restaurants;
+      } else if (response.success && Array.isArray(response.data)) {
+        restaurants = response.data;
+      }
+      
+      console.log('Fetched restaurants:', restaurants);
+      
+      if (restaurants.length > 0) {
+        // Show all approved restaurants (allow editing existing commissions too)
+        const available = restaurants.map((r: any) => ({
+          id: r.id,
+          name: r.businessName,
+          restaurantId: r.id,
+        }));
+        console.log('Available restaurants:', available);
+        setAvailableRestaurants(available);
+      } else {
+        console.log('No restaurants found in API response');
+        setAvailableRestaurants([]);
+      }
+    } catch (error) {
+      console.error('Failed to fetch available restaurants:', error);
+    }
+  };
+
+  const handleOpenSelectRestaurant = async () => {
+    console.log('Opening select restaurant modal...');
+    await fetchAvailableRestaurants();
+    setShowSelectRestaurant(true);
+  };
+
   const filtered = items.filter(i =>
     i.restaurantName.toLowerCase().includes(search.toLowerCase()) ||
     i.restaurantId.toLowerCase().includes(search.toLowerCase())
   );
 
-  const filteredRestaurants = AVAILABLE_RESTAURANTS.filter(r =>
+  const filteredRestaurants = availableRestaurants.filter(r =>
     r.name.toLowerCase().includes(restaurantSearch.toLowerCase()) ||
     r.restaurantId.toLowerCase().includes(restaurantSearch.toLowerCase())
   );
@@ -69,12 +139,28 @@ export default function RestaurantCommission() {
     setItems(prev => prev.filter(item => item.id !== id));
   };
 
-  const handleSaveEdit = () => {
+  const handleSaveEdit = async () => {
     if (editItem) {
-      setItems(prev => prev.map(item => 
-        item.id === editItem.id ? editItem : item
-      ));
-      setEditItem(null);
+      try {
+        // Extract commission value from string (e.g., "20%" -> 20)
+        const commissionValue = parseFloat(editItem.defaultCommission.replace('%', ''));
+        
+        await apiRequest(`/api/admin/commission/restaurants/${editItem.id}`, {
+          method: 'POST',
+          body: JSON.stringify({
+            commissionType: 'PERCENTAGE',
+            commissionValue: commissionValue,
+            notes: editItem.notes,
+          }),
+        });
+        
+        // Refresh the list to get updated data
+        await fetchRestaurantsWithCommission();
+        setEditItem(null);
+      } catch (error) {
+        console.error('Failed to update commission:', error);
+        alert('Failed to update commission. Please try again.');
+      }
     }
   };
 
@@ -84,18 +170,25 @@ export default function RestaurantCommission() {
     setShowAdd(true);
   };
 
-  const handleCreateCommission = () => {
+  const handleCreateCommission = async () => {
     if (selectedRestaurant && commissionData.value) {
-      setItems(prev => [...prev, {
-        id: Date.now().toString(),
-        restaurantName: selectedRestaurant.name,
-        restaurantId: selectedRestaurant.restaurantId,
-        defaultCommission: `${commissionData.value}%`,
-        isActive: true
-      }]);
-      setSelectedRestaurant(null);
-      setCommissionData({ commissionType: 'Percentage (%)', value: '10', notes: '' });
-      setShowAdd(false);
+      try {
+        await apiRequest(`/api/admin/commission/restaurants/${selectedRestaurant.id}`, {
+          method: 'POST',
+          body: JSON.stringify({
+            commissionType: commissionData.commissionType === 'Percentage (%)' ? 'PERCENTAGE' : 'FIXED',
+            commissionValue: parseFloat(commissionData.value),
+          }),
+        });
+        // Refresh the list
+        await fetchRestaurantsWithCommission();
+        setSelectedRestaurant(null);
+        setCommissionData({ commissionType: 'Percentage (%)', value: '10', notes: '' });
+        setShowAdd(false);
+      } catch (error) {
+        console.error('Failed to create commission:', error);
+        alert('Failed to create commission. Please try again.');
+      }
     }
   };
 
@@ -111,7 +204,7 @@ export default function RestaurantCommission() {
             </span>
           </div>
           <button 
-            onClick={() => setShowSelectRestaurant(true)}
+            onClick={handleOpenSelectRestaurant}
             className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-xl transition-colors"
           >
             <Plus size={18} />
@@ -251,6 +344,8 @@ export default function RestaurantCommission() {
                   Notes <span className="text-slate-400 font-normal">(Optional)</span>
                 </label>
                 <textarea
+                  value={editItem.notes || ''}
+                  onChange={e => setEditItem({ ...editItem, notes: e.target.value })}
                   placeholder="Add any notes or remarks..."
                   rows={3}
                   className="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 resize-none"

@@ -2,20 +2,37 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ShieldCheck, Lock, Mail, ArrowRight, Eye, EyeOff } from 'lucide-react';
 
+const API_BASE_URL = (import.meta as any).env?.VITE_API_URL || 'http://localhost:5000';
+
 const AdminLogin = ({ onLogin }) => {
     const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [error, setError] = useState('');
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
         setLoading(true);
-        // Simulate API call
-        setTimeout(() => {
+        setError('');
+        try {
+            const res = await fetch(`${API_BASE_URL}/api/admin/auth/login`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password }),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                setError(data.message || 'Invalid credentials');
+                return;
+            }
+            localStorage.setItem('adminToken', data.data.token);
             onLogin();
+        } catch (err) {
+            setError('Server error. Please try again.');
+        } finally {
             setLoading(false);
-        }, 1500);
+        }
     };
 
     return (
@@ -88,6 +105,12 @@ const AdminLogin = ({ onLogin }) => {
                             </label>
                             <button type="button" className="text-[10px] font-black text-primary uppercase tracking-widest hover:underline">Reset Core</button>
                         </div>
+
+                        {error && (
+                            <div className="px-4 py-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-xs font-semibold text-center">
+                                {error}
+                            </div>
+                        )}
 
                         <button
                             type="submit"

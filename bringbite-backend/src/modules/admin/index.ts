@@ -1,11 +1,19 @@
 import { Router } from 'express';
 import deliveryRoutes from './delivery/delivery.routes';
 import restaurantRoutes from './restaurant/restaurant.routes';
+import commissionRoutes from './commission/commission.routes';
+import menuRoutes from './menu/menu.routes';
+import categoriesRoutes from './categories/categories.routes';
+import authRoutes from './auth/auth.routes';
 
 const router = Router();
 
 // Admin routes
+router.use('/auth', authRoutes);
 router.use('/delivery', deliveryRoutes);
 router.use('/restaurants', restaurantRoutes);
+router.use('/commission', commissionRoutes);
+router.use('/categories', categoriesRoutes);
+router.use('/', menuRoutes);
 
 export default router;
