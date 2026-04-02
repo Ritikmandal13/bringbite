@@ -45,11 +45,13 @@ model restaurants {
   updatedAt            DateTime                 @updatedAt
   
   // Relations
-  menu_items           menu_items[]
-  orders               orders[]
-  restaurant_payouts   restaurant_payouts[]
-  tiffin_day_menus     tiffin_day_menus[]
-  tiffin_subscriptions tiffin_subscriptions[]
+  menu_items             menu_items[]
+  orders                 orders[]
+  restaurant_payouts     restaurant_payouts[]
+  tiffin_day_menus       tiffin_day_menus[]
+  tiffin_subscriptions   tiffin_subscriptions[]
+  restaurant_commissions restaurant_commissions[]
+  commission_transactions commission_transactions[]
 
   @@index([email])
   @@index([phone])
@@ -143,4 +145,70 @@ model tiffin_subscriptions {
   @@index([customerId])
   @@index([restaurantId])
   @@index([status])
+}
+
+// ========== RESTAURANT COMMISSIONS ==========
+model restaurant_commissions {
+  id              String   @id @default(uuid())
+  restaurantId    String
+  restaurant      restaurants @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  
+  // Commission Settings
+  commissionType  restaurant_commission_type  @default(PERCENTAGE)
+  commissionValue Float                       @default(10.0)
+  
+  // Additional Charges
+  taxPercentage   Float    @default(5.0)
+  deliveryCharge  Float    @default(0)
+  packagingCharge Float    @default(0)
+  
+  // Minimum/Maximum Order Limits
+  minimumOrderAmount Float @default(0)
+  maximumOrderAmount Float?
+  
+  // Status
+  isActive        Boolean  @default(true)
+  effectiveFrom   DateTime @default(now())
+  effectiveTill   DateTime?
+  
+  // Notes
+  notes           String?  @db.Text
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([restaurantId])
+  @@index([isActive])
+  @@index([effectiveFrom])
+  @@map("restaurant_commissions")
+}
+
+// ========== COMMISSION TRANSACTIONS ==========
+model commission_transactions {
+  id              String   @id @default(uuid())
+  restaurantId    String
+  restaurant      restaurants @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  
+  // Transaction Details
+  orderId         String?
+  orderAmount     Float
+  commissionAmount Float
+  taxAmount       Float
+  totalDeduction  Float
+  netPayable      Float
+  
+  // Status
+  status          commission_transaction_status @default(PENDING)
+  
+  // Settlement
+  settledAt       DateTime?
+  settlementRef   String?
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([restaurantId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("commission_transactions")
 }

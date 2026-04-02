@@ -1,68 +1,145 @@
-import { useState } from 'react';
-import { Search, Download, Plus, Pencil, Trash2, Layers, SlidersHorizontal, MapPin, X } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Search, Download, Plus, Pencil, Trash2, Layers, SlidersHorizontal, X, Loader2, CheckCircle, AlertCircle } from 'lucide-react';
+
+const API_BASE_URL = (import.meta as any).env?.VITE_API_URL || 'http://localhost:5000';
+
+const apiRequest = async (endpoint: string, options: RequestInit = {}) => {
+  const token = localStorage.getItem('adminToken');
+  const headers: HeadersInit = {
+    'Content-Type': 'application/json',
+    ...(token && { Authorization: `Bearer ${token}` }),
+    ...options.headers,
+  };
+  const response = await fetch(`${API_BASE_URL}${endpoint}`, { ...options, headers });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Request failed');
+  return data;
+};
 
 interface Category {
   id: string;
   name: string;
-  type: string;
+  slug: string;
+  description?: string;
   image?: string;
-  active: boolean;
+  isActive: boolean;
+  sortOrder: number;
+  menuItemCount?: number;
 }
 
-const MOCK: Category[] = [
-  { id: '1', name: 'Ice creams', type: 'Desserts', image: 'https://images.unsplash.com/photo-1497034825429-c343d7c6a68f?w=80&h=80&fit=crop', active: true },
-  { id: '2', name: 'Butter Chicken', type: 'Main course', image: '', active: true },
-  { id: '3', name: 'Butter Chicken', type: 'Main course', image: '', active: false },
-  { id: '4', name: 'Manchurian', type: 'Desserts', image: 'https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?w=80&h=80&fit=crop', active: true },
-  { id: '5', name: 'Biryani', type: 'Main course', image: 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=80&h=80&fit=crop', active: true },
-  { id: '6', name: 'Dosa', type: 'Breakfast', image: 'https://images.unsplash.com/photo-1630383249896-424e482df921?w=80&h=80&fit=crop', active: true },
-  { id: '7', name: 'Paneer Tikka', type: 'Starters', image: '', active: false },
-  { id: '8', name: 'Gulab Jamun', type: 'Desserts', image: 'https://images.unsplash.com/photo-1601050690597-df0568f70950?w=80&h=80&fit=crop', active: true },
-];
-
-const FILTERS = ['Under 30 mins', 'Under 45 mins', 'Under 1km', 'Under 2km'];
-
 export default function Category() {
-  const [items, setItems] = useState<Category[]>(MOCK);
+  const [items, setItems] = useState<Category[]>([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [activeFilters, setActiveFilters] = useState<string[]>([]);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [editItem, setEditItem] = useState<Category | null>(null);
   const [showAdd, setShowAdd] = useState(false);
-  const [newName, setNewName] = useState('');
-  const [newType, setNewType] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
-  const toggleFilter = (f: string) =>
-    setActiveFilters((prev) => prev.includes(f) ? prev.filter((x) => x !== f) : [...prev, f]);
+  const [newName, setNewName] = useState('');
+  const [newDescription, setNewDescription] = useState('');
+
+  const showToast = (type: 'success' | 'error', message: string) => {
+    setToast({ type, message });
+    setTimeout(() => setToast(null), 3000);
+  };
+
+  useEffect(() => {
+    fetchCategories();
+  }, []);
+
+  const fetchCategories = async () => {
+    setLoading(true);
+    try {
+      const res = await apiRequest('/api/admin/categories');
+      if (res.success) setItems(res.data);
+    } catch (e: any) {
+      showToast('error', e.message || 'Failed to load categories');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const filtered = items.filter(
     (i) =>
       i.name.toLowerCase().includes(search.toLowerCase()) ||
-      i.type.toLowerCase().includes(search.toLowerCase())
+      (i.description || '').toLowerCase().includes(search.toLowerCase())
   );
 
-  const toggleStatus = (id: string) =>
-    setItems((prev) => prev.map((i) => i.id === id ? { ...i, active: !i.active } : i));
-
-  const handleDelete = (id: string) => {
-    setItems((prev) => prev.filter((i) => i.id !== id));
-    setDeleteId(null);
+  const handleToggleStatus = async (id: string) => {
+    try {
+      const res = await apiRequest(`/api/admin/categories/${id}/toggle`, { method: 'PATCH' });
+      if (res.success) {
+        setItems((prev) => prev.map((i) => i.id === id ? { ...i, isActive: res.data.isActive } : i));
+      }
+    } catch (e: any) {
+      showToast('error', e.message || 'Failed to update status');
+    }
   };
 
-  const handleAdd = () => {
-    if (!newName.trim() || !newType.trim()) return;
-    setItems((prev) => [...prev, { id: Date.now().toString(), name: newName.trim(), type: newType.trim(), active: true }]);
-    setNewName(''); setNewType(''); setShowAdd(false);
+  const handleAdd = async () => {
+    if (!newName.trim()) return;
+    setSaving(true);
+    try {
+      const res = await apiRequest('/api/admin/categories', {
+        method: 'POST',
+        body: JSON.stringify({ name: newName.trim(), description: newDescription.trim() || undefined }),
+      });
+      if (res.success) {
+        setItems((prev) => [...prev, res.data]);
+        showToast('success', 'Category added');
+        setNewName(''); setNewDescription(''); setShowAdd(false);
+      }
+    } catch (e: any) {
+      showToast('error', e.message || 'Failed to add category');
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handleEdit = () => {
+  const handleEdit = async () => {
     if (!editItem) return;
-    setItems((prev) => prev.map((i) => i.id === editItem.id ? editItem : i));
-    setEditItem(null);
+    setSaving(true);
+    try {
+      const res = await apiRequest(`/api/admin/categories/${editItem.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ name: editItem.name, description: editItem.description }),
+      });
+      if (res.success) {
+        setItems((prev) => prev.map((i) => i.id === editItem.id ? res.data : i));
+        showToast('success', 'Category updated');
+        setEditItem(null);
+      }
+    } catch (e: any) {
+      showToast('error', e.message || 'Failed to update category');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    try {
+      await apiRequest(`/api/admin/categories/${id}`, { method: 'DELETE' });
+      setItems((prev) => prev.filter((i) => i.id !== id));
+      showToast('success', 'Category deleted');
+      setDeleteId(null);
+    } catch (e: any) {
+      showToast('error', e.message || 'Failed to delete category');
+      setDeleteId(null);
+    }
   };
 
   return (
     <div className="space-y-5">
+      {/* Toast */}
+      {toast && (
+        <div className={`fixed top-4 right-4 z-50 flex items-center gap-2 px-4 py-3 rounded-xl shadow-lg text-white text-sm font-medium ${toast.type === 'success' ? 'bg-emerald-500' : 'bg-red-500'}`}>
+          {toast.type === 'success' ? <CheckCircle size={16} /> : <AlertCircle size={16} />}
+          {toast.message}
+        </div>
+      )}
+
       {/* Page Header */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
         <div className="flex items-center gap-3 mb-4">
@@ -102,26 +179,13 @@ export default function Category() {
         </div>
       </div>
 
-      {/* Filters */}
+      {/* Filters bar - kept for UI consistency */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm px-5 py-3 flex items-center gap-2 flex-wrap">
-        <div className="flex items-center gap-1.5 text-slate-500 text-sm font-medium mr-1">
+        <div className="flex items-center gap-1.5 text-slate-500 text-sm font-medium">
           <SlidersHorizontal size={14} />
-          Filters
+          <span>All Categories</span>
         </div>
-        {FILTERS.map((f) => (
-          <button
-            key={f}
-            onClick={() => toggleFilter(f)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
-              activeFilters.includes(f)
-                ? 'bg-primary/10 border-primary/30 text-primary'
-                : 'border-slate-200 text-slate-600 hover:bg-slate-50'
-            }`}
-          >
-            {f.includes('km') && <MapPin size={11} />}
-            {f}
-          </button>
-        ))}
+        <span className="text-xs text-slate-400 ml-2">Manage food categories used across menus</span>
       </div>
 
       {/* Table */}
@@ -130,7 +194,7 @@ export default function Category() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50">
-                {['SL', 'IMAGE', 'TITLE', 'TYPE', 'STATUS', 'ACTION'].map((h) => (
+                {['SL', 'IMAGE', 'TITLE', 'SLUG', 'ITEMS', 'STATUS', 'ACTION'].map((h) => (
                   <th key={h} className="px-6 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
                     {h}
                   </th>
@@ -138,8 +202,17 @@ export default function Category() {
               </tr>
             </thead>
             <tbody>
-              {filtered.length === 0 ? (
-                <tr><td colSpan={6} className="px-6 py-16 text-center text-slate-400 text-sm">No categories found</td></tr>
+              {loading ? (
+                <tr>
+                  <td colSpan={7} className="px-6 py-16 text-center">
+                    <div className="flex items-center justify-center gap-2 text-slate-400">
+                      <Loader2 size={20} className="animate-spin" />
+                      <span>Loading categories...</span>
+                    </div>
+                  </td>
+                </tr>
+              ) : filtered.length === 0 ? (
+                <tr><td colSpan={7} className="px-6 py-16 text-center text-slate-400 text-sm">No categories found</td></tr>
               ) : (
                 filtered.map((item, idx) => (
                   <tr key={item.id} className="border-b border-slate-50 hover:bg-slate-50/50 transition-colors">
@@ -154,22 +227,22 @@ export default function Category() {
                       )}
                     </td>
                     <td className="px-6 py-4 font-semibold text-slate-800">{item.name}</td>
-                    <td className="px-6 py-4 text-slate-600">{item.type}</td>
+                    <td className="px-6 py-4 text-slate-400 text-xs font-mono">{item.slug}</td>
+                    <td className="px-6 py-4 text-slate-600">{item.menuItemCount ?? 0}</td>
                     <td className="px-6 py-4">
-                      {/* Toggle */}
                       <button
-                        onClick={() => toggleStatus(item.id)}
-                        className={`relative w-11 h-6 rounded-full transition-colors ${item.active ? 'bg-blue-500' : 'bg-slate-200'}`}
+                        onClick={() => handleToggleStatus(item.id)}
+                        className={`relative w-11 h-6 rounded-full transition-colors ${item.isActive ? 'bg-blue-500' : 'bg-slate-200'}`}
                       >
-                        <span className={`absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${item.active ? 'translate-x-5' : 'translate-x-0.5'}`} />
+                        <span className={`absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${item.isActive ? 'translate-x-5' : 'translate-x-0.5'}`} />
                       </button>
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-2">
-                        <button onClick={() => setEditItem({ ...item })} className="p-1.5 text-blue-500 hover:bg-blue-50 rounded-lg transition-colors" title="Edit">
+                        <button onClick={() => setEditItem({ ...item })} className="p-1.5 text-blue-500 hover:bg-blue-50 rounded-lg transition-colors">
                           <Pencil size={15} />
                         </button>
-                        <button onClick={() => setDeleteId(item.id)} className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg transition-colors" title="Delete">
+                        <button onClick={() => setDeleteId(item.id)} className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg transition-colors">
                           <Trash2 size={15} />
                         </button>
                       </div>
@@ -192,17 +265,20 @@ export default function Category() {
             </div>
             <div className="space-y-4">
               <div>
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5 block">Category Name</label>
-                <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="e.g. Desserts" className="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20" />
+                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5 block">Category Name *</label>
+                <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="e.g. Biryani" className="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20" />
               </div>
               <div>
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5 block">Type</label>
-                <input value={newType} onChange={(e) => setNewType(e.target.value)} placeholder="e.g. Main course" className="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20" />
+                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5 block">Description</label>
+                <input value={newDescription} onChange={(e) => setNewDescription(e.target.value)} placeholder="Optional description" className="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20" />
               </div>
             </div>
             <div className="flex gap-3 mt-6">
               <button onClick={() => setShowAdd(false)} className="flex-1 py-2.5 border border-slate-200 text-slate-600 rounded-xl text-sm font-semibold hover:bg-slate-50 transition-colors">Cancel</button>
-              <button onClick={handleAdd} className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold transition-colors">Add</button>
+              <button onClick={handleAdd} disabled={saving || !newName.trim()} className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white rounded-xl text-sm font-semibold transition-colors flex items-center justify-center gap-2">
+                {saving && <Loader2 size={14} className="animate-spin" />}
+                Add
+              </button>
             </div>
           </div>
         </div>
@@ -218,17 +294,20 @@ export default function Category() {
             </div>
             <div className="space-y-4">
               <div>
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5 block">Category Name</label>
-                <input value={editItem.name} onChange={(e) => setEditItem({ ...editItem, name: e.target.value })} className="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20" />
+                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5 block">Category Name *</label>
+                <input value={editItem.name} onChange={(e) => setEditItem({ ...editItem, name: e.target.value })} className="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20" />
               </div>
               <div>
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5 block">Type</label>
-                <input value={editItem.type} onChange={(e) => setEditItem({ ...editItem, type: e.target.value })} className="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20" />
+                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5 block">Description</label>
+                <input value={editItem.description || ''} onChange={(e) => setEditItem({ ...editItem, description: e.target.value })} className="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20" />
               </div>
             </div>
             <div className="flex gap-3 mt-6">
               <button onClick={() => setEditItem(null)} className="flex-1 py-2.5 border border-slate-200 text-slate-600 rounded-xl text-sm font-semibold hover:bg-slate-50 transition-colors">Cancel</button>
-              <button onClick={handleEdit} className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold transition-colors">Save</button>
+              <button onClick={handleEdit} disabled={saving} className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white rounded-xl text-sm font-semibold transition-colors flex items-center justify-center gap-2">
+                {saving && <Loader2 size={14} className="animate-spin" />}
+                Save
+              </button>
             </div>
           </div>
         </div>
@@ -242,7 +321,7 @@ export default function Category() {
               <Trash2 size={24} className="text-rose-500" />
             </div>
             <h3 className="text-lg font-semibold text-slate-900 mb-2">Delete Category?</h3>
-            <p className="text-sm text-slate-500 mb-6">This action cannot be undone.</p>
+            <p className="text-sm text-slate-500 mb-6">This action cannot be undone. Categories with menu items cannot be deleted.</p>
             <div className="flex gap-3">
               <button onClick={() => setDeleteId(null)} className="flex-1 py-2.5 border border-slate-200 text-slate-600 rounded-xl text-sm font-semibold hover:bg-slate-50 transition-colors">Cancel</button>
               <button onClick={() => handleDelete(deleteId)} className="flex-1 py-2.5 bg-rose-500 hover:bg-rose-600 text-white rounded-xl text-sm font-semibold transition-colors">Delete</button>

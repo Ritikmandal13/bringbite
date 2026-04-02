@@ -1,5 +1,6 @@
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["prismaSchemaFolder"]
 }
 
 datasource db {
@@ -147,4 +148,17 @@ enum tiffin_subscriptions_mealSlot {
   BOTH
 }
 
+// Restaurant Commission Enums
+enum restaurant_commission_type {
+  PERCENTAGE
+  FIXED
+  HYBRID
+}
+
+enum commission_transaction_status {
+  PENDING
+  PROCESSED
+  SETTLED
+  FAILED
+}
 
