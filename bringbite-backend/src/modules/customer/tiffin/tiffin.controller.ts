@@ -1,27 +1,22 @@
 import { Request, Response } from 'express';
-import { PrismaClient, PlanType, MealType } from '@prisma/client';
+import { PrismaClient, tiffin_subscriptions_plan, tiffin_subscriptions_mealSlot } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
 // GET /customer/tiffin
 export const listTiffinProviders = async (req: Request, res: Response) => {
   try {
-    const providers = await prisma.restaurants.findMany({
+    const providers = await (prisma.restaurants as any).findMany({
       where: { type: 'TIFFIN', status: 'APPROVED', isActive: true },
       select: {
         id: true,
         businessName: true,
         address: true,
         city: true,
-        cuisine: true,
-        deliveryTimeSlot: true,
-        rating: true,
-        totalReviews: true,
-        tags: true,
         latitude: true,
         longitude: true,
-        menuItems: {
-          where: { isTiffin: true, available: true },
+        menu_items: {
+          where: { isTiffin: true, available: true, status: 'APPROVED' },
           select: { price: true, veg: true },
           take: 1,
           orderBy: { price: 'asc' },
@@ -29,20 +24,15 @@ export const listTiffinProviders = async (req: Request, res: Response) => {
       },
     });
 
-    const result = providers.map((p) => ({
+    const result = providers.map((p: any) => ({
       id: p.id,
       name: p.businessName,
       address: p.address,
       city: p.city,
-      cuisine: p.cuisine ?? null,
-      deliveryTime: p.deliveryTimeSlot ?? null,
-      rating: p.rating ?? null,
-      reviews: p.totalReviews ?? 0,
-      tags: p.tags ? p.tags.split(',').map(t => t.trim()) : [],
       latitude: p.latitude,
       longitude: p.longitude,
-      pricePerMeal: p.menuItems[0]?.price ?? 0,
-      isVeg: p.menuItems.length > 0 ? p.menuItems.every((m) => m.veg) : true,
+      pricePerMeal: p.menu_items[0]?.price ?? 0,
+      isVeg: p.menu_items.length > 0 ? p.menu_items.every((m: any) => m.veg) : true,
     }));
 
     res.json({ success: true, data: result });
@@ -56,7 +46,7 @@ export const getTiffinProvider = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
-    const provider = await prisma.restaurants.findFirst({
+    const provider = await (prisma.restaurants as any).findFirst({
       where: { id: String(id), type: 'TIFFIN', status: 'APPROVED' },
       select: {
         id: true,
@@ -64,18 +54,13 @@ export const getTiffinProvider = async (req: Request, res: Response) => {
         address: true,
         city: true,
         phone: true,
-        cuisine: true,
-        deliveryTimeSlot: true,
-        rating: true,
-        totalReviews: true,
-        tags: true,
         latitude: true,
         longitude: true,
-        menuItems: {
-          where: { isTiffin: true, available: true },
+        menu_items: {
+          where: { isTiffin: true, available: true, status: 'APPROVED' },
           select: { id: true, name: true, description: true, price: true, mealType: true, planType: true, veg: true, image: true },
         },
-        tiffinDayMenus: {
+        tiffin_day_menus: {
           orderBy: { dayOfWeek: 'asc' },
           select: { dayOfWeek: true, lunch: true, dinner: true },
         },
@@ -90,8 +75,7 @@ export const getTiffinProvider = async (req: Request, res: Response) => {
       success: true,
       data: {
         ...provider,
-        tags: provider.tags ? provider.tags.split(',').map(t => t.trim()) : [],
-        isVeg: provider.menuItems.length > 0 ? provider.menuItems.every(m => m.veg) : true,
+        isVeg: provider.menu_items.length > 0 ? provider.menu_items.every((m: any) => m.veg) : true,
       },
     });
   } catch (err) {
@@ -109,10 +93,10 @@ export const subscribeTiffin = async (req: Request, res: Response) => {
     if (!restaurantId || !plan || !mealSlot || !totalAmount) {
       return res.status(400).json({ success: false, message: 'Missing required fields' });
     }
-    if (!Object.values(PlanType).includes(plan)) {
+    if (!Object.values(tiffin_subscriptions_plan).includes(plan)) {
       return res.status(400).json({ success: false, message: 'Invalid plan type' });
     }
-    if (!Object.values(MealType).includes(mealSlot)) {
+    if (!Object.values(tiffin_subscriptions_mealSlot).includes(mealSlot)) {
       return res.status(400).json({ success: false, message: 'Invalid meal slot' });
     }
 
@@ -122,8 +106,8 @@ export const subscribeTiffin = async (req: Request, res: Response) => {
     else if (plan === 'MONTHLY') endDate.setDate(endDate.getDate() + 28);
     else endDate.setDate(endDate.getDate() + 1);
 
-    const subscription = await prisma.tiffinSubscription.create({
-      data: { customerId, restaurantId, plan: plan as PlanType, mealSlot: mealSlot as MealType, totalAmount: Number(totalAmount), startDate, endDate },
+    const subscription = await prisma.tiffin_subscriptions.create({
+      data: { customerId, restaurantId, plan: plan as tiffin_subscriptions_plan, mealSlot: mealSlot as tiffin_subscriptions_mealSlot, totalAmount: Number(totalAmount), startDate, endDate },
     });
 
     res.status(201).json({ success: true, data: subscription });
@@ -138,7 +122,7 @@ export const getMySubscriptions = async (req: Request, res: Response) => {
     const customerId = (req as any).user?.id;
     if (!customerId) return res.status(401).json({ success: false, message: 'Unauthorized' });
 
-    const subs = await prisma.tiffinSubscription.findMany({
+    const subs = await prisma.tiffin_subscriptions.findMany({
       where: { customerId },
       include: {
         restaurants: { select: { businessName: true, address: true, city: true } }
@@ -159,11 +143,11 @@ export const pauseSubscription = async (req: Request, res: Response) => {
     const { id } = req.params;
     const subId = String(id);
 
-    const sub = await prisma.tiffinSubscription.findFirst({ where: { id: subId, customerId } });
+    const sub = await prisma.tiffin_subscriptions.findFirst({ where: { id: subId, customerId } });
     if (!sub) return res.status(404).json({ success: false, message: 'Subscription not found' });
     if (sub.status !== 'ACTIVE') return res.status(400).json({ success: false, message: 'Only active subscriptions can be paused' });
 
-    const updated = await prisma.tiffinSubscription.update({ where: { id: subId }, data: { status: 'PAUSED' } });
+    const updated = await prisma.tiffin_subscriptions.update({ where: { id: subId }, data: { status: 'PAUSED' } });
     res.json({ success: true, data: updated });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Failed to pause subscription' });
@@ -177,11 +161,11 @@ export const resumeSubscription = async (req: Request, res: Response) => {
     const { id } = req.params;
     const subId = String(id);
 
-    const sub = await prisma.tiffinSubscription.findFirst({ where: { id: subId, customerId } });
+    const sub = await prisma.tiffin_subscriptions.findFirst({ where: { id: subId, customerId } });
     if (!sub) return res.status(404).json({ success: false, message: 'Subscription not found' });
     if (sub.status !== 'PAUSED') return res.status(400).json({ success: false, message: 'Only paused subscriptions can be resumed' });
 
-    const updated = await prisma.tiffinSubscription.update({ where: { id: subId }, data: { status: 'ACTIVE' } });
+    const updated = await prisma.tiffin_subscriptions.update({ where: { id: subId }, data: { status: 'ACTIVE' } });
     res.json({ success: true, data: updated });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Failed to resume subscription' });
@@ -195,10 +179,10 @@ export const cancelSubscription = async (req: Request, res: Response) => {
     const { id } = req.params;
     const subId = String(id);
 
-    const sub = await prisma.tiffinSubscription.findFirst({ where: { id: subId, customerId } });
+    const sub = await prisma.tiffin_subscriptions.findFirst({ where: { id: subId, customerId } });
     if (!sub) return res.status(404).json({ success: false, message: 'Subscription not found' });
 
-    const updated = await prisma.tiffinSubscription.update({ where: { id: subId }, data: { status: 'CANCELLED' } });
+    const updated = await prisma.tiffin_subscriptions.update({ where: { id: subId }, data: { status: 'CANCELLED' } });
     res.json({ success: true, data: updated });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Failed to cancel subscription' });

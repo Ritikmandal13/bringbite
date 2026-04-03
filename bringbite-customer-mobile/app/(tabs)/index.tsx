@@ -26,7 +26,9 @@ const cuisineSections = [
   { title: 'Best Biryani Near You', tags: ['Biryani'] },
   { title: 'Burgers & Fast Food', tags: ['Burgers', 'Fast Food'] },
   { title: 'Healthy Picks', tags: ['Healthy', 'Salads'] },
-  { title: 'Pizza Places', tags: ['Pizza', 'Italian'] },
+  { title: 'Pizza Places', tags: ['Pizza', 'Italia
+    
+    n'] },
   { title: 'Cafes & Desserts', tags: ['Cafe', 'Desserts', 'Beverages'] },
 ];
 
@@ -232,12 +234,22 @@ let globalNavLock = false;
 const safelyNavigateToRestaurant = (router: any, id: string | number) => {
   if (globalNavLock) return;
   globalNavLock = true;
-  // Use a small timeout to allow Touchable opacity/ripple effect to render on UI thread 
-  // before JS thread is blocked by heavy screen mount operations
-  setTimeout(() => {
-    router.push(`/restaurant/${id}` as any);
-  }, 50);
-  setTimeout(() => { globalNavLock = false; }, 800);
+  try {
+    // Use a small timeout to allow Touchable opacity/ripple effect to render on UI thread 
+    // before JS thread is blocked by heavy screen mount operations
+    setTimeout(() => {
+      try {
+        router.push(`/restaurant/${id}` as any);
+      } catch (error) {
+        console.error('Navigation error:', error);
+        globalNavLock = false;
+      }
+    }, 50);
+    setTimeout(() => { globalNavLock = false; }, 800);
+  } catch (error) {
+    console.error('Navigation setup error:', error);
+    globalNavLock = false;
+  }
 };
 
 // === Cuisine Section Horizontal Row ===

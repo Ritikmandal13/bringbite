@@ -15,6 +15,7 @@ import CartConflictSheet from "../src/components/CartConflictSheet";
 import LocationPermissionBanner from "../src/components/LocationPermissionBanner";
 import { ThemeProvider, DefaultTheme } from "@react-navigation/native";
 import { StatusBar } from "expo-status-bar";
+import { ErrorBoundary } from "../src/components/ErrorBoundary";
 
 export default function RootLayout() {
 
@@ -31,60 +32,62 @@ export default function RootLayout() {
   };
 
   return (
-    <Provider store={store}>
-      <InitWrapper>
-        <StatusBar style="dark" backgroundColor="#FFFFFF" translucent={true} />
-        <View style={{ flex: 1, backgroundColor: '#FFFFFF', overflow: 'visible' }}>
-          <ThemeProvider value={BringBiteTheme}>
-            <Stack
-              screenOptions={{
-                headerShown: false,
-                contentStyle: { backgroundColor: '#FFFFFF' },
-                animation: 'fade',
-                gestureEnabled: true,
-                fullScreenGestureEnabled: true,
-                freezeOnBlur: true,
-              }}
-            >
-              <Stack.Screen name="(tabs)" />
-              <Stack.Screen 
-                name="location-permission" 
-                options={{ 
-                  presentation: 'modal', 
-                  animation: 'slide_from_bottom', 
-                  gestureDirection: 'vertical' 
-                }} 
-              />
-              <Stack.Screen name="manual-search" />
-              <Stack.Screen name="map-location" />
-              <Stack.Screen 
-                name="save-address" 
-                options={{ 
-                  presentation: 'modal', 
-                  animation: 'slide_from_bottom', 
-                  gestureDirection: 'vertical' 
-                }} 
-              />
-              <Stack.Screen name="profile" />
-              <Stack.Screen 
-                name="auth" 
-                options={{ 
-                  animation: 'fade' 
-                }} 
-              />
-              <Stack.Screen name="restaurant/[id]" />
-              <Stack.Screen name="cart" />
-            </Stack>
-          </ThemeProvider>
+    <ErrorBoundary>
+      <Provider store={store}>
+        <InitWrapper>
+          <StatusBar style="dark" backgroundColor="#FFFFFF" translucent={true} />
+          <View style={{ flex: 1, backgroundColor: '#FFFFFF', overflow: 'visible' }}>
+            <ThemeProvider value={BringBiteTheme}>
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  contentStyle: { backgroundColor: '#FFFFFF' },
+                  animation: 'fade',
+                  gestureEnabled: true,
+                  fullScreenGestureEnabled: true,
+                  freezeOnBlur: true,
+                }}
+              >
+                <Stack.Screen name="(tabs)" />
+                <Stack.Screen 
+                  name="location-permission" 
+                  options={{ 
+                    presentation: 'modal', 
+                    animation: 'slide_from_bottom', 
+                    gestureDirection: 'vertical' 
+                  }} 
+                />
+                <Stack.Screen name="manual-search" />
+                <Stack.Screen name="map-location" />
+                <Stack.Screen 
+                  name="save-address" 
+                  options={{ 
+                    presentation: 'modal', 
+                    animation: 'slide_from_bottom', 
+                    gestureDirection: 'vertical' 
+                  }} 
+                />
+                <Stack.Screen name="profile" />
+                <Stack.Screen 
+                  name="auth" 
+                  options={{ 
+                    animation: 'fade' 
+                  }} 
+                />
+                <Stack.Screen name="restaurant/[id]" />
+                <Stack.Screen name="cart" />
+              </Stack>
+            </ThemeProvider>
 
-          <FloatingCartButton />
-          <CartBottomSheet />
-          <CartConflictSheet />
+            <FloatingCartButton />
+            <CartBottomSheet />
+            <CartConflictSheet />
 
-          {/* Location Permission Banner — sits above tab bar at screen bottom */}
-          <LocationPermissionBanner />
-        </View>
-      </InitWrapper>
-    </Provider>
+            {/* Location Permission Banner — sits above tab bar at screen bottom */}
+            <LocationPermissionBanner />
+          </View>
+        </InitWrapper>
+      </Provider>
+    </ErrorBoundary>
   );
 }

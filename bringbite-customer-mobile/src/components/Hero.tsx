@@ -264,14 +264,13 @@ export const Hero = ({ section = 'all', onCategorySelect = null }: { section?: s
     };
 
     // Quick action buttons
-    // TODO: Replace with API data
+    // TODO: Replace with API data - Using emoji placeholders temporarily
     const categories = [
-        { name: 'Burgers', image: require('../../assets/images/cat_burger_round.png'), color: '#FFF3E0' },
-        { name: 'Pizza', image: require('../../assets/images/cat_pizza_round.png'), color: '#FFEBEE' },
-        { name: 'Biryani', image: require('../../assets/images/cat_biryani_round.png'), color: '#E8F5E9' },
-        { name: 'Rolls', image: require('../../assets/images/cat_street_food_round.png'), color: '#FFF8E1' },
-        { name: 'Desserts', image: require('../../assets/images/cat_sweets_round.png'), color: '#F3E5F5' },
-        { name: 'Drinks', image: require('../../assets/images/cat_coffee_round.png'), color: '#E3F2FD' },
+        { name: 'North Indian', emoji: '🍛', color: '#FFF3E0' },
+        { name: 'South Indian', emoji: '🥘', color: '#FFEBEE' },
+        { name: 'Chinese', emoji: '🍜', color: '#E8F5E9' },
+        { name: 'Healthy', emoji: '🥗', color: '#FFF8E1' },
+        { name: 'Desserts', emoji: '🍰', color: '#F3E5F5' },
     ];
 
     const filters = ['Filters', 'New to you', 'Schedule', 'Under ₹200', 'Rating 4.0+'];
@@ -546,11 +545,7 @@ export const Hero = ({ section = 'all', onCategorySelect = null }: { section?: s
                                         borderColor: '#FF8A00'
                                     }}
                                 >
-                                    <Image
-                                        source={typeof cat.image === 'string' ? { uri: cat.image } : cat.image}
-                                        style={{ width: 40, height: 40, borderRadius: 20 }}
-                                        resizeMode="cover"
-                                    />
+                                    <Text style={{ fontSize: 32 }}>{cat.emoji}</Text>
                                 </View>
                                 <Text style={{ fontSize: 12, fontWeight: isActive ? '800' : '600', color: isActive ? '#FF8A00' : '#1C1C2E' }}>
                                     {cat.name}

@@ -14,6 +14,6 @@ router.use('/delivery', deliveryRoutes);
 router.use('/restaurants', restaurantRoutes);
 router.use('/commission', commissionRoutes);
 router.use('/categories', categoriesRoutes);
-router.use('/', menuRoutes);
+router.use('/menu', menuRoutes);
 
 export default router;

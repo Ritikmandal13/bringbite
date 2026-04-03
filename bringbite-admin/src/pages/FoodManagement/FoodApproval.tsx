@@ -1,58 +1,98 @@
 import { useState, useEffect } from 'react';
-import { Search, Eye, Check, X, CheckCircle } from 'lucide-react';
+import { Search, Eye, Check, X, CheckCircle, Loader2, AlertCircle } from 'lucide-react';
+
+const API_BASE_URL = (import.meta as any).env?.VITE_API_URL || 'http://localhost:5000';
+
+const apiRequest = async (endpoint: string, options: RequestInit = {}) => {
+  const token = localStorage.getItem('adminToken');
+  const headers: HeadersInit = {
+    'Content-Type': 'application/json',
+    ...(token && { Authorization: `Bearer ${token}` }),
+    ...options.headers,
+  };
+  const response = await fetch(`${API_BASE_URL}${endpoint}`, { ...options, headers });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || 'Request failed');
+  return data;
+};
 
 interface FoodItem {
   id: string;
-  restaurantName: string;
-  restaurantId: string;
-  category: string;
-  foodName: string;
-  section: string;
+  name: string;
   price: number;
-  requestedDate: string;
-  image?: string;
-  status: 'pending' | 'approved' | 'rejected';
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  createdAt: string;
+  restaurants: {
+    id: string;
+    businessName: string;
+  };
+  categories: {
+    name: string;
+  };
 }
 
-const MOCK_DATA: FoodItem[] = [
-  {
-    id: '1',
-    restaurantName: 'Hfc',
-    restaurantId: 'REST-1774054647702-1473',
-    category: 'Varieties',
-    foodName: 'Pizza',
-    section: 'Varieties',
-    price: 120,
-    requestedDate: '3/21/2026',
-    status: 'pending',
-  },
-];
-
 export default function FoodApproval() {
-  const [items, setItems] = useState<FoodItem[]>(MOCK_DATA);
+  const [items, setItems] = useState<FoodItem[]>([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [viewItem, setViewItem] = useState<FoodItem | null>(null);
+  const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+
+  const showToast = (type: 'success' | 'error', message: string) => {
+    setToast({ type, message });
+    setTimeout(() => setToast(null), 3000);
+  };
+
+  useEffect(() => {
+    fetchPendingItems();
+  }, []);
+
+  const fetchPendingItems = async () => {
+    setLoading(true);
+    try {
+      const res = await apiRequest('/api/admin/menu/pending');
+      if (res.success) setItems(res.data);
+    } catch (e: any) {
+      showToast('error', e.message || 'Failed to load pending items');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const updateStatus = async (item: FoodItem, status: 'APPROVED' | 'REJECTED') => {
+    try {
+      const res = await apiRequest(`/api/admin/menu/restaurants/${item.restaurants.id}/menu/${item.id}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status }),
+      });
+      if (res.success) {
+        setItems((prev) => prev.filter((i) => i.id !== item.id));
+        showToast('success', `Item ${status.toLowerCase()} successfully`);
+      }
+    } catch (e: any) {
+      showToast('error', e.message || 'Failed to update status');
+    }
+  };
 
   const filtered = items.filter(
     (i) =>
-      i.status === 'pending' &&
-      (i.foodName.toLowerCase().includes(search.toLowerCase()) ||
-        i.restaurantName.toLowerCase().includes(search.toLowerCase()) ||
-        i.restaurantId.toLowerCase().includes(search.toLowerCase()))
+      i.name.toLowerCase().includes(search.toLowerCase()) ||
+      i.restaurants.businessName.toLowerCase().includes(search.toLowerCase()) ||
+      i.restaurants.id.toLowerCase().includes(search.toLowerCase())
   );
 
-  const handleApprove = (id: string) => {
-    setItems((prev) => prev.map((i) => (i.id === id ? { ...i, status: 'approved' } : i)));
-  };
-
-  const handleReject = (id: string) => {
-    setItems((prev) => prev.map((i) => (i.id === id ? { ...i, status: 'rejected' } : i)));
-  };
-
-  const pendingCount = items.filter((i) => i.status === 'pending').length;
+  const pendingCount = items.length;
 
   return (
     <div className="space-y-6">
+      {/* Toast */}
+      {toast && (
+        <div className={`fixed top-4 right-4 z-50 flex items-center gap-2 px-4 py-3 rounded-xl shadow-lg text-white text-sm font-medium ${toast.type === 'success' ? 'bg-emerald-500' : 'bg-red-500'}`}>
+          {toast.type === 'success' ? <CheckCircle size={16} /> : <AlertCircle size={16} />}
+          {toast.message}
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex items-center gap-3">
         <CheckCircle size={22} className="text-emerald-500" />
@@ -88,7 +128,7 @@ export default function FoodApproval() {
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-100">
-                {['S.NO', 'RESTAURANT', 'CATEGORY', 'FOOD NAME', 'SECTION', 'PRICE', 'REQUESTED DATE', 'ACTION'].map((h) => (
+                {['S.NO', 'RESTAURANT', 'CATEGORY', 'FOOD NAME', 'PRICE', 'REQUESTED DATE', 'ACTION'].map((h) => (
                   <th key={h} className="px-5 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wide whitespace-nowrap">
                     {h}
                   </th>
@@ -96,9 +136,18 @@ export default function FoodApproval() {
               </tr>
             </thead>
             <tbody>
-              {filtered.length === 0 ? (
+              {loading ? (
                 <tr>
-                  <td colSpan={8} className="px-5 py-12 text-center text-slate-400 text-sm">
+                  <td colSpan={7} className="px-5 py-12 text-center text-slate-400 text-sm">
+                    <div className="flex items-center justify-center gap-2">
+                      <Loader2 size={16} className="animate-spin text-primary" />
+                      <span>Loading pending approvals...</span>
+                    </div>
+                  </td>
+                </tr>
+              ) : filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="px-5 py-12 text-center text-slate-400 text-sm">
                     No pending food approvals
                   </td>
                 </tr>
@@ -107,14 +156,13 @@ export default function FoodApproval() {
                   <tr key={item.id} className="border-b border-slate-50 hover:bg-slate-50/50 transition-colors">
                     <td className="px-5 py-4 text-slate-600">{idx + 1}</td>
                     <td className="px-5 py-4">
-                      <p className="font-semibold text-slate-800">{item.restaurantName}</p>
-                      <p className="text-xs text-slate-400 mt-0.5">{item.restaurantId}</p>
+                      <p className="font-semibold text-slate-800">{item.restaurants.businessName}</p>
+                      <p className="text-xs text-slate-400 mt-0.5">{item.restaurants.id}</p>
                     </td>
-                    <td className="px-5 py-4 text-slate-600">{item.category}</td>
-                    <td className="px-5 py-4 font-medium text-slate-800">{item.foodName}</td>
-                    <td className="px-5 py-4 text-slate-600">{item.section}</td>
+                    <td className="px-5 py-4 text-slate-600">{item.categories.name}</td>
+                    <td className="px-5 py-4 font-medium text-slate-800">{item.name}</td>
                     <td className="px-5 py-4 font-semibold text-slate-800">₹{item.price}</td>
-                    <td className="px-5 py-4 text-slate-500">{item.requestedDate}</td>
+                    <td className="px-5 py-4 text-slate-500">{new Date(item.createdAt).toLocaleDateString()}</td>
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-2">
                         {/* View */}
@@ -127,7 +175,7 @@ export default function FoodApproval() {
                         </button>
                         {/* Approve */}
                         <button
-                          onClick={() => handleApprove(item.id)}
+                          onClick={() => updateStatus(item, 'APPROVED')}
                           className="w-8 h-8 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white flex items-center justify-center transition-colors"
                           title="Approve"
                         >
@@ -135,7 +183,7 @@ export default function FoodApproval() {
                         </button>
                         {/* Reject */}
                         <button
-                          onClick={() => handleReject(item.id)}
+                          onClick={() => updateStatus(item, 'REJECTED')}
                           className="w-8 h-8 rounded-lg bg-rose-500 hover:bg-rose-600 text-white flex items-center justify-center transition-colors"
                           title="Reject"
                         >
@@ -163,13 +211,12 @@ export default function FoodApproval() {
             </div>
             <div className="space-y-3 text-sm">
               {[
-                ['Food Name', viewItem.foodName],
-                ['Restaurant', viewItem.restaurantName],
-                ['Restaurant ID', viewItem.restaurantId],
-                ['Category', viewItem.category],
-                ['Section', viewItem.section],
+                ['Food Name', viewItem.name],
+                ['Restaurant', viewItem.restaurants.businessName],
+                ['Restaurant ID', viewItem.restaurants.id],
+                ['Category', viewItem.categories.name],
                 ['Price', `₹${viewItem.price}`],
-                ['Requested Date', viewItem.requestedDate],
+                ['Requested Date', new Date(viewItem.createdAt).toLocaleDateString()],
               ].map(([label, value]) => (
                 <div key={label} className="flex justify-between py-2 border-b border-slate-50">
                   <span className="text-slate-500 font-medium">{label}</span>
@@ -179,13 +226,13 @@ export default function FoodApproval() {
             </div>
             <div className="flex gap-3 mt-6">
               <button
-                onClick={() => { handleApprove(viewItem.id); setViewItem(null); }}
+                onClick={() => { updateStatus(viewItem, 'APPROVED'); setViewItem(null); }}
                 className="flex-1 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl text-sm font-semibold transition-colors"
               >
                 Approve
               </button>
               <button
-                onClick={() => { handleReject(viewItem.id); setViewItem(null); }}
+                onClick={() => { updateStatus(viewItem, 'REJECTED'); setViewItem(null); }}
                 className="flex-1 py-2.5 bg-rose-500 hover:bg-rose-600 text-white rounded-xl text-sm font-semibold transition-colors"
               >
                 Reject

@@ -12,7 +12,7 @@ export class DeliveryProfileController {
       const partnerId = req.user?.id;
       if (!partnerId) throw new AppError('Authentication required', 401);
 
-      const partner = await prisma.deliveryPartner.findUnique({
+      const partner = await prisma.delivery_partners.findUnique({
         where: { id: partnerId },
         select: {
           id: true,
@@ -73,13 +73,13 @@ export class DeliveryProfileController {
 
       // Check phone uniqueness if being changed
       if (phone) {
-        const phoneExists = await prisma.deliveryPartner.findFirst({
+        const phoneExists = await prisma.delivery_partners.findFirst({
           where: { phone, NOT: { id: partnerId } },
         });
         if (phoneExists) throw new AppError('Phone number already in use', 409);
       }
 
-      const updated = await prisma.deliveryPartner.update({
+      const updated = await prisma.delivery_partners.update({
         where: { id: partnerId },
         data: {
           ...(fullName && { fullName }),
@@ -113,7 +113,7 @@ export class DeliveryProfileController {
       const partnerId = req.user?.id;
       if (!partnerId) throw new AppError('Authentication required', 401);
 
-      const partner = await prisma.deliveryPartner.findUnique({
+      const partner = await prisma.delivery_partners.findUnique({
         where: { id: partnerId },
         select: { id: true, isAvailable: true, status: true },
       });
@@ -125,7 +125,7 @@ export class DeliveryProfileController {
 
       // Can't go offline if has active order
       if (partner.isAvailable) {
-        const activeOrder = await prisma.order.findFirst({
+        const activeOrder = await prisma.orders.findFirst({
           where: {
             deliveryPartnerId: partnerId,
             deliveryStatus: { in: ['ASSIGNED', 'PICKED_UP'] },
@@ -134,7 +134,7 @@ export class DeliveryProfileController {
         if (activeOrder) throw new AppError('Complete your active delivery before going offline', 400);
       }
 
-      const updated = await prisma.deliveryPartner.update({
+      const updated = await prisma.delivery_partners.update({
         where: { id: partnerId },
         data: { isAvailable: !partner.isAvailable },
         select: { id: true, isAvailable: true, updatedAt: true },
@@ -169,7 +169,7 @@ export class DeliveryProfileController {
 
       // Update partner's current location + log it
       await prisma.$transaction([
-        prisma.deliveryPartner.update({
+        prisma.delivery_partners.update({
           where: { id: partnerId },
           data: {
             currentLatitude: latitude,
@@ -233,7 +233,7 @@ export class DeliveryProfileController {
       const partnerId = req.user?.id;
       if (!partnerId) throw new AppError('Authentication required', 401);
 
-      const partner = await prisma.deliveryPartner.findUnique({
+      const partner = await prisma.delivery_partners.findUnique({
         where: { id: partnerId },
         select: {
           totalDeliveries: true,
@@ -247,10 +247,10 @@ export class DeliveryProfileController {
 
       // ── Completion Rate: DELIVERED / (DELIVERED + FAILED) ──
       const [deliveredCount, failedCount] = await prisma.$transaction([
-        prisma.order.count({
+        prisma.orders.count({
           where: { deliveryPartnerId: partnerId, deliveryStatus: 'DELIVERED' },
         }),
-        prisma.order.count({
+        prisma.orders.count({
           where: { deliveryPartnerId: partnerId, deliveryStatus: 'FAILED' },
         }),
       ]);
@@ -269,7 +269,7 @@ export class DeliveryProfileController {
         const dayEnd = new Date(dayStart);
         dayEnd.setHours(23, 59, 59, 999);
 
-        const count = await prisma.order.count({
+        const count = await prisma.orders.count({
           where: {
             deliveryPartnerId: partnerId,
             deliveryStatus: 'DELIVERED',
@@ -290,7 +290,7 @@ export class DeliveryProfileController {
       const weekStart = new Date();
       weekStart.setDate(weekStart.getDate() - weekStart.getDay());
       weekStart.setHours(0, 0, 0, 0);
-      const weekDeliveries = await prisma.order.count({
+      const weekDeliveries = await prisma.orders.count({
         where: {
           deliveryPartnerId: partnerId,
           deliveryStatus: 'DELIVERED',
@@ -368,3 +368,4 @@ export class DeliveryProfileController {
 }
 
 export default new DeliveryProfileController();
+

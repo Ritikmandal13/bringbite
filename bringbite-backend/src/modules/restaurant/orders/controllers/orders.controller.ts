@@ -19,7 +19,7 @@ export class OrdersController {
 
       // Fetch menu items from database
       const itemIds = items.map((item: any) => item.menuItemId);
-      const dbItems = await prisma.menuItem.findMany({
+      const dbItems = await prisma.menu_items.findMany({
         where: {
           id: { in: itemIds },
           restaurantId: restaurantId
@@ -65,7 +65,7 @@ export class OrdersController {
         validPaymentMethod = 'CASH'; // fallback if 'Dashboard' or something else
       }
 
-      const order = await prisma.order.create({
+      const order = await prisma.orders.create({
         data: {
           restaurantId,
           orderNumber,
@@ -115,7 +115,7 @@ export class OrdersController {
         where.status = (status as string).toUpperCase();
       }
 
-      const orders = await prisma.order.findMany({
+      const orders = await prisma.orders.findMany({
         where,
         include: { items: true },
         orderBy: { createdAt: 'desc' }
@@ -162,7 +162,7 @@ export class OrdersController {
         return;
       }
 
-      const order = await prisma.order.findFirst({
+      const order = await prisma.orders.findFirst({
         where: { id: id as string, restaurantId },
         include: { items: true }
       });
@@ -189,7 +189,7 @@ export class OrdersController {
         return;
       }
 
-      const order = await prisma.order.findFirst({
+      const order = await prisma.orders.findFirst({
         where: { id: id as string, restaurantId }
       });
 
@@ -198,7 +198,7 @@ export class OrdersController {
         return;
       }
 
-      const updatedOrder = await prisma.order.update({
+      const updatedOrder = await prisma.orders.update({
         where: { id: id as string },
         data: { status: status.toUpperCase() },
         include: { items: true }
@@ -223,11 +223,11 @@ export class OrdersController {
       }
 
       const [total, pending, preparing, ready, delivered] = await Promise.all([
-        prisma.order.count({ where: { restaurantId } }),
-        prisma.order.count({ where: { restaurantId, status: 'PENDING' } }),
-        prisma.order.count({ where: { restaurantId, status: 'PREPARING' } }),
-        prisma.order.count({ where: { restaurantId, status: 'READY' } }),
-        prisma.order.count({ where: { restaurantId, status: 'DELIVERED' } })
+        prisma.orders.count({ where: { restaurantId } }),
+        prisma.orders.count({ where: { restaurantId, status: 'PENDING' } }),
+        prisma.orders.count({ where: { restaurantId, status: 'PREPARING' } }),
+        prisma.orders.count({ where: { restaurantId, status: 'READY' } }),
+        prisma.orders.count({ where: { restaurantId, status: 'DELIVERED' } })
       ]);
 
       res.json({
@@ -241,3 +241,4 @@ export class OrdersController {
 }
 
 export default new OrdersController();
+

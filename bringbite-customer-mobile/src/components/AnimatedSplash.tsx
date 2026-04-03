@@ -8,8 +8,7 @@ import Animated, {
   withRepeat,
   withSequence,
   interpolate,
-  Easing, 
-  runOnJS 
+  Easing
 } from 'react-native-reanimated';
 import { useSelector } from 'react-redux';
 import MapView from 'react-native-maps';
@@ -99,24 +98,29 @@ export default function AnimatedSplash({ onAnimationFinish }: AnimatedSplashProp
   useEffect(() => {
     if (locationStatus === 'pending') return;
 
+    const finishAnimation = () => {
+      setIsAnimationDone(true);
+      onAnimationFinish();
+    };
+
     if (locationStatus === 'denied') {
       // ❌ LOCATION OFF: Only show Phase 1, wait briefly for viewing, then Fade directly out to Home
+      const timer = setTimeout(finishAnimation, 1100); // 800ms delay + 300ms animation
+      
       exitOpacity.value = withDelay(
-        1200, // Reduced from 2200 for a snappier exit layout 
-        withTiming(0, { duration: 450 }, (finished) => {
-            if (finished) {
-               runOnJS(setIsAnimationDone)(true);
-               runOnJS(onAnimationFinish)();
-            }
-        })
+        800,
+        withTiming(0, { duration: 300 })
       );
+
+      return () => clearTimeout(timer);
     } else {
       // ✅ LOCATION ON: Run complete splash to map reveal
+      const timer = setTimeout(finishAnimation, 2900); // 2500ms delay + 400ms animation
       
       subtitleOpacity.value = withDelay(1200, withTiming(0, { duration: 300 }));
 
       logoScale.value = withSequence(
-        withTiming(1, { duration: 500, easing: Easing.out(Easing.quad) }), // Entrance Scale 
+        withTiming(1, { duration: 500, easing: Easing.out(Easing.quad) }),
         withDelay(1000, withTiming(0.4, { duration: 800, easing: Easing.bezier(0.22, 1, 0.36, 1) }))
       );
 
@@ -155,21 +159,16 @@ export default function AnimatedSplash({ onAnimationFinish }: AnimatedSplashProp
       const distanceX = - (width * 0.5 - 130); 
 
       exitOpacity.value = withDelay(
-        3200, // Reduced from 5100 for snappy loading!
-        withTiming(0, { duration: 450 }, (finished) => {
-            if (finished) {
-               runOnJS(setIsAnimationDone)(true);
-               runOnJS(onAnimationFinish)();
-            }
-        })
+        2500,
+        withTiming(0, { duration: 400 })
       );
       
-      cardTranslateY.value = withDelay(3200, withTiming(distanceY, { duration: 450, easing: Easing.bezier(0.22, 1, 0.36, 1) }));
-      cardTranslateX.value = withDelay(3200, withTiming(distanceX, { duration: 450, easing: Easing.bezier(0.22, 1, 0.36, 1) }));
-      cardScale.value = withDelay(3200, withTiming(0.68, { duration: 450, easing: Easing.bezier(0.22, 1, 0.36, 1) }));
-    }
+      cardTranslateY.value = withDelay(2500, withTiming(distanceY, { duration: 400, easing: Easing.bezier(0.22, 1, 0.36, 1) }));
+      cardTranslateX.value = withDelay(2500, withTiming(distanceX, { duration: 400, easing: Easing.bezier(0.22, 1, 0.36, 1) }));
+      cardScale.value = withDelay(2500, withTiming(0.68, { duration: 400, easing: Easing.bezier(0.22, 1, 0.36, 1) }));
 
-    return () => {};
+      return () => clearTimeout(timer);
+    }
   }, [locationStatus, insets.top]);
 
   const animatedBgStyle = useAnimatedStyle(() => ({
@@ -213,9 +212,7 @@ export default function AnimatedSplash({ onAnimationFinish }: AnimatedSplashProp
     ] as any,
   }));
 
-  const animatedLoadingStyle = useAnimatedStyle(() => ({
-     width: `${loadingProgress.value * 100}%`,
-  }));
+
 
   const animatedExitStyle = useAnimatedStyle(() => ({
     opacity: exitOpacity.value,

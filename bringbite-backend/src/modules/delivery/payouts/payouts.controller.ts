@@ -95,7 +95,7 @@ export class PayoutsController {
       }
 
       // Get delivery partner bank details
-      const partner = await prisma.deliveryPartner.findUnique({
+      const partner = await prisma.delivery_partners.findUnique({
         where: { id: deliveryPartnerId },
         select: {
           bankName: true,
@@ -223,3 +223,4 @@ export class PayoutsController {
 }
 
 export default new PayoutsController();
+

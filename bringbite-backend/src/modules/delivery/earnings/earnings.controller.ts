@@ -10,7 +10,7 @@ export class DeliveryEarningsController {
       const partnerId = req.user?.id;
       if (!partnerId) throw new AppError('Authentication required', 401);
 
-      const partner = await prisma.deliveryPartner.findUnique({
+      const partner = await prisma.delivery_partners.findUnique({
         where: { id: partnerId },
         select: {
           totalDeliveries: true,
@@ -156,7 +156,7 @@ export class DeliveryEarningsController {
       if (!amount || amount <= 0) throw new AppError('Invalid payout amount', 400);
 
       // 1. Get current balance (PENDING earnings)
-      const partner = await prisma.deliveryPartner.findUnique({
+      const partner = await prisma.delivery_partners.findUnique({
         where: { id: partnerId },
         select: { totalEarnings: true, bankName: true, accountNumber: true },
       });
@@ -197,3 +197,4 @@ export class DeliveryEarningsController {
 }
 
 export default new DeliveryEarningsController();
+
