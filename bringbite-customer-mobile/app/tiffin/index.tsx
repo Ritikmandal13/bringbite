@@ -7,9 +7,10 @@ import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { tiffinProviders } from '../../src/data/mockData';
 import { TiffinProviderCard } from '../../src/components/TiffinCards';
+import triggerHaptic from '../../src/utils/haptics';
 
 // We need the steam wisps and illustration from home screen for the hero banner!
-const SteamWisp = ({ delay = 0, rotate = '0deg', style }) => {
+const SteamWisp = ({ delay = 0, rotate = '0deg', style = {} }) => {
   const steamAnim = useRef(new RNAnimated.Value(0)).current;
   useEffect(() => {
     const animation = RNAnimated.loop(
@@ -127,7 +128,7 @@ export default function TiffinLanding() {
                    return (
                        <TouchableOpacity
                           key={f}
-                          onPress={() => setFilter(f)}
+                          onPress={() => { triggerHaptic('selection'); setFilter(f); }}
                           style={{
                               height: 34,
                               borderRadius: 100,
@@ -156,7 +157,7 @@ export default function TiffinLanding() {
                    <TiffinProviderCard 
                      key={provider.id} 
                      provider={provider} 
-                     onClick={() => router.push(`/tiffin/${provider.id}`)} 
+                     onClick={() => { triggerHaptic('light'); router.push(`/tiffin/${provider.id}`); }} 
                    />
                 ))
             ) : (
@@ -164,7 +165,7 @@ export default function TiffinLanding() {
                     <Text style={{ fontSize: 48, marginBottom: 16 }}>🍱</Text>
                     <Text style={{ fontSize: 18, fontWeight: '700', color: '#1C1C2E', textAlign: 'center' }}>No tiffin providers near you yet</Text>
                     <Text style={{ fontSize: 14, color: '#888888', textAlign: 'center', marginTop: 8, lineHeight: 20 }}>We're expanding soon! Notify me when available</Text>
-                    <TouchableOpacity style={{ marginTop: 24, borderWidth: 1.5, borderColor: '#E8500A', borderRadius: 100, paddingHorizontal: 24, paddingVertical: 12 }}>
+                    <TouchableOpacity onPress={() => triggerHaptic('medium')} style={{ marginTop: 24, borderWidth: 1.5, borderColor: '#E8500A', borderRadius: 100, paddingHorizontal: 24, paddingVertical: 12 }}>
                         <Text style={{ fontSize: 14, fontWeight: '700', color: '#E8500A' }}>Notify Me</Text>
                     </TouchableOpacity>
                 </View>

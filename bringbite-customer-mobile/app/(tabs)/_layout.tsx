@@ -2,9 +2,6 @@ import { Tabs } from "expo-router";
 import { Home, Search, ClipboardList, User } from "lucide-react-native";
 import { View, Text, Platform } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import FloatingCartButton from "../../src/components/FloatingCartButton";
-import CartBottomSheet from "../../src/components/CartBottomSheet";
-import CartConflictSheet from "../../src/components/CartConflictSheet";
 
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();

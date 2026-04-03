@@ -6,7 +6,6 @@ import Animated, { useSharedValue, useAnimatedStyle, withSpring, withTiming, run
 import { MapPin, Search as SearchIcon, ChevronDown, Navigation, X, Clock, Users, Star, User, Home, Briefcase, Lock, Zap, TrendingUp, Percent, SlidersHorizontal, Mic } from 'lucide-react-native';
 import * as Location from 'expo-location';
 import { useRouter } from 'expo-router';
-import { Input } from './Input';
 import { useSelector, useDispatch } from 'react-redux';
 import { setLocation, openLocationModal, closeLocationModal, setHasInitiatedLocationFlow } from '../store/slices/locationSlice';
 import triggerHaptic from '../utils/haptics';

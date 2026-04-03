@@ -1,5 +1,5 @@
-import React, { useRef, useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Alert, Animated, Platform } from 'react-native';
+import React, { useRef, useEffect, useState } from 'react';
+import { View, Text, ScrollView, TouchableOpacity, Alert, Animated, Platform, Modal, TouchableWithoutFeedback } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { ChevronLeft, MapPin, Home, Briefcase, Trash2, Plus, ArrowLeft } from 'lucide-react-native';
@@ -15,6 +15,7 @@ export default function AddressesScreen() {
     const dispatch = useDispatch();
     const insets = useSafeAreaInsets();
     const { savedAddresses, lat, lng } = useSelector((state: any) => state.location);
+    const [addressToDelete, setAddressToDelete] = useState<string | null>(null);
 
     const fadeAnim = useRef(new Animated.Value(0)).current;
 
@@ -35,19 +36,17 @@ export default function AddressesScreen() {
         router.back();
     };
 
-    const handleDeleteAddress = (id) => {
+    const handleDeleteAddress = (id: string) => {
         triggerHaptic('warning');
-        Alert.alert(
-            "Remove Address?",
-            "This address will be deleted from your saved list.",
-            [
-                { text: "Cancel", style: "cancel" },
-                { text: "Delete", style: "destructive", onPress: () => {
-                    triggerHaptic('success');
-                    dispatch(removeSavedAddress(id));
-                }}
-            ]
-        );
+        setAddressToDelete(id);
+    };
+
+    const confirmDelete = () => {
+        if (addressToDelete) {
+            triggerHaptic('success');
+            dispatch(removeSavedAddress(addressToDelete));
+            setAddressToDelete(null);
+        }
     };
 
     return (
@@ -164,6 +163,37 @@ export default function AddressesScreen() {
                         <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }}>Add New Address</Text>
                     </TouchableOpacity>
                 </View>
+
+                {/* Custom Delete Modal */}
+                <Modal visible={!!addressToDelete} transparent animationType="fade">
+                    <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', padding: 24 }}>
+                        <View style={{ backgroundColor: '#FFFFFF', borderRadius: 28, padding: 24, width: '100%', alignItems: 'center', shadowColor: '#000', shadowOffset: {width: 0, height: 10}, shadowOpacity: 0.1, shadowRadius: 20, elevation: 10 }}>
+                            <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: '#FFF5F5', alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
+                                <Trash2 size={28} color="#FF3B30" strokeWidth={2.5} />
+                            </View>
+                            <Text style={{ fontSize: 20, fontWeight: '900', color: THEME.navy, marginBottom: 8, letterSpacing: -0.5 }}>Remove Address?</Text>
+                            <Text style={{ fontSize: 14, color: THEME.gray, textAlign: 'center', marginBottom: 24, paddingHorizontal: 16, fontWeight: '500', lineHeight: 20 }}>
+                                This address will be permanently removed from your saved list.
+                            </Text>
+                            <View style={{ flexDirection: 'row', gap: 12 }}>
+                                <TouchableOpacity 
+                                    onPress={() => setAddressToDelete(null)} 
+                                    activeOpacity={0.8}
+                                    style={{ flex: 1, height: 50, borderRadius: 14, backgroundColor: '#F3F4F6', alignItems: 'center', justifyContent: 'center' }}
+                                >
+                                    <Text style={{ fontSize: 15, fontWeight: '800', color: '#4B5563' }}>Cancel</Text>
+                                </TouchableOpacity>
+                                <TouchableOpacity 
+                                    onPress={confirmDelete} 
+                                    activeOpacity={0.8}
+                                    style={{ flex: 1, height: 50, borderRadius: 14, backgroundColor: '#FF3B30', alignItems: 'center', justifyContent: 'center', shadowColor: '#FF3B30', shadowOffset: {width: 0, height: 4}, shadowOpacity: 0.2, shadowRadius: 8, elevation: 4 }}
+                                >
+                                    <Text style={{ fontSize: 15, fontWeight: '800', color: '#FFFFFF' }}>Delete</Text>
+                                </TouchableOpacity>
+                            </View>
+                        </View>
+                    </View>
+                </Modal>
             </SafeAreaView>
         </View>
     );

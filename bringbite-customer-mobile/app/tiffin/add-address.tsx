@@ -8,6 +8,7 @@ import { useDispatch } from 'react-redux';
 import { setLocation } from '../../src/store/slices/locationSlice';
 import MapView, { Marker } from 'react-native-maps';
 import { GooglePlacesAutocomplete } from 'react-native-google-places-autocomplete';
+import triggerHaptic from '../../src/utils/haptics';
 
 const THEME = { orange: '#E8500A', navy: '#1C1C2E', gray: '#888888', border: '#EEEEEE', bg: '#FAF9F7' };
 
@@ -57,7 +58,7 @@ export default function AddAddressScreen() {
                
                {/* Header */}
                <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, zIndex: 10, backgroundColor: '#FFFFFF' }}>
-                 <TouchableOpacity onPress={() => router.back()} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#F5F5F5', alignItems: 'center', justifyContent: 'center' }}>
+                 <TouchableOpacity onPress={() => { triggerHaptic('light'); router.back(); }} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#F5F5F5', alignItems: 'center', justifyContent: 'center' }}>
                    <ArrowLeft size={20} color={THEME.navy} />
                  </TouchableOpacity>
                  <Text style={{ flex: 1, textAlign: 'center', fontSize: 16, fontWeight: '800', color: THEME.navy, marginRight: 40 }}>Add New Address</Text>
@@ -130,7 +131,7 @@ export default function AddAddressScreen() {
                              coordinate={coordinates} 
                              pinColor={THEME.orange} 
                              draggable 
-                             onDragEnd={(e) => setCoordinates(e.nativeEvent.coordinate)}
+                             onDragEnd={(e) => { triggerHaptic('medium'); setCoordinates(e.nativeEvent.coordinate); }}
                           />
                        </MapView>
                        
@@ -165,7 +166,7 @@ export default function AddAddressScreen() {
                                return (
                                   <TouchableOpacity 
                                      key={lbl}
-                                     onPress={() => setLabel(lbl)}
+                                     onPress={() => { triggerHaptic('selection'); setLabel(lbl); }}
                                      style={{ paddingHorizontal: 16, paddingVertical: 10, borderRadius: 100, backgroundColor: isSel ? THEME.orange : '#F5F5F5' }}
                                   >
                                      <Text style={{ fontSize: 14, fontWeight: '600', color: isSel ? '#FFFFFF' : '#555555' }}>

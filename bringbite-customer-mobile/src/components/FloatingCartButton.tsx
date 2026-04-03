@@ -116,7 +116,8 @@ const safelyNavigateToRestaurant = (router: any, id: string | number) => {
         setShowDeleteModal(true);
     };
 
-    if (cart.length === 0 || pathname === '/cart' || isBannerVisible || isChecking) return null;
+    const hideOnRoutes = ['/cart', '/auth', '/user-setup', '/addresses'];
+    if (cart.length === 0 || hideOnRoutes.includes(pathname) || isBannerVisible || isChecking) return null;
 
     const restaurantName = currentRestaurantName || "Restaurant";
     const restaurantImage = cart[0]?.image || 'https://via.placeholder.com/46'; // Fallback

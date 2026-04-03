@@ -25,7 +25,12 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "package": "com.anonymous.bringbitecustomermobile"
+      "package": "com.anonymous.bringbitecustomermobile",
+      "config": {
+        "googleMaps": {
+          "apiKey": "PASTE_YOUR_GOOGLE_MAPS_API_KEY_HERE"
+        }
+      }
     },
     "web": {
       "favicon": "./assets/favicon.png",
@@ -38,6 +43,18 @@
         {
           "microphonePermission": "Allow BringBite to use the microphone for voice search.",
           "speechRecognitionPermission": "Allow BringBite to recognize your speech for search."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow BringBite to use your location to find nearby restaurants and accurate delivery addresses."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow BringBite to access your photos for your profile picture."
         }
       ]
     ],

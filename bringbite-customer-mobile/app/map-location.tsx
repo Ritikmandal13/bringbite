@@ -9,8 +9,9 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import * as Location from 'expo-location';
 import { LinearGradient } from 'expo-linear-gradient';
 import triggerHaptic from '../src/utils/haptics';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { setLocation } from '../src/store/slices/locationSlice';
+import { RootState } from '../src/store/store';
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
 const STREET_ZOOM = { latitudeDelta: 0.002, longitudeDelta: 0.002 };
@@ -32,6 +33,7 @@ export default function MapLocationScreen() {
   const insets = useSafeAreaInsets();
   const mapRef = useRef(null);
   const useGPS = params.useGPS === 'true';
+  const user = useSelector((state: RootState) => state.user.user);
 
   const initialLat = parseFloat(params.lat as string) || 18.5204;
   const initialLng = parseFloat(params.lng as string) || 73.8567;
@@ -151,9 +153,22 @@ export default function MapLocationScreen() {
   };
 
   const handleConfirmLocation = () => {
-      // TODO: Connect frontend to address confirmation/saving API
       triggerHaptic('heavy');
       const finalAddress = addressLine;
+      
+      // If user is not logged in, just set the app's global location and go home
+      if (!user) {
+          dispatch(setLocation({
+              name: mainArea,
+              address: finalAddress,
+              latitude: region.latitude,
+              longitude: region.longitude
+          }));
+          router.replace('/(tabs)');
+          return;
+      }
+
+      // If logged in, go to save address page as usual
       router.push({
           pathname: "/save-address",
           params: {
@@ -228,7 +243,7 @@ export default function MapLocationScreen() {
       {Platform.OS === 'ios' ? (
         <BlurView intensity={80} tint="light" style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10, paddingTop: insets.top, paddingBottom: 16, shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.04, shadowRadius: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16 }}>
-                <TouchableOpacity onPress={() => router.back()} style={{ marginLeft: 16, width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 5, elevation: 2 }}>
+                <TouchableOpacity onPress={() => { triggerHaptic('light'); router.back(); }} style={{ marginLeft: 16, width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 5, elevation: 2 }}>
                     <ArrowLeft size={20} color={THEME.navy} strokeWidth={2.5} />
                 </TouchableOpacity>
                 <Text style={{ flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '800', color: THEME.navy, marginRight: 56 }}>Select Delivery Location</Text>
@@ -237,7 +252,7 @@ export default function MapLocationScreen() {
       ) : (
         <View style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10, paddingTop: insets.top + 8, paddingBottom: 16, backgroundColor: 'rgba(255,255,255,0.95)', shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.05, shadowRadius: 10, elevation: 4 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16 }}>
-                <TouchableOpacity onPress={() => router.back()} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 5, elevation: 2 }}>
+                <TouchableOpacity onPress={() => { triggerHaptic('light'); router.back(); }} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 5, elevation: 2 }}>
                     <ArrowLeft size={20} color={THEME.navy} strokeWidth={2.5} />
                 </TouchableOpacity>
                 <Text style={{ flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '800', color: THEME.navy, marginRight: 40 }}>Select Delivery Location</Text>
@@ -277,7 +292,7 @@ export default function MapLocationScreen() {
                   )}
 
                   {!isDragging && !isGeocoding && (
-                      <TouchableOpacity onPress={() => router.push('/manual-search')} activeOpacity={0.7} style={{ marginTop: 6 }}>
+                      <TouchableOpacity onPress={() => { triggerHaptic('light'); router.push('/manual-search'); }} activeOpacity={0.7} style={{ marginTop: 6 }}>
                           <Text style={{ fontSize: 13, fontWeight: '700', color: THEME.orange }}>Change</Text>
                       </TouchableOpacity>
                   )}
