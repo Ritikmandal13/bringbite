@@ -10,6 +10,7 @@ import { GooglePlacesAutocomplete } from 'react-native-google-places-autocomplet
 import * as Location from 'expo-location';
 import { tiffinProviders, tiffinPlans } from '../../src/data/mockData';
 import { setLocation } from '../../src/store/slices/locationSlice';
+import triggerHaptic from '../../src/utils/haptics';
 
 const THEME = { orange: '#E8500A', navy: '#1C1C2E', orangeLight: '#FFF3EE', gray: '#888888', border: '#EEEEEE' };
 
@@ -45,6 +46,9 @@ export default function TiffinCheckout() {
   const errorBorderColor = useRef(new Animated.Value(0)).current;
   const deliveryOpacity = useRef(new Animated.Value(1)).current;
 
+  // Guard against invalid/missing data early (after hooks)
+  if (!provider || !planData) return null;
+
   useEffect(() => {
      if (activeLocation && activeLocation.address) {
          setSelectedAddress({
@@ -60,7 +64,7 @@ export default function TiffinCheckout() {
   }, [activeLocation.address]);
 
   const handleAddressSelect = (addr) => {
-     import('expo-haptics').then(H => H.impactAsync(H.ImpactFeedbackStyle.Light));
+     triggerHaptic('light');
      if (addr.title?.toLowerCase() === 'blocked') {
         Alert.alert('Delivery Area', `Sorry, this address is outside our delivery area for ${provider.name}.`);
         return;
@@ -78,15 +82,15 @@ export default function TiffinCheckout() {
   };
 
   const handleCurrentLocation = async () => {
-      import('expo-haptics').then(H => H.impactAsync(H.ImpactFeedbackStyle.Medium));
+      triggerHaptic('medium');
       setIsAddressSheetOpen(false);
       router.push('/map-location?useGPS=true&redirect=/tiffin/checkout');
   };
 
   const handlePayPress = () => {
-      import('expo-haptics').then(H => H.impactAsync(H.ImpactFeedbackStyle.Heavy));
+      triggerHaptic('heavy');
       if (!selectedAddress) {
-          import('expo-haptics').then(H => H.notificationAsync(H.NotificationFeedbackType.Warning));
+          triggerHaptic('warning');
           Animated.sequence([
              Animated.timing(errorBorderColor, { toValue: 1, duration: 150, useNativeDriver: false }),
              Animated.timing(errorBorderColor, { toValue: 0, duration: 800, useNativeDriver: false })
@@ -95,11 +99,10 @@ export default function TiffinCheckout() {
       }
       setIsLoading(true);
       setTimeout(() => {
+          setIsLoading(false);
           router.replace('/(tabs)' as any);
       }, 1500);
   };
-  
-  if (!provider || !planData) return null;
 
   const mealsPerDay = mealTiming === 'Both' ? 2 : 1;
   const totalMealsCount = planData.duration * mealsPerDay;
@@ -169,7 +172,7 @@ export default function TiffinCheckout() {
                         key={timingValue}
                         activeOpacity={0.8}
                         onPress={() => {
-                           import('expo-haptics').then(H => H.selectionAsync());
+                           triggerHaptic('selection');
                            setMealTiming(timingValue);
                         }}
                         style={{
@@ -208,7 +211,7 @@ export default function TiffinCheckout() {
                            key={dayIndex}
                            activeOpacity={0.9}
                            onPress={() => {
-                              import('expo-haptics').then(H => H.selectionAsync());
+                              triggerHaptic('selection');
                               setStartDate(dayIndex);
                            }}
                            style={{
@@ -235,7 +238,7 @@ export default function TiffinCheckout() {
                       <Text style={{ fontSize: 14, fontWeight: '500', color: THEME.navy }}>No Onion / No Garlic</Text>
                       <Switch 
                          value={noOnionGarlic} 
-                         onValueChange={(v) => { import('expo-haptics').then(H => H.impactAsync(H.ImpactFeedbackStyle.Light)); setNoOnionGarlic(v); }}
+                         onValueChange={(v) => { triggerHaptic('light'); setNoOnionGarlic(v); }}
                          trackColor={{ false: '#DDDDDD', true: THEME.orange }}
                          thumbColor="#FFFFFF"
                       />
@@ -244,7 +247,7 @@ export default function TiffinCheckout() {
                       <Text style={{ fontSize: 14, fontWeight: '500', color: THEME.navy }}>Extra Roti (+₹5/meal)</Text>
                       <Switch 
                          value={extraRoti} 
-                         onValueChange={(v) => { import('expo-haptics').then(H => H.impactAsync(H.ImpactFeedbackStyle.Light)); setExtraRoti(v); }}
+                         onValueChange={(v) => { triggerHaptic('light'); setExtraRoti(v); }}
                          trackColor={{ false: '#DDDDDD', true: THEME.orange }}
                          thumbColor="#FFFFFF"
                       />
@@ -253,7 +256,7 @@ export default function TiffinCheckout() {
                       <Text style={{ fontSize: 14, fontWeight: '500', color: THEME.navy }}>Jain Option</Text>
                       <Switch 
                          value={jainOption} 
-                         onValueChange={(v) => { import('expo-haptics').then(H => H.impactAsync(H.ImpactFeedbackStyle.Light)); setJainOption(v); }}
+                         onValueChange={(v) => { triggerHaptic('light'); setJainOption(v); }}
                          trackColor={{ false: '#DDDDDD', true: THEME.orange }}
                          thumbColor="#FFFFFF"
                       />
@@ -364,12 +367,12 @@ export default function TiffinCheckout() {
                 {/* Header */}
                 <View style={{ alignItems: 'center', marginBottom: 16 }}>
                    <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: '#DDDDDD', marginBottom: 16 }} />
-                   <View style={{ flexDirection: 'row', width: '100%', alignItems: 'center', justifyContent: 'space-between' }}>
+                   <div style={{ flexDirection: 'row', width: '100%', alignItems: 'center', justifyContent: 'space-between' }}>
                        <Text style={{ fontSize: 17, fontWeight: '800', color: THEME.navy }}>Select Delivery Address</Text>
                        <TouchableOpacity onPress={() => setIsAddressSheetOpen(false)} style={{ padding: 4 }}>
                           <X size={20} color={THEME.gray} />
                        </TouchableOpacity>
-                   </View>
+                   </div>
                 </View>
 
                 {/* Google Places Autocomplete */}

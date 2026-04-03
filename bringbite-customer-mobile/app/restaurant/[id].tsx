@@ -8,6 +8,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "../../src/store/store";
 import { useIsFocused } from "@react-navigation/native";
 import { addToCart, updateQty, setIsScrollingDown } from "../../src/store/slices/cartSlice";
+import { toggleFavorite } from "../../src/store/slices/favoritesSlice";
 import { restaurants, menuItems } from "../../src/data/mockData";
 import { MenuProductCard } from "../../src/components/Cards";
 import { StatusBar } from "expo-status-bar";
@@ -46,15 +47,18 @@ export default function RestaurantDetail() {
   const cartItems = useSelector((state: RootState) => state.cart.cart);
 
   const [isReady, setIsReady] = useState(false);
+  
   useEffect(() => {
-    const task = InteractionManager.runAfterInteractions(() => {
+    // Show skeleton briefly during navigation to prevent UI freezing and simulate fast loading
+    const timer = setTimeout(() => {
       setIsReady(true);
-    });
-    return () => task.cancel();
+    }, 400);
+    return () => clearTimeout(timer);
   }, []);
 
   // --- States ---
-  const [favorite, setFavorite] = useState(false);
+  const favoriteIds = useSelector((state: RootState) => state.favorites.restaurantIds);
+  const isFavorite = favoriteIds.includes(parseInt(id));
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState('');
   const [infoExpanded, setInfoExpanded] = useState(false);
@@ -217,10 +221,23 @@ export default function RestaurantDetail() {
         stickyHeaderIndices={[2]}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true })}
       >
-        {/* Part 1: Parallax Hero Image */}
-        <Animated.View style={{ height: HERO_HEIGHT, transform: [{ translateY: imageTranslateY }, { scale: imageScale }] }}>
-          <Image source={typeof restaurant.bannerImage === 'string' ? { uri: restaurant.bannerImage } : restaurant.bannerImage} style={{ width: '100%', height: HERO_HEIGHT }} resizeMode="cover" />
-          <LinearGradient colors={['rgba(0,0,0,0.15)', 'rgba(0,0,0,0.6)']} style={StyleSheet.absoluteFillObject} />
+        {/* Part 1: Parallax Hero Image Container */}
+        <Animated.View style={{ 
+          height: HERO_HEIGHT, 
+          backgroundColor: restaurant.bgColor || '#000000', 
+          transform: [{ translateY: imageTranslateY }, { scale: imageScale }],
+          overflow: 'hidden'
+        }}>
+          <Image 
+            source={typeof restaurant.bannerImage === 'string' ? { uri: restaurant.bannerImage } : restaurant.bannerImage} 
+            style={{ width: '100%', height: '100%' }} 
+            resizeMode="cover" 
+          />
+          {/* Top gradient for back button visibility */}
+          <LinearGradient 
+            colors={['rgba(0,0,0,0.3)', 'transparent']} 
+            style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 80 }} 
+          />
 
           {/* Top Floating Header Overlay ON transparent bg */}
           <View style={{
@@ -237,10 +254,10 @@ export default function RestaurantDetail() {
                 <Share2 color="#FFFFFF" size={18} />
               </TouchableOpacity>
               <TouchableOpacity style={styles.topBtn} onPress={() => {
-                triggerHaptic(favorite ? 'light' : 'medium');
-                setFavorite(!favorite);
+                triggerHaptic(isFavorite ? 'light' : 'medium');
+                dispatch(toggleFavorite(parseInt(id)));
               }}>
-                <Heart color={favorite ? '#E8500A' : '#FFFFFF'} fill={favorite ? '#E8500A' : 'transparent'} size={18} />
+                <Heart color={isFavorite ? '#E8500A' : '#FFFFFF'} fill={isFavorite ? '#E8500A' : 'transparent'} size={18} />
               </TouchableOpacity>
             </View>
           </View>
@@ -262,8 +279,12 @@ export default function RestaurantDetail() {
                 </View>
                 <Text style={{ fontSize: 13, color: '#888888', marginTop: 4 }}>{restaurant.cuisines.join(' • ')}</Text>
               </View>
-              <View style={{ width: 50, height: 50, borderRadius: 12, borderWidth: 1, borderColor: '#EEEEEE', overflow: 'hidden' }}>
-                <Image source={typeof restaurant.logo === 'string' ? { uri: restaurant.logo } : restaurant.logo} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
+              <View style={{ width: 50, height: 50, borderRadius: 12, overflow: 'hidden', backgroundColor: restaurant.bgColor || '#FFFFFF', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 8, elevation: 3 }}>
+                <Image 
+                  source={typeof restaurant.logo === 'string' ? { uri: restaurant.logo } : restaurant.logo} 
+                  style={{ width: '80%', height: '80%' }} 
+                  resizeMode="contain" 
+                />
               </View>
             </View>
 
@@ -286,7 +307,7 @@ export default function RestaurantDetail() {
               </View>
               <View style={styles.divider} />
               <View style={styles.statItem}>
-                <Text style={{ fontSize: 15, fontWeight: '700', color: '#1C1C2E' }}>{restaurant.price.split(' ')[0]}</Text>
+                <Text style={{ fontSize: 15, fontWeight: '700', color: '#1C1C2E' }}>{(restaurant.price || '₹0').split(' ')[0]}</Text>
                 <Text style={{ fontSize: 11, color: '#888888', marginTop: 2 }}>Min Order</Text>
               </View>
             </View>
@@ -568,7 +589,6 @@ const styles = StyleSheet.create({
   topBtn: {
     width: 36, height: 36, borderRadius: 18,
     backgroundColor: 'rgba(0,0,0,0.3)', alignItems: 'center', justifyContent: 'center',
-    backdropFilter: 'blur(5px)', // style works if supported
   },
   verifiedBadge: {
     width: 14, height: 14, borderRadius: 7,

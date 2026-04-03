@@ -1,9 +1,8 @@
-import React, { useEffect } from "react";
-import { View, Text, ScrollView, TouchableOpacity, Image } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import React, { useState } from "react";
+import { View, Text, ScrollView, TouchableOpacity, Image, StyleSheet, Alert, Platform, ToastAndroid, Linking, Modal, Pressable } from "react-native";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { 
-  Package, MapPin, CreditCard, Heart, Settings, 
-  ChevronRight, ChevronLeft, LogOut, Star, Edit2, Bell, Shield, HelpCircle, Camera, Coffee, Gift
+  Package, MapPin, CreditCard, Heart, ChevronRight, ChevronLeft, LogOut, Star, Edit2, Bell, Shield, HelpCircle, User, Coffee, Gift, Info
 } from "lucide-react-native";
 import { useRouter } from "expo-router";
 import { useSelector, useDispatch } from "react-redux";
@@ -11,190 +10,229 @@ import { RootState } from "../src/store/store";
 import { logout } from "../src/store/slices/userSlice";
 import { LinearGradient } from "expo-linear-gradient";
 import triggerHaptic from "../src/utils/haptics";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
+import * as ImagePicker from 'expo-image-picker';
+import * as Clipboard from 'expo-clipboard';
+
+// Simulated universal toast
+const showToast = (msg: string) => {
+  if (Platform.OS === 'android') {
+    ToastAndroid.show(msg, ToastAndroid.SHORT);
+  } else {
+    Alert.alert("Notice", msg);
+  }
+};
 
 export default function ProfileScreen() {
   const router = useRouter();
   const dispatch = useDispatch();
   const insets = useSafeAreaInsets();
+  
+  // Real or mock user state
   const { user } = useSelector((state: RootState) => state.user);
+  const isLoggedIn = !!user;
 
-  // Remove forced redirect so guest users can stay without getting bounced
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
 
+  // Derive Display Info
+  const phoneNumber = user?.phone || '9876543210';
+  const hasRealName = user?.name && user.name.trim() !== 'User';
+  
   const displayUser = {
-    name: user?.name || "Ritik Mandal",
-    email: user?.email || "ritikrajmandal8@gmail.com",
-    avatar: user?.name ? user.name.split(' ').map(n => n[0]).join('') : "R",
-    memberSince: "Jan 2024"
+    name: hasRealName ? user.name : "Hey there!",
+    avatarInitials: hasRealName ? user.name.split(' ').filter(Boolean).map((n: string) => n[0]).join('').substring(0, 2).toUpperCase() : null,
+    phone: isLoggedIn ? `+91 XXXXXX${phoneNumber.slice(-4)}` : '',
   };
 
   const handleSignOut = () => {
-    triggerHaptic('medium');
+    triggerHaptic('warning');
+    setShowLogoutModal(true);
+  };
+
+  const confirmLogout = () => {
+    triggerHaptic('heavy');
+    setShowLogoutModal(false);
     dispatch(logout());
+    // TODO: Clear auth token from storage
+    router.push('/(tabs)');
   };
 
   const menuItems = [
-    { id: 'orders', icon: Package, label: 'My Orders' },
-    { id: 'favorites', icon: Heart, label: 'Favorites' },
-    { id: 'addresses', icon: MapPin, label: 'Addresses' },
-    { id: 'payments', icon: CreditCard, label: 'Payments' },
+    { id: 'orders', icon: Package, label: 'My Orders', route: '/orders', mockToast: null },
+    { id: 'favorites', icon: Heart, label: 'Favorites', route: '/favorites', mockToast: null },
+    { id: 'addresses', icon: MapPin, label: 'Addresses', route: '/addresses', mockToast: null },
+    { id: 'payments', icon: CreditCard, label: 'Payments', route: '/payments', mockToast: null },
   ];
 
   const stats = [
-    { label: 'Orders', value: '24' },
-    { label: 'Saved', value: '₹2,840' },
-    { label: 'Reviews', value: '4 ★' },
+    { label: 'ORDERS', value: isLoggedIn ? '24' : '—', id: 'orders', toast: null },
+    { label: 'SAVED', value: isLoggedIn ? '₹2,840' : '—', id: 'saved', toast: 'Your savings from BringBite!' },
+    { label: 'REVIEWS', value: isLoggedIn ? '4 ★' : '—', id: 'reviews', toast: null },
   ];
 
   const sections = [
     {
       title: "TIFFIN PLANS",
       items: [
-        { label: 'My Active Plans', icon: Coffee, route: '/tiffin/active-plans' },
-        { label: 'Plan History', icon: Package, route: '/tiffin/plan-history' },
+        { label: 'My Active Plans', icon: Coffee, route: '/tiffin/active-plans', mockToast: null },
+        { label: 'Plan History', icon: Package, route: '/tiffin/plan-history', mockToast: null },
       ]
     },
     {
       title: "ACCOUNT SETTINGS",
       items: [
-        { label: 'Edit Profile', icon: Edit2 },
-        { label: 'Notifications', icon: Bell },
-        { label: 'Privacy & Security', icon: Shield },
-        { label: 'Help & Support', icon: HelpCircle },
-      ]
-    },
-    {
-      title: "REFERRAL",
-      items: [
-        { label: 'Invite Friends, Get ₹50', icon: Gift },
+        { label: 'Edit Profile', icon: Edit2, route: '/edit-profile', mockToast: null },
+        { label: 'Notifications', icon: Bell, route: '/notifications', mockToast: null },
+        { label: 'Refer & Earn', icon: Gift, route: null, mockToast: 'Code copied!', action: async () => {
+            triggerHaptic('medium');
+            await Clipboard.setStringAsync('BRING50');
+            showToast('Code copied!');
+        }},
+        { label: 'Help & Support', icon: HelpCircle, route: null, mockToast: 'Opening chat...' },
+        { label: 'About BringBite', icon: Info, route: null, mockToast: 'BringBite User App v1.0.0' },
       ]
     }
   ];
 
-  if (!user) {
-    return (
-      <View style={{ flex: 1, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 }}>
-          <View style={{ width: 120, height: 120, borderRadius: 60, backgroundColor: '#FFF3EE', alignItems: 'center', justifyContent: 'center', marginBottom: 20 }}>
-              <Text style={{ fontSize: 48, opacity: 0.6 }}>👤</Text>
-          </View>
-          <Text style={{ fontSize: 20, fontWeight: '800', color: '#1C1C2E', marginBottom: 8 }}>Account & Profile</Text>
-          <Text style={{ fontSize: 14, color: '#888888', textAlign: 'center', lineHeight: 20, marginBottom: 24 }}>
-              Login with your mobile number to view and update your profile, orders, and addresses.
-          </Text>
-          <TouchableOpacity
-              onPress={() => router.push('/auth')}
-              activeOpacity={0.9}
-              style={{ height: 48, paddingHorizontal: 32, borderRadius: 100, backgroundColor: '#E8500A', alignItems: 'center', justifyContent: 'center' }}
-          >
-              <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '700' }}>Login with Mobile</Text>
-          </TouchableOpacity>
-      </View>
-    );
-  }
+  // Safe Navigation
+  const safeNavigate = (route: string | null, mockToast: string | null) => {
+    triggerHaptic('light');
+    if (!isLoggedIn) {
+      router.push('/auth');
+      return;
+    }
+    if (mockToast) {
+      showToast(mockToast);
+    } else if (route) {
+      router.push(route as any);
+    }
+  };
 
   return (
-    <View className="flex-1 bg-white">
+    <View style={styles.container}>
       <StatusBar style="light" />
-      <ScrollView showsVerticalScrollIndicator={false}>
-        
-        {/* Header with LinearGradient */}
+
+      {/* Guest Banner Notice */}
+      {!isLoggedIn && (
+        <View style={[styles.guestBanner, { paddingTop: insets.top }]}>
+          <Text style={styles.guestBannerText}>Login to unlock all features 🔓</Text>
+        </View>
+      )}
+
+      <ScrollView 
+        showsVerticalScrollIndicator={false} 
+        contentContainerStyle={{ paddingBottom: 60 }}
+        bounces={Platform.OS === 'ios' ? true : false}
+      >
+        {/* Header - Immersive Gradient #FF6B00 -> #CC4400 -> #1A0A00 */}
         <LinearGradient 
-          colors={['#03081F', '#FF8A00']} 
+          colors={['#FF6B00', '#CC4400', '#1A0A00']} 
           start={{ x: 0, y: 0 }} 
           end={{ x: 1, y: 1.5 }}
-          style={{ paddingTop: (insets.top || 12) + 12 }}
-          className="pb-14 px-6 rounded-b-[40px] shadow-2xl relative"
+          style={[styles.headerGradient, { paddingTop: isLoggedIn ? insets.top + 16 : 16 }]}
         >
-          <TouchableOpacity onPress={() => router.back()} className="mb-6 self-start p-2 -ml-2 rounded-full border border-white/10 bg-white/5">
-            <ChevronLeft size={24} color="white" />
-          </TouchableOpacity>
-          
-          <View className="flex-row items-center">
-            {/* Avatar with Camera Icon overlap */}
-            <View className="relative">
-              <View className="w-20 h-20 bg-black/30 rounded-[28px] items-center justify-center border-2 border-white/30 shadow-lg">
-                <Text className="text-white font-black text-3xl italic">{displayUser.avatar}</Text>
-              </View>
-              <TouchableOpacity className="absolute -bottom-1 -right-1 bg-[#03081F] p-2 rounded-xl border border-white/20 shadow-sm">
-                <Camera size={14} color="white" />
-              </TouchableOpacity>
-            </View>
-
-            <View className="ml-5 flex-1">
-              <Text className="text-white font-black text-2xl tracking-tighter uppercase italic">{displayUser.name}</Text>
-              <Text className="text-white/80 font-bold text-xs mt-0.5">{displayUser.email}</Text>
-              
-              <View className="flex-row items-center mt-2">
-                <View className="self-start flex-row items-center bg-black/40 px-3 py-1.5 rounded-full border border-white/10">
-                  <Star size={10} color="#FF8A00" fill="#FF8A00" />
-                  <Text className="text-white font-extrabold text-[9px] uppercase tracking-widest ml-1.5">Premium Member</Text>
-                </View>
-                <Text className="text-white/60 font-medium text-[10px] ml-2.5">Since {displayUser.memberSince}</Text>
-              </View>
-            </View>
-            
-            <TouchableOpacity className="absolute right-0 top-1 w-10 h-10 bg-white/10 rounded-xl items-center justify-center border border-white/10">
-              <Edit2 size={16} color="white" />
+          <View style={styles.headerTopRow}>
+            <TouchableOpacity onPress={() => { triggerHaptic('light'); router.back(); }} style={styles.backButton}>
+              <ChevronLeft size={22} color="#FFFFFF" strokeWidth={2.5} />
             </TouchableOpacity>
           </View>
 
-          {/* Context Line for Premium Contexts */}
-          <View className="absolute bottom-2 left-6">
-            <Text className="text-white/60 font-semibold text-[10px]">⭐ Free delivery applied on all orders.</Text>
+          <View style={styles.profileRow}>
+            {/* Avatar Stack */}
+            <View style={styles.avatarContainer}>
+              <View style={styles.avatarCircle}>
+                {displayUser.avatarInitials ? (
+                  <Text style={styles.avatarInitialsText}>{displayUser.avatarInitials}</Text>
+                ) : (
+                  <User size={38} color="rgba(255,255,255,0.7)" strokeWidth={2.5} />
+                )}
+              </View>
+            </View>
+
+            {/* User Details */}
+            <View style={styles.userDetails}>
+              {isLoggedIn ? (
+                <>
+                  <Text style={styles.userName}>{displayUser.name}</Text>
+                  <Text style={styles.userPhone}>{displayUser.phone}</Text>
+                </>
+              ) : null}
+            </View>
+
+            {/* Edit Icon */}
+            <TouchableOpacity 
+              activeOpacity={0.8} 
+              style={styles.editButton}
+              onPress={() => safeNavigate('/edit-profile', null)}
+            >
+              <Edit2 size={16} color="#FFFFFF" />
+            </TouchableOpacity>
           </View>
+
+          {/* Spacer to push stats bar down */}
+          <View style={{ height: 44 }} />
         </LinearGradient>
 
-        {/* Stats Strip */}
-        <View className="flex-row justify-between px-6 py-4 bg-white mx-5 -mt-6 rounded-3xl shadow-md divide-x divide-gray-100">
-          {stats.map((stat, i) => (
-            <View key={i} className="flex-1 items-center justify-center">
-              <Text className="text-dark font-black text-lg tracking-tight">{stat.value}</Text>
-              <Text className="text-gray-400 font-bold text-[10px] uppercase tracking-wider mt-0.5">{stat.label}</Text>
-            </View>
-          ))}
+        {/* Floating Stats Bar */}
+        <View style={styles.statsContainer}>
+          <View style={styles.statsCard}>
+            {stats.map((stat, i) => (
+              <TouchableOpacity 
+                key={i} 
+                style={styles.statItem} 
+                activeOpacity={0.7}
+                onPress={() => safeNavigate(stat.id === 'orders' ? '/orders' : (stat.id === 'reviews' ? '/reviews' : null), stat.toast)}
+              >
+                <Text style={styles.statValue}>{stat.value}</Text>
+                <Text style={styles.statLabel}>{stat.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
         </View>
 
-        {/* Quick Actions Grid layout container */}
-        <View className="flex-row flex-wrap justify-between px-5 mt-6">
+        {/* Quick Links 2x2 Grid */}
+        <View style={styles.quickLinksGrid}>
           {menuItems.map((item) => (
             <TouchableOpacity 
               key={item.id}
-              activeOpacity={0.9}
-              onPress={() => {
-                triggerHaptic('light');
-                const routes = { 'orders': '/orders', 'addresses': '/addresses' };
-                if (routes[item.id]) router.push(routes[item.id]);
-              }}
-              className="w-[48%] bg-white p-5 rounded-[28px] mb-4 shadow-sm border border-gray-50 items-center justify-center"
+              activeOpacity={0.7}
+              onPress={() => safeNavigate(item.route, item.mockToast)}
+              style={styles.quickLinkCard}
             >
-              <View className="w-12 h-12 rounded-2xl items-center justify-center mb-3 bg-orange-50/50 shadow-inner">
-                <item.icon size={22} color="#FF8A00" strokeWidth={2.5} />
+              <View style={styles.iconShell}>
+                <item.icon size={22} color="#E8500A" strokeWidth={2.5} />
               </View>
-              <Text className="text-dark font-black text-[11px] uppercase tracking-widest">{item.label}</Text>
+              <Text style={styles.quickLinkLabel}>{item.label}</Text>
             </TouchableOpacity>
           ))}
         </View>
 
-        {/* Dynamic Sections (Tiffin, Account, Referral) */}
+        {/* Dynamic Sections */}
         {sections.map((sec, secIndex) => (
-          <View key={secIndex} className="px-5 mt-5">
-            <Text className="text-gray-400 font-black text-xs mb-3 uppercase tracking-widest ml-1">{sec.title}</Text>
-            <View className="bg-white rounded-[28px] overflow-hidden border border-gray-100 shadow-sm">
+          <View key={secIndex} style={styles.sectionContainer}>
+            <Text style={styles.sectionTitle}>{sec.title}</Text>
+            <View style={styles.sectionCard}>
               {sec.items.map((item, index) => (
                 <TouchableOpacity 
                   key={item.label}
+                  activeOpacity={0.7}
                   onPress={() => {
-                     triggerHaptic('light');
-                     if (item.route) router.push(item.route);
+                     if (item.action && isLoggedIn) {
+                       item.action();
+                     } else {
+                       safeNavigate(item.route, item.mockToast);
+                     }
                   }}
-                  className={`flex-row items-center justify-between p-5 ${index !== sec.items.length - 1 ? 'border-b border-gray-50' : ''}`}
+                  style={[
+                    styles.sectionRow, 
+                    index !== sec.items.length - 1 && styles.sectionRowBorder
+                  ]}
                 >
-                  <View className="flex-row items-center">
-                    <View className="w-10 h-10 bg-orange-50/30 rounded-xl items-center justify-center mr-4">
-                      <item.icon size={18} color="#FF8A00" />
+                  <View style={styles.sectionRowLeft}>
+                    <View style={styles.sectionIconShell}>
+                      <item.icon size={18} color="#E8500A" strokeWidth={2.5} />
                     </View>
-                    <Text className="text-dark font-bold text-[14px] tracking-tight">{item.label}</Text>
+                    <Text style={styles.sectionRowLabel}>{item.label}</Text>
                   </View>
                   <ChevronRight size={18} color="#D1D5DB" />
                 </TouchableOpacity>
@@ -203,16 +241,297 @@ export default function ProfileScreen() {
           </View>
         ))}
 
-        {/* Footnote with minimalist signout */}
-        <View className="items-center mt-10 mb-8">
-          <Text className="text-gray-400 font-semibold text-[12px] mb-2">App Version 1.0.0</Text>
-          <TouchableOpacity onPress={handleSignOut} className="py-2 px-4">
-            <Text className="text-red-500 font-black text-sm uppercase tracking-widest">Sign Out</Text>
-          </TouchableOpacity>
-        </View>
+        {/* Logout Button */}
+        {isLoggedIn && (
+          <View style={styles.logoutContainer}>
+            <TouchableOpacity 
+              onPress={handleSignOut} 
+              activeOpacity={0.8}
+              style={styles.logoutCard}
+            >
+              <LogOut size={20} color="#FF3B30" strokeWidth={2.5} />
+              <Text style={styles.signOutText}>Logout</Text>
+            </TouchableOpacity>
+          </View>
+        )}
 
-        <View className="h-10" />
       </ScrollView>
+
+      {/* Brand Aligned Logout Modal */}
+      <Modal visible={showLogoutModal} transparent animationType="fade">
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', padding: 24 }}>
+          <View style={{ backgroundColor: '#FFFFFF', borderRadius: 28, padding: 24, width: '100%', alignItems: 'center', shadowColor: '#000', shadowOffset: {width: 0, height: 10}, shadowOpacity: 0.1, shadowRadius: 20, elevation: 10 }}>
+            <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: '#FFF5F5', alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
+              <LogOut size={28} color="#FF3B30" strokeWidth={2.5} style={{ marginLeft: -4 }} />
+            </View>
+            <Text style={{ fontSize: 20, fontWeight: '900', color: '#1C1C2E', textTransform: 'none', marginBottom: 8, letterSpacing: -0.5 }}>Logout?</Text>
+            <Text style={{ fontSize: 14, color: '#888888', textAlign: 'center', marginBottom: 24, paddingHorizontal: 16, fontWeight: '500', lineHeight: 20 }}>
+               Are you sure you want to logout from BringBite?
+            </Text>
+            <View style={{ flexDirection: 'row', gap: 12 }}>
+                <TouchableOpacity 
+                    onPress={() => { triggerHaptic('light'); setShowLogoutModal(false); }} 
+                    activeOpacity={0.8}
+                    style={{ flex: 1, height: 50, borderRadius: 14, backgroundColor: '#F3F4F6', alignItems: 'center', justifyContent: 'center' }}
+                >
+                    <Text style={{ fontSize: 15, fontWeight: '800', color: '#4B5563' }}>Cancel</Text>
+                </TouchableOpacity>
+                <TouchableOpacity 
+                    onPress={() => { triggerHaptic('heavy'); confirmLogout(); }} 
+                    activeOpacity={0.8}
+                    style={{ flex: 1, height: 50, borderRadius: 14, backgroundColor: '#FF3B30', alignItems: 'center', justifyContent: 'center', shadowColor: '#FF3B30', shadowOffset: {width: 0, height: 4}, shadowOpacity: 0.2, shadowRadius: 8, elevation: 4 }}
+                >
+                    <Text style={{ fontSize: 15, fontWeight: '800', color: '#FFFFFF' }}>Yes, Logout</Text>
+                </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+  },
+  guestBanner: {
+    backgroundColor: '#E8500A',
+    paddingVertical: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 10,
+  },
+  guestBannerText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+  },
+  headerGradient: {
+    paddingHorizontal: 20,
+    borderBottomLeftRadius: 32,
+    borderBottomRightRadius: 32,
+    position: 'relative',
+    zIndex: 1,
+  },
+  headerTopRow: {
+    marginBottom: 20,
+    alignItems: 'flex-start',
+  },
+  backButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: -4,
+  },
+  profileRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  avatarContainer: {
+    position: 'relative',
+  },
+  avatarCircle: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.3)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
+    overflow: 'hidden',
+  },
+  avatarInitialsText: {
+    color: '#FFFFFF',
+    fontSize: 28,
+    fontWeight: '800',
+    letterSpacing: 1,
+  },
+  userDetails: {
+    flex: 1,
+    marginLeft: 16,
+  },
+  userName: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 4,
+  },
+  userPhone: {
+    color: 'rgba(255,255,255,0.7)',
+    fontSize: 13,
+    fontWeight: '600',
+    letterSpacing: 0.5,
+  },
+  editButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  statsContainer: {
+    paddingHorizontal: 20,
+    marginTop: -35,
+    zIndex: 10,
+  },
+  statsCard: {
+    flexDirection: 'row',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.1,
+    shadowRadius: 16,
+    elevation: 4,
+  },
+  statItem: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  statValue: {
+    color: '#111827',
+    fontSize: 18,
+    fontWeight: '900',
+    letterSpacing: -0.5,
+  },
+  statLabel: {
+    color: '#9CA3AF',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1,
+    marginTop: 4,
+  },
+  quickLinksGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    marginTop: 24,
+  },
+  quickLinkCard: {
+    width: '48%',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    paddingVertical: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  iconShell: {
+    width: 44,
+    height: 44,
+    borderRadius: 16,
+    backgroundColor: '#FFF4ED',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
+  quickLinkLabel: {
+    color: '#111827',
+    fontSize: 11,
+    fontWeight: '900',
+    letterSpacing: 1,
+  },
+  sectionContainer: {
+    paddingHorizontal: 20,
+    marginTop: 16,
+  },
+  sectionTitle: {
+    color: '#9CA3AF',
+    fontSize: 11,
+    fontWeight: '900',
+    letterSpacing: 1.5,
+    marginBottom: 10,
+    marginLeft: 4,
+  },
+  sectionCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+    overflow: 'hidden',
+  },
+  sectionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 16,
+  },
+  sectionRowBorder: {
+    borderBottomWidth: 1,
+    borderBottomColor: '#F3F4F6',
+  },
+  sectionRowLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  sectionIconShell: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: '#FFF4ED',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 16,
+  },
+  sectionRowLabel: {
+    color: '#111827',
+    fontSize: 15,
+    fontWeight: '800',
+    letterSpacing: -0.2,
+  },
+  logoutContainer: {
+    paddingHorizontal: 20,
+    marginTop: 32,
+    marginBottom: 40,
+  },
+  logoutCard: {
+    flexDirection: 'row',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    paddingVertical: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#FF3B30',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 2,
+    gap: 12,
+  },
+  signOutText: {
+    color: '#FF3B30',
+    fontSize: 15,
+    fontWeight: '900',
+    letterSpacing: 1,
+  }
+});

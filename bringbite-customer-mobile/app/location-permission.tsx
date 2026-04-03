@@ -6,6 +6,7 @@ import { useRouter } from 'expo-router';
 import * as Location from 'expo-location';
 import { useDispatch } from 'react-redux';
 import { setLocation } from '../src/store/slices/locationSlice';
+import triggerHaptic from '../src/utils/haptics';
 
 export default function LocationPermissionScreen() {
   const router = useRouter();
@@ -93,7 +94,7 @@ export default function LocationPermissionScreen() {
 
         <View className="w-full gap-4 mt-auto mb-8">
           <TouchableOpacity 
-            onPress={handleAllowLocation}
+            onPress={() => { triggerHaptic('medium'); handleAllowLocation(); }}
             disabled={isLoading}
             activeOpacity={0.8}
             className="w-full bg-primary py-4 rounded-full flex-row items-center justify-center shadow-md shadow-orange-200"
@@ -102,7 +103,7 @@ export default function LocationPermissionScreen() {
               <ActivityIndicator color="white" />
             ) : (
               <>
-                <Navigation size={20} color="white" className="mr-2" />
+                <Navigation size={20} color="white" style={{ marginRight: 8 }} />
                 <Text className="text-white font-bold text-[16px] text-center ml-2">
                   Allow Location Access
                 </Text>
@@ -111,7 +112,7 @@ export default function LocationPermissionScreen() {
           </TouchableOpacity>
 
           <TouchableOpacity 
-            onPress={() => router.push('/manual-search')}
+            onPress={() => { triggerHaptic('light'); router.push('/manual-search'); }}
             disabled={isLoading}
             activeOpacity={0.8}
             className="w-full py-4 rounded-full"

@@ -232,11 +232,8 @@ let globalNavLock = false;
 const safelyNavigateToRestaurant = (router: any, id: string | number) => {
   if (globalNavLock) return;
   globalNavLock = true;
-  // Use a small timeout to allow Touchable opacity/ripple effect to render on UI thread 
-  // before JS thread is blocked by heavy screen mount operations
-  setTimeout(() => {
-    router.push(`/restaurant/${id}` as any);
-  }, 50);
+  triggerHaptic('selection');
+  router.push(`/restaurant/${id}` as any);
   setTimeout(() => { globalNavLock = false; }, 800);
 };
 
@@ -468,9 +465,7 @@ export default function HomeScreen() {
         {/* ========== SECTION 2 — TIFFIN PLANS BANNER ========== */}
         <View style={{ backgroundColor: '#FFFFFF', paddingTop: 0 }}>
           <TiffinPlansBanner onPress={() => {
-            setTimeout(() => {
               router.push('/tiffin');
-            }, 50);
           }} />
         </View>
 

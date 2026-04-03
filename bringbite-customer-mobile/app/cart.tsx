@@ -8,8 +8,7 @@ import { ChevronLeft, MapPin, Minus, Plus, Tag, X, ChevronRight, Zap, Info, Shie
 import { updateQty, clearCart, applyCoupon, removeCoupon, setDeliveryInstructions } from '../src/store/slices/cartSlice';
 import { restaurants } from '../src/data/mockData';
 import triggerHaptic from '../src/utils/haptics';
-import { useIsFocused } from '@react-navigation/native';
-import { CartSkeleton } from '../src/components/SkeletonLoader';
+
 
 export default function CartScreen() {
     const { cart, currentRestaurantId, currentRestaurantName, coupon, deliveryInstructions } = useSelector((state: RootState) => state.cart);
@@ -20,7 +19,7 @@ export default function CartScreen() {
     const router = useRouter();
     const dispatch = useDispatch();
     const insets = useSafeAreaInsets();
-    const isFocused = useIsFocused();
+
 
     const [isPlacing, setIsPlacing] = useState(false);
     const [isPlaced, setIsPlaced] = useState(false);
@@ -29,11 +28,6 @@ export default function CartScreen() {
     const [showInstructions, setShowInstructions] = useState(!!deliveryInstructions);
     const [instructions, setInstructions] = useState(deliveryInstructions || '');
 
-    const [isReady, setIsReady] = useState(false);
-    useEffect(() => {
-        const task = InteractionManager.runAfterInteractions(() => setIsReady(true));
-        return () => task.cancel();
-    }, []);
 
     const itemTotal = cart.reduce((sum, i) => sum + (i.price * i.qty), 0);
     const deliveryFee = itemTotal > 500 ? 0 : 30;
@@ -65,7 +59,7 @@ export default function CartScreen() {
     };
 
     const handlePlaceOrder = () => {
-        triggerHaptic('medium');
+        triggerHaptic('heavy');
         if (instructions) dispatch(setDeliveryInstructions(instructions));
         setIsPlacing(true);
         setTimeout(() => {
@@ -83,12 +77,10 @@ export default function CartScreen() {
     const QuantityStepper = ({ item }) => {
         const numScale = useRef(new RNAnimated.Value(1)).current;
         const handleQty = (delta) => {
-            triggerHaptic('light');
-            if (delta > 0) {
-                RNAnimated.sequence([
-                    RNAnimated.timing(numScale, { toValue: 1.3, duration: 80, useNativeDriver: true }),
-                    RNAnimated.timing(numScale, { toValue: 1, duration: 80, useNativeDriver: true }),
-                ]).start();
+            if (item.qty === 1 && delta === -1) {
+                triggerHaptic('medium');
+            } else {
+                triggerHaptic('light');
             }
             dispatch(updateQty({ itemId: item.id, delta }));
         };
@@ -164,9 +156,7 @@ export default function CartScreen() {
                 </View>
             </SafeAreaView>
 
-            {!isReady ? (
-                <CartSkeleton />
-            ) : (
+
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 160 }}>
                 {/* Delivery Address */}
                 <View style={{ margin: 16, padding: 16, backgroundColor: '#FFFFFF', borderRadius: 14, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 8, elevation: 2 }}>
@@ -176,7 +166,7 @@ export default function CartScreen() {
                             <Text style={{ fontSize: 11, color: '#888888' }}>Delivering to</Text>
                             <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: '600', color: '#1C1C2E', marginTop: 2 }}>{selectedAddress}</Text>
                         </View>
-                        <TouchableOpacity activeOpacity={0.7}>
+                        <TouchableOpacity activeOpacity={0.7} onPress={() => { triggerHaptic('light'); router.push('/addresses'); }}>
                             <Text style={{ fontSize: 13, color: '#E8500A', fontWeight: '600' }}>Change</Text>
                         </TouchableOpacity>
                     </View>
@@ -339,7 +329,6 @@ export default function CartScreen() {
                     </View>
                 </View>
             </ScrollView>
-            )}
 
             {/* Bottom Checkout Bar */}
             <View style={{

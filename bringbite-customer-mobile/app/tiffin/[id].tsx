@@ -29,6 +29,7 @@ export default function TiffinDetail() {
   const [activeTab, setActiveTab] = useState('Plans'); // 'Plans' or 'Menu'
   const [selectedDay, setSelectedDay] = useState('Mon');
   const [selectedPlan, setSelectedPlan] = useState(() => {
+    if (!planData?.plans) return null;
     const popular = planData.plans.find(p => p.popular);
     return popular ? popular.id : (planData.plans[0]?.id || null);
   });
@@ -112,7 +113,7 @@ export default function TiffinDetail() {
       >
         {/* Parallax Hero */}
         <Animated.View style={{ height: HERO_HEIGHT, transform: [{ translateY: imageTranslateY }, { scale: imageScale }] }}>
-          <Image source={{ uri: provider.bannerImage }} style={{ width: '100%', height: HERO_HEIGHT }} resizeMode="cover" />
+          <Image source={typeof provider.bannerImage === 'string' ? { uri: provider.bannerImage } : provider.bannerImage} style={{ width: '100%', height: HERO_HEIGHT }} resizeMode="cover" />
           <LinearGradient colors={['rgba(0,0,0,0.2)', 'rgba(0,0,0,0.6)']} style={StyleSheet.absoluteFillObject} />
 
           {/* Top Header */}

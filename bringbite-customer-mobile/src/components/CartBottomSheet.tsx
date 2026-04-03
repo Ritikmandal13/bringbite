@@ -5,11 +5,13 @@ import { useSelector, useDispatch } from 'react-redux';
 import { updateQty, setIsCartOpen } from '../store/slices/cartSlice';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, usePathname } from 'expo-router';
+import triggerHaptic from '../utils/haptics';
+import { RootState } from '../store/store';
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
 
 const CartBottomSheet = () => {
-    const { cart, isCartOpen, currentRestaurantName } = useSelector(state => state.cart);
+    const { cart, isCartOpen, currentRestaurantName } = useSelector((state: RootState) => state.cart);
     const dispatch = useDispatch();
     const router = useRouter();
     const pathname = usePathname();
@@ -66,20 +68,16 @@ const CartBottomSheet = () => {
     const itemCount = cart.reduce((sum, i) => sum + i.qty, 0);
 
     const handleProceed = () => {
-        close();
-        setTimeout(() => router.push('/cart'), 200);
+        triggerHaptic('light');
+        router.push('/cart');
+        dispatch(setIsCartOpen(false));
     };
 
     // Quantity Stepper
     const QuantityStepper = ({ item }) => {
         const numScale = useRef(new RNAnimated.Value(1)).current;
         const handleQty = (delta) => {
-            if (delta > 0) {
-                RNAnimated.sequence([
-                    RNAnimated.timing(numScale, { toValue: 1.3, duration: 80, useNativeDriver: true }),
-                    RNAnimated.timing(numScale, { toValue: 1, duration: 80, useNativeDriver: true }),
-                ]).start();
-            }
+            triggerHaptic('light');
             dispatch(updateQty({ itemId: item.id, delta }));
         };
 
