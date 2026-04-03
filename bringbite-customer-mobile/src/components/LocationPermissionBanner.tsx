@@ -16,21 +16,18 @@ import { useSegments, useRouter } from 'expo-router';
 import { useDispatch, useSelector } from 'react-redux';
 import { setLocation, setHasInitiatedLocationFlow, setLocationBannerMetrics, setIsCheckingLocationPermission } from '../store/slices/locationSlice';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { RootState } from '../store/store';
+import triggerHaptic from '../utils/haptics';
 
 // Screens where the banner should NOT appear
 const IRRELEVANT_SCREENS = ['profile', 'orders', 'settings', 'manual-search'];
-
-// Mock haptic trigger as it wasn't found in current tree
-const triggerHaptic = (type) => {
-  // console.log(`[Haptic] ${type}`);
-};
 
 export default function LocationPermissionBanner() {
   const dispatch = useDispatch();
   const router = useRouter();
   const segments = useSegments();
   const insets = useSafeAreaInsets();
-  const locationState = useSelector((state) => state.location);
+  const locationState = useSelector((state: RootState) => state.location);
 
   const [shouldShow, setShouldShow] = useState(false);
   const [bannerState, setBannerState] = useState('default'); 
@@ -98,12 +95,12 @@ export default function LocationPermissionBanner() {
   );
 
   useEffect(() => {
-    if (shouldShow === false && currentScreen === 'index') {
+    if (shouldShow === false && (currentScreen as string) === 'index') {
       checkStatus();
     }
   }, [currentScreen]);
 
-  const hasInitiatedLocationFlow = useSelector((state) => state.location?.hasInitiatedLocationFlow || false);
+  const hasInitiatedLocationFlow = useSelector((state: RootState) => state.location?.hasInitiatedLocationFlow || false);
 
   const wantVisible = shouldShow && !isIrrelevantScreen && !hasInitiatedLocationFlow;
 
@@ -244,7 +241,7 @@ export default function LocationPermissionBanner() {
   let titleText = '';
   let subtitleText = '';
   let buttonText = 'TURN ON';
-  let buttonAction = handleGrant;
+  let buttonAction: () => void | Promise<void> = handleGrant;
   let showButton = true;
   let IconComponent = Crosshair;
   let iconBgColor = '#FFF3EE';

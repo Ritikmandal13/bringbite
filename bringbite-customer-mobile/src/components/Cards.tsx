@@ -2,6 +2,7 @@ import { View, Text, Image, TouchableOpacity, ImageBackground, Animated as RNAni
 import { Plus, Minus, Star, Clock, Heart, ShieldCheck } from "lucide-react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import React, { useRef, useState, useEffect } from "react";
+import triggerHaptic from "../utils/haptics";
 
 // Animated shimmer skeleton for loading/failed images
 const ShimmerBox = ({ width, height, style }) => {
@@ -49,7 +50,7 @@ export const RestaurantCard = React.memo(({ bannerImage, logo, name, rating, del
     return (
       <RNAnimated.View style={{ width: cardWidth, transform: [{ scale: scaleAnim }] }}>
         <TouchableOpacity
-          onPress={onClick}
+          onPress={() => { triggerHaptic('light'); onClick && onClick(); }}
           onPressIn={onPressIn}
           onPressOut={onPressOut}
           activeOpacity={1}
@@ -147,7 +148,7 @@ export const RestaurantCard = React.memo(({ bannerImage, logo, name, rating, del
   // Full-width Card (original)
   return (
     <TouchableOpacity
-      onPress={onClick}
+      onPress={() => { triggerHaptic('light'); onClick && onClick(); }}
       activeOpacity={0.95}
       className="w-full mb-8"
     >

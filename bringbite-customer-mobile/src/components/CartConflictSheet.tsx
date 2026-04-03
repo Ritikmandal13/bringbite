@@ -3,13 +3,14 @@ import { View, Text, TouchableOpacity, Modal, Dimensions, Animated as RNAnimated
 import { AlertTriangle } from 'lucide-react-native';
 import { useSelector, useDispatch } from 'react-redux';
 import { closeErrorModal, replaceCart } from '../store/slices/cartSlice';
+import { RootState } from '../store/store';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePathname } from 'expo-router';
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
 
 const CartConflictSheet = () => {
-    const { errorModalOpen, currentRestaurantName, pendingItem } = useSelector(state => state.cart);
+    const { errorModalOpen, currentRestaurantName, pendingItem } = useSelector((state: RootState) => state.cart);
     const dispatch = useDispatch();
     const pathname = usePathname();
     const insets = useSafeAreaInsets();

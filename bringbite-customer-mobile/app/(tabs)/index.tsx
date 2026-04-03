@@ -234,22 +234,12 @@ let globalNavLock = false;
 const safelyNavigateToRestaurant = (router: any, id: string | number) => {
   if (globalNavLock) return;
   globalNavLock = true;
-  try {
-    // Use a small timeout to allow Touchable opacity/ripple effect to render on UI thread 
-    // before JS thread is blocked by heavy screen mount operations
-    setTimeout(() => {
-      try {
-        router.push(`/restaurant/${id}` as any);
-      } catch (error) {
-        console.error('Navigation error:', error);
-        globalNavLock = false;
-      }
-    }, 50);
-    setTimeout(() => { globalNavLock = false; }, 800);
-  } catch (error) {
-    console.error('Navigation setup error:', error);
-    globalNavLock = false;
-  }
+  // Use a small timeout to allow Touchable opacity/ripple effect to render on UI thread 
+  // before JS thread is blocked by heavy screen mount operations
+  setTimeout(() => {
+    router.push(`/restaurant/${id}` as any);
+  }, 50);
+  setTimeout(() => { globalNavLock = false; }, 800);
 };
 
 // === Cuisine Section Horizontal Row ===
@@ -480,9 +470,7 @@ export default function HomeScreen() {
         {/* ========== SECTION 2 — TIFFIN PLANS BANNER ========== */}
         <View style={{ backgroundColor: '#FFFFFF', paddingTop: 0 }}>
           <TiffinPlansBanner onPress={() => {
-            setTimeout(() => {
               router.push('/tiffin');
-            }, 50);
           }} />
         </View>
 
