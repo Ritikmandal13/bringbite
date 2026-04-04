@@ -253,7 +253,20 @@ const AdminPlatform = () => {
         {
             title: "Order Management",
             items: [
-                { path: "/orders", icon: Truck, label: "All Orders" },
+                { label: "Orders", icon: Truck, subItems: [
+                    { label: "All", path: "/orders" },
+                    { label: "Scheduled", path: "/orders/scheduled" },
+                    { label: "Pending", path: "/orders/pending" },
+                    { label: "Accepted", path: "/orders/accepted" },
+                    { label: "Processing", path: "/orders/processing" },
+                    { label: "Food On The Way", path: "/orders/food-on-the-way" },
+                    { label: "Delivered", path: "/orders/delivered" },
+                    { label: "Canceled", path: "/orders/canceled" },
+                    { label: "Restaurant cancelled", path: "/orders/restaurant-cancelled" },
+                    { label: "Payment Failed", path: "/orders/payment-failed" },
+                    { label: "Refunded", path: "/orders/refunded" },
+                    { label: "Offline Payments", path: "/orders/offline-payments" }
+                ]},
                 { path: "/refunds", icon: History, label: "Refund Requests" },
                 { path: "/dispatch", icon: Briefcase, label: "Dispatch Management" }
             ]
@@ -498,6 +511,17 @@ const AdminPlatform = () => {
 
                         {/* Order Management */}
                         <Route path="/orders" element={<OrderManagement />} />
+                        <Route path="/orders/scheduled" element={<OrderManagement />} />
+                        <Route path="/orders/pending" element={<OrderManagement />} />
+                        <Route path="/orders/accepted" element={<OrderManagement />} />
+                        <Route path="/orders/processing" element={<OrderManagement />} />
+                        <Route path="/orders/food-on-the-way" element={<OrderManagement />} />
+                        <Route path="/orders/delivered" element={<OrderManagement />} />
+                        <Route path="/orders/canceled" element={<OrderManagement />} />
+                        <Route path="/orders/restaurant-cancelled" element={<OrderManagement />} />
+                        <Route path="/orders/payment-failed" element={<OrderManagement />} />
+                        <Route path="/orders/refunded" element={<OrderManagement />} />
+                        <Route path="/orders/offline-payments" element={<OrderManagement />} />
                         <Route path="/refunds" element={<RefundRequests />} />
                         <Route path="/dispatch" element={<DispatchManagement />} />
 

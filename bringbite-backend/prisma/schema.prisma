@@ -1,0 +1,492 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================
+// RESTAURANT MODEL
+// DB Table: restaurants
+// ============================================================
+model Restaurant {
+  id              String            @id @default(uuid())
+  email           String            @unique
+  password        String
+
+  // Business Details
+  businessName    String
+  ownerName       String
+  phone           String            @unique
+  type            RestaurantType    @default(RESTAURANT)
+
+  // Address
+  address         String            @db.Text
+  city            String
+  state           String
+  pincode         String
+  latitude        Float?
+  longitude       Float?
+
+  // Business Documents
+  gstNumber       String?           @unique
+  fssaiNumber     String?           @unique
+  panNumber       String?
+
+  // Bank Details
+  bankName          String?
+  accountNumber     String?
+  ifscCode          String?
+  accountHolderName String?
+
+  // Status & Verification
+  status          RestaurantStatus  @default(PENDING)
+  isEmailVerified Boolean           @default(false)
+  isActive        Boolean           @default(true)
+
+  // Extra Info (for tiffin providers)
+  cuisine         String?
+  deliveryTimeSlot String?
+  rating          Float?            @default(0)
+  totalReviews    Int?              @default(0)
+  tags            String?           @db.Text
+
+  // Timestamps
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  // Relations
+  menuItems       MenuItem[]
+  orders          Order[]
+  payouts         Payout[]
+  tiffinSubs      TiffinSubscription[]
+  tiffinDayMenus  TiffinDayMenu[]
+
+  @@index([email])
+  @@index([phone])
+  @@index([status])
+  @@index([type])
+  @@map("restaurants")
+}
+
+// Customer Model
+model Customer {
+  id              String    @id @default(uuid())
+  name            String
+  email           String    @unique
+  password        String
+  phone           String?   @unique
+  isEmailVerified Boolean   @default(false)
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  addresses       CustomerAddress[]
+  tiffinSubs      TiffinSubscription[]
+
+  @@index([email])
+  @@map("customers")
+}
+
+// Customer Address Model
+model CustomerAddress {
+  id          String    @id @default(uuid())
+  customerId  String
+  customer    Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  type        String    @default("Home")
+  address     String    @db.Text
+  lat         Float?
+  lng         Float?
+  isDefault   Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([customerId])
+  @@map("customer_addresses")
+}
+
+// Category Model
+model Category {
+  id          String     @id @default(uuid())
+  name        String
+  slug        String     @unique
+  description String?
+  image       String?
+  sortOrder   Int        @default(0)
+  isActive    Boolean    @default(true)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  menuItems   MenuItem[]
+
+  @@index([slug])
+  @@index([isActive])
+  @@map("categories")
+}
+
+// ============================================================
+// MENU ITEM MODEL
+// ============================================================
+model MenuItem {
+  id           String     @id @default(uuid())
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  categoryId   String
+  category     Category   @relation(fields: [categoryId], references: [id])
+  name         String
+  description  String     @db.Text
+  image        String
+  price        Float
+  available    Boolean    @default(true)
+  veg          Boolean    @default(true)
+  popular      Boolean    @default(false)
+  isTiffin     Boolean    @default(false)
+  mealType     MealType?
+  planType     PlanType?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  customizations MenuCustomization[]
+
+  @@index([restaurantId])
+  @@index([categoryId])
+  @@index([available])
+  @@index([popular])
+  @@map("menu_items")
+}
+
+model MenuCustomization {
+  id         String   @id @default(uuid())
+  menuItemId String
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  name       String
+  price      Float
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([menuItemId])
+  @@map("menu_customizations")
+}
+
+// ============================================================
+// DELIVERY PARTNER MODEL
+// ============================================================
+model DeliveryPartner {
+  id       String @id @default(uuid())
+  email    String @unique
+  password String
+
+  fullName String
+  phone    String @unique
+  avatar   String?
+
+  aadharNumber  String?  @unique
+  panNumber     String?
+  vehicleType   VehicleType @default(BIKE)
+  vehicleNumber String?
+
+  currentLatitude   Float?
+  currentLongitude  Float?
+  lastLocationAt    DateTime?
+
+  isAvailable Boolean               @default(false)
+  isVerified  Boolean               @default(false)
+  isActive    Boolean               @default(true)
+  status      DeliveryPartnerStatus @default(PENDING)
+
+  totalDeliveries Int   @default(0)
+  totalEarnings   Float @default(0)
+  rating          Float @default(0)
+  totalRatings    Int   @default(0)
+
+  bankName          String?
+  accountNumber     String?
+  ifscCode          String?
+  accountHolderName String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  orders            Order[]
+  deliveryEarnings  DeliveryEarning[]
+  locationLogs      DeliveryLocationLog[]
+
+  @@index([email])
+  @@index([phone])
+  @@index([isAvailable])
+  @@map("delivery_partners")
+}
+
+model DeliveryLocationLog {
+  id                String          @id @default(uuid())
+  deliveryPartnerId String
+  deliveryPartner   DeliveryPartner @relation(fields: [deliveryPartnerId], references: [id], onDelete: Cascade)
+  orderId           String?
+  latitude          Float
+  longitude         Float
+  recordedAt        DateTime        @default(now())
+
+  @@index([deliveryPartnerId])
+  @@index([orderId])
+  @@index([recordedAt])
+  @@map("delivery_location_logs")
+}
+
+// ============================================================
+// ORDER MODEL
+// ============================================================
+model Order {
+  id          String @id @default(uuid())
+  orderNumber String @unique
+
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id])
+
+  deliveryPartnerId String?
+  deliveryPartner   DeliveryPartner? @relation(fields: [deliveryPartnerId], references: [id])
+
+  customerName    String
+  customerPhone   String
+  deliveryAddress String  @db.Text
+  deliveryLat     Float?
+  deliveryLng     Float?
+
+  subtotal          Float
+  deliveryCharge    Float @default(0)
+  tax               Float @default(0)
+  discount          Float @default(0)
+  totalAmount       Float
+
+  restaurantEarning  Float @default(0)
+  platformCommission Float @default(0)
+  commissionRate     Float @default(15)
+
+  deliveryEarningAmount Float @default(0)
+
+  paymentMethod PaymentMethod
+  paymentStatus PaymentStatus @default(PENDING)
+
+  status         OrderStatus         @default(PENDING)
+  deliveryStatus DeliveryOrderStatus @default(UNASSIGNED)
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  acceptedAt  DateTime?
+  pickedUpAt  DateTime?
+  deliveredAt DateTime?
+
+  items            OrderItem[]
+  restaurantPayout RestaurantPayout?
+  deliveryEarning  DeliveryEarning?
+
+  @@index([restaurantId])
+  @@index([deliveryPartnerId])
+  @@index([orderNumber])
+  @@index([status])
+  @@index([deliveryStatus])
+  @@index([createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id         String @id @default(uuid())
+  orderId    String
+  order      Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItemId String
+  name       String
+  price      Float
+  quantity   Int    @default(1)
+  subtotal   Float  @default(0)
+  createdAt  DateTime @default(now())
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+// ============================================================
+// PAYOUT MODELS
+// ============================================================
+model Payout {
+  id           String       @id @default(uuid())
+  restaurantId String
+  restaurant   Restaurant   @relation(fields: [restaurantId], references: [id])
+  amount       Float
+  status       PayoutStatus @default(PENDING)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  @@index([restaurantId])
+  @@map("payouts")
+}
+
+model RestaurantPayout {
+  id       String @id @default(uuid())
+  payoutId String @unique
+
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id])
+
+  orderId String? @unique
+  order   Order?  @relation(fields: [orderId], references: [id])
+
+  amount      Float
+  bankAccount String
+  ifscCode    String?
+
+  status         PayoutStatus @default(PENDING)
+  settlementDate DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([restaurantId])
+  @@index([payoutId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("restaurant_payouts")
+}
+
+model DeliveryEarning {
+  id                String          @id @default(uuid())
+  deliveryPartnerId String
+  deliveryPartner   DeliveryPartner @relation(fields: [deliveryPartnerId], references: [id])
+  orderId           String          @unique
+  order             Order           @relation(fields: [orderId], references: [id])
+  baseAmount        Float
+  bonusAmount       Float           @default(0)
+  totalAmount       Float
+  status            PayoutStatus    @default(PENDING)
+  settlementDate    DateTime?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  @@index([deliveryPartnerId])
+  @@index([orderId])
+  @@map("delivery_earnings")
+}
+
+// Tiffin Weekly Menu Model
+model TiffinDayMenu {
+  id           String     @id @default(uuid())
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  dayOfWeek    Int
+  lunch        String     @db.Text
+  dinner       String     @db.Text
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@unique([restaurantId, dayOfWeek])
+  @@index([restaurantId])
+  @@map("tiffin_day_menus")
+}
+
+// Tiffin Subscription Model
+model TiffinSubscription {
+  id           String             @id @default(uuid())
+  customerId   String
+  customer     Customer           @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  restaurantId String
+  restaurant   Restaurant         @relation(fields: [restaurantId], references: [id])
+  plan         PlanType
+  mealSlot     MealType
+  totalAmount  Float
+  status       SubscriptionStatus @default(ACTIVE)
+  startDate    DateTime           @default(now())
+  endDate      DateTime
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  @@index([customerId])
+  @@index([restaurantId])
+  @@index([status])
+  @@map("tiffin_subscriptions")
+}
+
+// Enums
+enum RestaurantType {
+  RESTAURANT
+  TIFFIN
+}
+
+enum RestaurantStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum MealType {
+  LUNCH
+  DINNER
+  BOTH
+}
+
+enum PlanType {
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PREPARING
+  READY
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+  REFUNDED
+}
+
+enum DeliveryOrderStatus {
+  UNASSIGNED
+  ASSIGNED
+  PICKED_UP
+  DELIVERED
+  FAILED
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  UPI
+  WALLET
+}
+
+enum PayoutStatus {
+  PENDING
+  PROCESSING
+  SETTLED
+  FAILED
+}
+
+enum VehicleType {
+  BIKE
+  SCOOTER
+  CYCLE
+  CAR
+}
+
+enum DeliveryPartnerStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  PAUSED
+  CANCELLED
+  EXPIRED
+}
