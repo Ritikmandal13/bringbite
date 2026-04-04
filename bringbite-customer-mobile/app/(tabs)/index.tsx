@@ -159,12 +159,23 @@ const TiffinIllustration = () => (
 // === Redesigned Tiffin Banner ===
 const TiffinPlansBanner = ({ onPress }) => {
   const scaleAnim = useRef(new RNAnimated.Value(1)).current;
-  const onPressIn = () => RNAnimated.timing(scaleAnim, { toValue: 0.97, duration: 180, useNativeDriver: true }).start();
+  const onPressIn = () => {
+    RNAnimated.timing(scaleAnim, { toValue: 0.97, duration: 180, useNativeDriver: true }).start();
+  };
   const onPressOut = () => RNAnimated.timing(scaleAnim, { toValue: 1, duration: 180, useNativeDriver: true }).start();
 
   return (
     <RNAnimated.View style={{ marginHorizontal: 16, marginTop: 4, marginBottom: 24, transform: [{ scale: scaleAnim }] }}>
-      <TouchableOpacity activeOpacity={1} onPress={onPress} onPressIn={onPressIn} onPressOut={onPressOut} style={{ shadowColor: '#E8500A', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.3, shadowRadius: 24, elevation: 8 }}>
+      <TouchableOpacity 
+        activeOpacity={1} 
+        onPress={() => {
+          triggerHaptic('light');
+          onPress?.();
+        }} 
+        onPressIn={onPressIn} 
+        onPressOut={onPressOut} 
+        style={{ shadowColor: '#E8500A', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.3, shadowRadius: 24, elevation: 8 }}
+      >
         <LinearGradient
           colors={['#E8500A', '#C94200', '#FF6D3A']}
           locations={[0, 0.4, 1]}
