@@ -21,8 +21,8 @@ export class CustomerOrdersController {
 
       // Validate menu items belong to this restaurant
       const itemIds = items.map((item: any) => item.menuItemId);
-      const dbItems = await prisma.menuItem.findMany({
-        where: { id: { in: itemIds }, restaurantId, available: true }
+      const dbItems = await (prisma.menu_items as any).findMany({
+        where: { id: { in: itemIds }, restaurantId, available: true, status: 'APPROVED' }
       });
 
       if (dbItems.length !== itemIds.length) {
@@ -54,8 +54,9 @@ export class CustomerOrdersController {
       const restaurantEarning = totalAmount - platformCommission;
       const orderNumber = `OD-${Date.now().toString().slice(-6)}`;
 
-      const order = await prisma.order.create({
+      const order = await prisma.orders.create({
         data: {
+          id: `ORD-${Date.now()}`,
           restaurantId,
           orderNumber,
           customerName,
@@ -72,9 +73,10 @@ export class CustomerOrdersController {
           paymentMethod: paymentMethod.toUpperCase() as any,
           paymentStatus: 'PENDING',
           status: 'PENDING',
-          items: { create: orderItemsData }
+          updatedAt: new Date(),
+          order_items: { create: orderItemsData.map((item: any) => ({ ...item, id: `OI-${Date.now()}-${Math.random().toString(36).slice(2)}` })) }
         },
-        include: { items: true }
+        include: { order_items: true }
       });
 
       res.status(201).json({
@@ -97,11 +99,11 @@ export class CustomerOrdersController {
     try {
       const { id } = req.params;
 
-      const order = await prisma.order.findUnique({
+      const order = await prisma.orders.findUnique({
         where: { id: id as string },
         include: {
-          items: true,
-          restaurant: {
+          order_items: true,
+          restaurants: {
             select: { businessName: true, address: true, phone: true }
           }
         }

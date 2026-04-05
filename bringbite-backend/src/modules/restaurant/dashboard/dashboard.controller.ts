@@ -19,21 +19,21 @@ export class DashboardController {
 
       // Perform parallel DB queries for performance
       const [totalOrders, todayOrders, totalRevenueData, activeMenuItems] = await Promise.all([
-        prisma.order.count({ where: { restaurantId } }),
-        prisma.order.count({
+        prisma.orders.count({ where: { restaurantId } }),
+        prisma.orders.count({
           where: {
             restaurantId,
             createdAt: { gte: startOfDay, lte: endOfDay }
           }
         }),
-        prisma.order.aggregate({
+        prisma.orders.aggregate({
           where: {
             restaurantId,
             status: 'DELIVERED' // Using DELIVERED for completed orders based on OrderStatus
           },
           _sum: { totalAmount: true }
         }),
-        prisma.menuItem.count({ where: { restaurantId, available: true } })
+        prisma.menu_items.count({ where: { restaurantId, available: true } })
       ]);
 
       res.status(200).json({
@@ -59,7 +59,7 @@ export class DashboardController {
       }
 
       // Fetch the 5 most recent orders
-      const recentOrders = await prisma.order.findMany({
+      const recentOrders = await prisma.orders.findMany({
         where: { restaurantId },
         orderBy: { createdAt: 'desc' },
         take: 5,
@@ -113,3 +113,4 @@ export class DashboardController {
 }
 
 export default new DashboardController();
+

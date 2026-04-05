@@ -12,7 +12,7 @@ export class RestaurantsController {
         status: 'APPROVED'
       };
 
-      const restaurants = await prisma.restaurants.findMany({
+      const restaurants = await (prisma.restaurants as any).findMany({
         where,
         select: {
           id: true,
@@ -27,6 +27,7 @@ export class RestaurantsController {
           menuItems: {
             where: {
               available: true,
+              status: 'APPROVED',
               ...(category && { category: { slug: category as string } }),
               ...(veg === 'true' && { veg: true })
             },
@@ -53,7 +54,7 @@ export class RestaurantsController {
     try {
       const { id } = req.params;
 
-      const restaurant = await prisma.restaurants.findFirst({
+      const restaurant = await (prisma.restaurants as any).findFirst({
         where: {
           id: id as string,
           isActive: true,
@@ -72,7 +73,8 @@ export class RestaurantsController {
           phone: true,
           menuItems: {
             where: {
-              available: true
+              available: true,
+              status: 'APPROVED'
             },
             include: {
               category: true,
@@ -107,10 +109,11 @@ export class RestaurantsController {
       const { id } = req.params;
       const { categorySlug } = req.query;
 
-      const menuItems = await prisma.menuItem.findMany({
+      const menuItems = await (prisma.menu_items as any).findMany({
         where: {
           restaurantId: id as string,
           available: true,
+          status: 'APPROVED' as any,
           ...(categorySlug && {
             category: {
               slug: categorySlug as string
@@ -137,3 +140,4 @@ export class RestaurantsController {
 }
 
 export default new RestaurantsController();
+

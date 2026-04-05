@@ -12,13 +12,13 @@ export class DeliveryOrdersController {
       if (!partnerId) throw new AppError('Authentication required', 401);
 
       // Check partner is verified & active
-      const partner = await prisma.deliveryPartner.findUnique({ where: { id: partnerId } });
+      const partner = await prisma.delivery_partners.findUnique({ where: { id: partnerId } });
       if (!partner) throw new AppError('Partner not found', 404);
       if (partner.status !== 'APPROVED') throw new AppError('Account not yet approved by admin', 403);
       if (!partner.isAvailable) throw new AppError('You are currently offline. Go online to see orders', 400);
 
       // Check if partner already has an active order
-      const activeOrder = await prisma.order.findFirst({
+      const activeOrder = await prisma.orders.findFirst({
         where: {
           deliveryPartnerId: partnerId,
           deliveryStatus: { in: ['ASSIGNED', 'PICKED_UP'] },
@@ -34,7 +34,7 @@ export class DeliveryOrdersController {
       }
 
       // Fetch unassigned READY orders
-      const orders = await prisma.order.findMany({
+      const orders = await prisma.orders.findMany({
         where: {
           status: 'READY',
           deliveryStatus: 'UNASSIGNED',
@@ -93,13 +93,13 @@ export class DeliveryOrdersController {
       if (!partnerId) throw new AppError('Authentication required', 401);
 
       // Check partner
-      const partner = await prisma.deliveryPartner.findUnique({ where: { id: partnerId } });
+      const partner = await prisma.delivery_partners.findUnique({ where: { id: partnerId } });
       if (!partner) throw new AppError('Partner not found', 404);
       if (partner.status !== 'APPROVED') throw new AppError('Account not yet approved', 403);
       if (!partner.isAvailable) throw new AppError('You are offline. Go online first', 400);
 
       // Check partner doesn't already have an active order
-      const existing = await prisma.order.findFirst({
+      const existing = await prisma.orders.findFirst({
         where: {
           deliveryPartnerId: partnerId,
           deliveryStatus: { in: ['ASSIGNED', 'PICKED_UP'] },
@@ -108,13 +108,13 @@ export class DeliveryOrdersController {
       if (existing) throw new AppError('Complete your current active delivery first', 400);
 
       // Find the order — must be READY and UNASSIGNED
-      const order = await prisma.order.findUnique({ where: { id: orderId } });
+      const order = await prisma.orders.findUnique({ where: { id: orderId } });
       if (!order) throw new AppError('Order not found', 404);
       if (order.status !== 'READY') throw new AppError('Order is not ready for pickup yet', 400);
       if (order.deliveryStatus !== 'UNASSIGNED') throw new AppError('Order already taken by another partner', 409);
 
       // Assign delivery partner to order
-      const updatedOrder = await prisma.order.update({
+      const updatedOrder = await prisma.orders.update({
         where: { id: orderId },
         data: {
           deliveryPartnerId: partnerId,
@@ -170,12 +170,12 @@ export class DeliveryOrdersController {
       const orderId = req.params.orderId as string;
       if (!partnerId) throw new AppError('Authentication required', 401);
 
-      const order = await prisma.order.findUnique({ where: { id: orderId } });
+      const order = await prisma.orders.findUnique({ where: { id: orderId } });
       if (!order) throw new AppError('Order not found', 404);
       if (order.deliveryPartnerId !== partnerId) throw new AppError('This is not your order', 403);
       if (order.deliveryStatus !== 'ASSIGNED') throw new AppError('Order must be in ASSIGNED status to confirm pickup', 400);
 
-      const updatedOrder = await prisma.order.update({
+      const updatedOrder = await prisma.orders.update({
         where: { id: orderId },
         data: {
           deliveryStatus: 'PICKED_UP',
@@ -231,7 +231,7 @@ export class DeliveryOrdersController {
       const orderId = req.params.orderId as string;
       if (!partnerId) throw new AppError('Authentication required', 401);
 
-      const order = await prisma.order.findUnique({ where: { id: orderId } });
+      const order = await prisma.orders.findUnique({ where: { id: orderId } });
       if (!order) throw new AppError('Order not found', 404);
       if (order.deliveryPartnerId !== partnerId) throw new AppError('This is not your order', 403);
       if (order.deliveryStatus !== 'PICKED_UP') throw new AppError('Order must be PICKED_UP before marking delivered', 400);
@@ -242,7 +242,7 @@ export class DeliveryOrdersController {
       // Transaction: update order + create earning + update partner stats
       const [updatedOrder, , updatedPartner] = await prisma.$transaction([
         // 1. Update order status
-        prisma.order.update({
+        prisma.orders.update({
           where: { id: orderId },
           data: {
             status: 'DELIVERED',
@@ -274,7 +274,7 @@ export class DeliveryOrdersController {
         }),
 
         // 3. Update delivery partner aggregate stats & floating cash
-        prisma.deliveryPartner.update({
+        prisma.delivery_partners.update({
           where: { id: partnerId },
           data: {
             totalDeliveries: { increment: 1 },
@@ -312,7 +312,7 @@ export class DeliveryOrdersController {
       const partnerId = req.user?.id;
       if (!partnerId) throw new AppError('Authentication required', 401);
 
-      const order = await prisma.order.findFirst({
+      const order = await prisma.orders.findFirst({
         where: {
           deliveryPartnerId: partnerId,
           deliveryStatus: { in: ['ASSIGNED', 'PICKED_UP'] },
@@ -368,7 +368,7 @@ export class DeliveryOrdersController {
       const skip = (page - 1) * limit;
 
       const [orders, total] = await prisma.$transaction([
-        prisma.order.findMany({
+        prisma.orders.findMany({
           where: {
             deliveryPartnerId: partnerId,
             deliveryStatus: { in: ['DELIVERED', 'FAILED'] },
@@ -392,7 +392,7 @@ export class DeliveryOrdersController {
           skip,
           take: limit,
         }),
-        prisma.order.count({
+        prisma.orders.count({
           where: {
             deliveryPartnerId: partnerId,
             deliveryStatus: { in: ['DELIVERED', 'FAILED'] },
@@ -419,3 +419,4 @@ export class DeliveryOrdersController {
 }
 
 export default new DeliveryOrdersController();
+

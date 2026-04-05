@@ -133,7 +133,7 @@ class MapsService {
       const params: DirectionsRequest['params'] = {
         origin: `${originLat},${originLng}`,
         destination: `${destLat},${destLng}`,
-        waypoints: waypointsStr,
+        waypoints: waypointsStr as any,
         optimize: true, // Optimize waypoint order
         mode: TravelMode.driving,
         key: this.apiKey,

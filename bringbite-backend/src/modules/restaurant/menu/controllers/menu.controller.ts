@@ -10,7 +10,7 @@ export class MenuController {
         return;
       }
 
-      const items = await prisma.menuItem.findMany({
+      const items = await prisma.menu_items.findMany({
         where: { restaurantId },
         include: { category: true, customizations: true },
         orderBy: { createdAt: 'desc' }
@@ -54,7 +54,7 @@ export class MenuController {
         }
       }
 
-      const item = await prisma.menuItem.create({
+      const item = await prisma.menu_items.create({
         data: {
           restaurantId,
           categoryId,
@@ -96,7 +96,7 @@ export class MenuController {
         return;
       }
 
-      const existing = await prisma.menuItem.findFirst({ where: { id, restaurantId } });
+      const existing = await prisma.menu_items.findFirst({ where: { id, restaurantId } });
       if (!existing) {
         res.status(404).json({ message: 'Menu item not found' });
         return;
@@ -129,7 +129,7 @@ export class MenuController {
         await prisma.menuCustomization.deleteMany({ where: { menuItemId: id } });
       }
 
-      const updated = await prisma.menuItem.update({
+      const updated = await prisma.menu_items.update({
         where: { id },
         data: {
           name, categoryId,
@@ -163,13 +163,13 @@ export class MenuController {
         return;
       }
 
-      const existing = await prisma.menuItem.findFirst({ where: { id, restaurantId } });
+      const existing = await prisma.menu_items.findFirst({ where: { id, restaurantId } });
       if (!existing) {
         res.status(404).json({ message: 'Menu item not found' });
         return;
       }
 
-      await prisma.menuItem.delete({ where: { id } });
+      await prisma.menu_items.delete({ where: { id } });
       res.json({ success: true, message: 'Menu item deleted successfully' });
     } catch (error) {
       next(error);
@@ -191,13 +191,13 @@ export class MenuController {
         return;
       }
 
-      const existing = await prisma.menuItem.findFirst({ where: { id, restaurantId } });
+      const existing = await prisma.menu_items.findFirst({ where: { id, restaurantId } });
       if (!existing) {
         res.status(404).json({ message: 'Menu item not found' });
         return;
       }
 
-      const updated = await prisma.menuItem.update({
+      const updated = await prisma.menu_items.update({
         where: { id },
         data: { available: !existing.available },
         include: { category: true, customizations: true }
@@ -229,3 +229,4 @@ export class MenuController {
 }
 
 export default new MenuController();
+

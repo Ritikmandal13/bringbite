@@ -13,7 +13,7 @@ export const getSummary = async (req: Request, res: Response, next: NextFunction
     const weekStart = new Date(today);
     weekStart.setDate(today.getDate() - 7);
 
-    const todayEarnings = await prisma.order.aggregate({
+    const todayEarnings = await prisma.orders.aggregate({
       where: {
         restaurantId,
         status: OrderStatus.DELIVERED,
@@ -22,7 +22,7 @@ export const getSummary = async (req: Request, res: Response, next: NextFunction
       _sum: { restaurantEarning: true },
     });
 
-    const weeklyRevenue = await prisma.order.aggregate({
+    const weeklyRevenue = await prisma.orders.aggregate({
       where: {
         restaurantId,
         status: OrderStatus.DELIVERED,
@@ -39,7 +39,7 @@ export const getSummary = async (req: Request, res: Response, next: NextFunction
       _sum: { amount: true },
     });
 
-    const totalCommission = await prisma.order.aggregate({
+    const totalCommission = await prisma.orders.aggregate({
       where: {
         restaurantId,
         status: OrderStatus.DELIVERED,
@@ -99,7 +99,7 @@ export const getChartData = async (req: Request, res: Response, next: NextFuncti
     startDate.setDate(startDate.getDate() - days);
     startDate.setHours(0, 0, 0, 0);
 
-    const orders = await prisma.order.findMany({
+    const orders = await prisma.orders.findMany({
       where: {
         restaurantId,
         status: OrderStatus.DELIVERED,
@@ -128,3 +128,4 @@ export const getChartData = async (req: Request, res: Response, next: NextFuncti
     next(error);
   }
 };
+

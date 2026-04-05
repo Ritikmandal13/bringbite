@@ -90,6 +90,7 @@ model menu_items {
   isTiffin            Boolean               @default(false)
   mealType            menu_items_mealType?
   planType            menu_items_planType?
+  status              menu_items_status    @default(PENDING)
   createdAt           DateTime              @default(now())
   updatedAt           DateTime
   menu_customizations menu_customizations[]
@@ -97,6 +98,7 @@ model menu_items {
   restaurants         restaurants           @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
 
   @@index([available])
+  @@index([status])
   @@index([categoryId])
   @@index([popular])
   @@index([restaurantId])
