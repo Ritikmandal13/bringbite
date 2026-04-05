@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "bringbite-customer-mobile",
+    "name": "BringBite",
     "slug": "bringbite-customer-mobile",
     "version": "1.0.0",
     "scheme": "bringbite",
@@ -56,8 +56,7 @@
         {
           "photosPermission": "Allow BringBite to access your photos for your profile picture."
         }
-      ],
-      "expo-font"
+      ]
     ],
     "experiments": {
       "typedRoutes": true

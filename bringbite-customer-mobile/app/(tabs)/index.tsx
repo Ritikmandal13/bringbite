@@ -372,7 +372,7 @@ export default function HomeScreen() {
         {isFocused && (
            <View style={{ 
                position: 'absolute', top: 0, left: 0, right: 0, 
-               height: insets.top, backgroundColor: '#FFFFFF', zIndex: 50,
+               height: insets?.top || 0, backgroundColor: '#FFFFFF', zIndex: 50,
                opacity: isScrolledPastHero ? 1 : 0
            }} />
         )}

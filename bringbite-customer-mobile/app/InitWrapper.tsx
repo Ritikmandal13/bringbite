@@ -16,6 +16,7 @@ export default function InitWrapper({ children }: { children: ReactNode }) {
   const segments = useSegments();
   const dispatch = useDispatch<AppDispatch>();
   const [isReady, setIsReady] = useState(false);
+  const [hasError, setHasError] = useState(false);
   const locationState = useSelector((state: RootState) => state.location);
 
   useEffect(() => {
@@ -37,7 +38,8 @@ export default function InitWrapper({ children }: { children: ReactNode }) {
         // Restore cart state
         dispatch(restoreCart());
       } catch (e) {
-        console.warn(e);
+        console.warn("Init error:", e);
+        setHasError(true);
       } finally {
         setIsReady(true);
       }
@@ -50,7 +52,7 @@ export default function InitWrapper({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!isReady) return;
-    SplashScreen.hideAsync();
+    SplashScreen.hideAsync().catch(() => {});
   }, [isReady]);
 
   if (!isReady) return null;
@@ -58,7 +60,7 @@ export default function InitWrapper({ children }: { children: ReactNode }) {
   return (
     <>
       <View style={{ flex: 1 }}>{children}</View>
-      {!isSplashAnimationComplete && (
+      {!isSplashAnimationComplete && !hasError && (
         <AnimatedSplash onAnimationFinish={() => {
            setSplashAnimationComplete(true);
            dispatch(setSplashAnimationCompleteState(true));
