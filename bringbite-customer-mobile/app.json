@@ -28,7 +28,7 @@
       "package": "com.anonymous.bringbitecustomermobile",
       "config": {
         "googleMaps": {
-          "apiKey": "AIzaSyARVspSpigYaYa67kaqIGbntscP5se9Xxc"
+          "apiKey": "AIzaSyD7K9OM2Nh7X368FiC2UdlHdrX1qioEgkY"
         }
       }
     },
@@ -56,7 +56,8 @@
         {
           "photosPermission": "Allow BringBite to access your photos for your profile picture."
         }
-      ]
+      ],
+      "expo-font"
     ],
     "experiments": {
       "typedRoutes": true
