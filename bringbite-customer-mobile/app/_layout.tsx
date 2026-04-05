@@ -5,17 +5,17 @@ enableFreeze(true);
 
 import { Stack } from "expo-router";
 import { Provider } from "react-redux";
-import { store } from "../src/store/store";
+import { store } from "~/src/store/store";
 import InitWrapper from "./InitWrapper";
 import { View } from "react-native";
 import "../global.css";
-import FloatingCartButton from "../src/components/FloatingCartButton";
-import CartBottomSheet from "../src/components/CartBottomSheet";
-import CartConflictSheet from "../src/components/CartConflictSheet";
-import LocationPermissionBanner from "../src/components/LocationPermissionBanner";
+import FloatingCartButton from "~/src/features/cart/components/FloatingCartButton";
+import CartBottomSheet from "~/src/features/cart/components/CartBottomSheet";
+import CartConflictSheet from "~/src/features/cart/components/CartConflictSheet";
+import LocationPermissionBanner from "~/src/features/location/components/LocationPermissionBanner";
 import { ThemeProvider, DefaultTheme } from "@react-navigation/native";
 import { StatusBar } from "expo-status-bar";
-import { ErrorBoundary } from "../src/components/ErrorBoundary";
+import { ErrorBoundary } from "~/src/components/common/ErrorBoundary";
 
 export default function RootLayout() {
 
@@ -48,34 +48,40 @@ export default function RootLayout() {
                   freezeOnBlur: true,
                 }}
               >
-                <Stack.Screen name="(tabs)" />
+                <Stack.Screen name="(main)/(tabs)" />
                 <Stack.Screen 
-                  name="location-permission" 
+                  name="(auth)/location-permission" 
                   options={{ 
                     presentation: 'modal', 
                     animation: 'slide_from_bottom', 
                     gestureDirection: 'vertical' 
                   }} 
                 />
-                <Stack.Screen name="manual-search" />
-                <Stack.Screen name="map-location" />
+                <Stack.Screen name="(main)/search/manual" />
+                <Stack.Screen name="(main)/search/map" />
                 <Stack.Screen 
-                  name="save-address" 
+                  name="(main)/addresses/save" 
                   options={{ 
                     presentation: 'modal', 
                     animation: 'slide_from_bottom', 
                     gestureDirection: 'vertical' 
                   }} 
                 />
-                <Stack.Screen name="profile" />
+                <Stack.Screen name="(main)/profile/index" />
+                <Stack.Screen name="(main)/profile/edit" />
+                <Stack.Screen name="(main)/orders/index" />
+                <Stack.Screen name="(main)/orders/[id]" />
+                <Stack.Screen name="(main)/search/index" />
+                <Stack.Screen name="(main)/cart/index" />
+                <Stack.Screen name="(main)/favorites/index" />
+                <Stack.Screen name="(main)/addresses/index" />
                 <Stack.Screen 
-                  name="auth" 
+                  name="(auth)/auth" 
                   options={{ 
                     animation: 'fade' 
                   }} 
                 />
-                <Stack.Screen name="restaurant/[id]" />
-                <Stack.Screen name="cart" />
+                <Stack.Screen name="(main)/restaurant/[id]" />
               </Stack>
             </ThemeProvider>
 
