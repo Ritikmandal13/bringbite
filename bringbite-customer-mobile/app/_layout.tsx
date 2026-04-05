@@ -50,34 +50,34 @@ export default function RootLayout() {
                 freezeOnBlur: true,
               }}
             >
-              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="(main)/(tabs)" />
               <Stack.Screen
-                name="location-permission"
+                name="(auth)/location-permission"
                 options={{
                   presentation: 'modal',
                   animation: 'slide_from_bottom',
                   gestureDirection: 'vertical'
                 }}
               />
-              <Stack.Screen name="manual-search" />
-              <Stack.Screen name="map-location" />
+              <Stack.Screen name="(main)/search/manual" />
+              <Stack.Screen name="(main)/search/map" />
               <Stack.Screen
-                name="save-address"
+                name="(main)/addresses/save"
                 options={{
                   presentation: 'modal',
                   animation: 'slide_from_bottom',
                   gestureDirection: 'vertical'
                 }}
               />
-              <Stack.Screen name="profile" />
+              <Stack.Screen name="(main)/profile/index" />
               <Stack.Screen
-                name="auth"
+                name="(auth)/auth"
                 options={{
                   animation: 'fade'
                 }}
               />
-              <Stack.Screen name="restaurant/[id]" />
-              <Stack.Screen name="cart" />
+              <Stack.Screen name="(main)/restaurant/[id]" />
+              <Stack.Screen name="(main)/cart/index" />
             </Stack>
           </ThemeProvider>
 

@@ -8,10 +8,8 @@ import { useIsFocused } from "@react-navigation/native";
 import { RefreshCw, Check, Clock, Star, Plus } from "lucide-react-native";
 import { Hero } from "~/src/features/home/components/Hero";
 import { RestaurantCard } from "~/src/features/restaurants/components/Cards";
-import { OrderAgainCard } from "~/src/features/home/components/OrderAgainCard";
 import { TiffinPlansBanner } from "~/src/features/home/components/TiffinPlansBanner";
-import { CuisineSectionRow } from "~/src/features/home/components/CuisineSectionRow";
-import { restaurants, pastOrders, menuItems } from "~/src/data/mockData";
+import { restaurants, menuItems } from "~/src/data/mockData";
 import triggerHaptic from "~/src/utils/haptics";
 import { useDispatch, useSelector } from "react-redux";
 import { setIsScrollingDown, addToCart } from "~/src/store/slices/cartSlice";
@@ -23,25 +21,19 @@ const CARD_GAP = 12;
 const HORIZONTAL_PAD = 16;
 const CARD_WIDTH = (SCREEN_WIDTH - HORIZONTAL_PAD * 2 - CARD_GAP) / 2;
 
-// === Cuisine Sections Config ===
-const cuisineSections = [
-  { title: 'Best Biryani Near You', tags: ['Biryani'] },
-  { title: 'Burgers & Fast Food', tags: ['Burgers', 'Fast Food'] },
-  { title: 'Healthy Picks', tags: ['Healthy', 'Salads'] },
-  { title: 'Pizza Places', tags: ['Pizza', 'Italian'] },
-  { title: 'Cafes & Desserts', tags: ['Cafe', 'Desserts', 'Beverages'] },
-];
+
 
 // === Safe Navigation Helper (prevents double-tap bugs) ===
 let globalNavLock = false;
 const safelyNavigateToRestaurant = (router: any, id: string | number) => {
   if (globalNavLock) return;
   globalNavLock = true;
-  // Use a small timeout to allow Touchable opacity/ripple effect to render on UI thread 
-  // before JS thread is blocked by heavy screen mount operations
-  setTimeout(() => {
-    router.push(`/restaurant/${id}` as any);
-  }, 50);
+  triggerHaptic('light');
+
+  // Navigate immediately
+  router.push(`/restaurant/${id}` as any);
+  
+  // Keep the lock to prevent double-tap crashes but don't delay the first one
   setTimeout(() => { globalNavLock = false; }, 800);
 };
 
@@ -51,7 +43,7 @@ export default function HomeScreen() {
   const isFocused = useIsFocused();
   const dispatch = useDispatch();
   const cart = useSelector((state: any) => state.cart);
-  const hasPastOrders = pastOrders && pastOrders.length > 0;
+
   const insets = useSafeAreaInsets();
   const [selectedCuisine, setSelectedCuisine] = useState<string | null>(null);
 
@@ -141,32 +133,7 @@ export default function HomeScreen() {
         <Hero section="search" />
         <Hero section="bottom" onCategorySelect={(name) => setSelectedCuisine(name)} />
 
-        {/* ========== SECTION 1 — ORDER AGAIN ========== */}
-        {hasPastOrders && (
-          <View style={{ marginBottom: 28, marginTop: 12 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, marginBottom: 16 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <View style={{ width: 3, height: 14, backgroundColor: '#E8500A', borderRadius: 2, marginRight: 8 }} />
-                <Text style={{ fontSize: 18, fontWeight: '800', color: '#1C1C2E' }}>Order it again</Text>
-              </View>
-            </View>
-            <FlatList
-              data={pastOrders}
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ paddingHorizontal: 16 }}
-              keyExtractor={(item, index) => index.toString()}
-              renderItem={({ item }) => (
-                <OrderAgainCard 
-                  item={item} 
-                  onReorder={(order) => {
-                    handleAddToCart(order, order.restaurantId, order.restaurantName);
-                  }} 
-                />
-              )}
-            />
-          </View>
-        )}
+
 
         {/* Filtered Restaurants by Category */}
         {selectedCuisine && (() => {
@@ -249,26 +216,18 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        {/* ========== CUISINE SECTIONS ========== */}
-        {cuisineSections.map((section, idx) => (
-          <CuisineSectionRow 
-            key={idx}
-            title={section.title}
-            tags={section.tags}
-            restaurants={restaurants}
-            router={router}
-            onRestaurantClick={(id) => safelyNavigateToRestaurant(router, id)}
-          />
-        ))}
-
-
-
         {/* ========== SECTION 2 — TIFFIN PLANS BANNER ========== */}
         <View style={{ backgroundColor: '#FFFFFF', paddingTop: 0 }}>
           <TiffinPlansBanner onPress={() => {
               router.push('/tiffin');
           }} />
         </View>
+
+
+
+
+
+
 
         {/* ========== SECTION 3 — ALL RESTAURANTS VERTICAL FEED ========== */}
         <View style={{ backgroundColor: '#FFFFFF', paddingHorizontal: 16, paddingBottom: 20 }}>

@@ -41,10 +41,10 @@ export const RestaurantCard = React.memo(({ bannerImage, logo, name, rating, del
     const [imgError, setImgError] = useState(false);
 
     const onPressIn = () => {
-      RNAnimated.timing(scaleAnim, { toValue: 0.97, duration: 150, useNativeDriver: true }).start();
+      RNAnimated.timing(scaleAnim, { toValue: 0.96, duration: 60, useNativeDriver: true }).start();
     };
     const onPressOut = () => {
-      RNAnimated.timing(scaleAnim, { toValue: 1, duration: 150, useNativeDriver: true }).start();
+      RNAnimated.timing(scaleAnim, { toValue: 1, duration: 80, useNativeDriver: true }).start();
     };
 
     return (
@@ -268,8 +268,8 @@ export const MenuProductCard = React.memo(({
 
   const handleAdd = () => {
     RNAnimated.sequence([
-      RNAnimated.timing(btnScale, { toValue: 0.92, duration: 80, useNativeDriver: true }),
-      RNAnimated.timing(btnScale, { toValue: 1, duration: 80, useNativeDriver: true }),
+      RNAnimated.timing(btnScale, { toValue: 0.94, duration: 45, useNativeDriver: true }),
+      RNAnimated.timing(btnScale, { toValue: 1, duration: 45, useNativeDriver: true }),
     ]).start();
     if (onAdd) onAdd();
   };

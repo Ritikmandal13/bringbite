@@ -115,7 +115,7 @@ export default function AnimatedSplash({ onAnimationFinish }: AnimatedSplashProp
       return () => clearTimeout(timer);
     } else {
       // ✅ LOCATION ON: Run complete splash to map reveal
-      const timer = setTimeout(finishAnimation, 2900); // 2500ms delay + 400ms animation
+      const timer = setTimeout(finishAnimation, 3800); // 3400ms delay + 400ms animation
       
       subtitleOpacity.value = withDelay(1200, withTiming(0, { duration: 300 }));
 
@@ -159,13 +159,13 @@ export default function AnimatedSplash({ onAnimationFinish }: AnimatedSplashProp
       const distanceX = - (width * 0.5 - 130); 
 
       exitOpacity.value = withDelay(
-        2500,
+        3400,
         withTiming(0, { duration: 400 })
       );
       
-      cardTranslateY.value = withDelay(2500, withTiming(distanceY, { duration: 400, easing: Easing.bezier(0.22, 1, 0.36, 1) }));
-      cardTranslateX.value = withDelay(2500, withTiming(distanceX, { duration: 400, easing: Easing.bezier(0.22, 1, 0.36, 1) }));
-      cardScale.value = withDelay(2500, withTiming(0.68, { duration: 400, easing: Easing.bezier(0.22, 1, 0.36, 1) }));
+      cardTranslateY.value = withDelay(3400, withTiming(distanceY, { duration: 400, easing: Easing.bezier(0.22, 1, 0.36, 1) }));
+      cardTranslateX.value = withDelay(3400, withTiming(distanceX, { duration: 400, easing: Easing.bezier(0.22, 1, 0.36, 1) }));
+      cardScale.value = withDelay(3400, withTiming(0.68, { duration: 400, easing: Easing.bezier(0.22, 1, 0.36, 1) }));
 
       return () => clearTimeout(timer);
     }
