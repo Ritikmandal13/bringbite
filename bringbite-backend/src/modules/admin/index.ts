@@ -4,12 +4,14 @@ import restaurantRoutes from './restaurant/restaurant.routes';
 import commissionRoutes from './commission/commission.routes';
 import menuRoutes from './menu/menu.routes';
 import categoriesRoutes from './categories/categories.routes';
+import orderRoutes from './orders/orders.routes';
 import authRoutes from './auth/auth.routes';
 
 const router = Router();
 
 // Admin routes
 router.use('/auth', authRoutes);
+router.use('/orders', orderRoutes);
 router.use('/delivery', deliveryRoutes);
 router.use('/restaurants', restaurantRoutes);
 router.use('/commission', commissionRoutes);

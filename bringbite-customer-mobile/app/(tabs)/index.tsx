@@ -26,9 +26,7 @@ const cuisineSections = [
   { title: 'Best Biryani Near You', tags: ['Biryani'] },
   { title: 'Burgers & Fast Food', tags: ['Burgers', 'Fast Food'] },
   { title: 'Healthy Picks', tags: ['Healthy', 'Salads'] },
-  { title: 'Pizza Places', tags: ['Pizza', 'Italia
-    
-    n'] },
+  { title: 'Pizza Places', tags: ['Pizza', 'Italian'] },
   { title: 'Cafes & Desserts', tags: ['Cafe', 'Desserts', 'Beverages'] },
 ];
 
