@@ -4,10 +4,10 @@ import { useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useDispatch, useSelector } from "react-redux";
-import { RootState, AppDispatch } from "../src/store/store";
-import { setLocation, loadSavedAddresses, setSplashAnimationCompleteState } from "../src/store/slices/locationSlice";
-import { restoreCart } from "../src/store/slices/cartSlice";
-import AnimatedSplash from "../src/components/AnimatedSplash";
+import { RootState, AppDispatch } from "~/src/store/store";
+import { setLocation, loadSavedAddresses, setSplashAnimationCompleteState } from "~/src/store/slices/locationSlice";
+import { restoreCart } from "~/src/store/slices/cartSlice";
+import AnimatedSplash from "~/src/features/home/components/AnimatedSplash";
 
 SplashScreen.preventAutoHideAsync();
 

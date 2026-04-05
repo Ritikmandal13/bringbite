@@ -8,11 +8,11 @@ export class AdminMenuController {
     try {
       const { restaurantId } = req.params;
 
-      const restaurant = await prisma.restaurants.findUnique({ where: { id: restaurantId } });
+      const restaurant = await (prisma.restaurants as any).findUnique({ where: { id: restaurantId as string } });
       if (!restaurant) throw new AppError('Restaurant not found', 404);
 
       const items = await prisma.menu_items.findMany({
-        where: { restaurantId },
+        where: { restaurantId: restaurantId as string },
         include: { categories: true, menu_customizations: true },
         orderBy: { createdAt: 'desc' },
       });
@@ -29,7 +29,7 @@ export class AdminMenuController {
       const { restaurantId } = req.params;
       const { name, categoryId, price, description, image, veg, popular, available, customizations } = req.body;
 
-      const restaurant = await prisma.restaurants.findUnique({ where: { id: restaurantId } });
+      const restaurant = await (prisma.restaurants as any).findUnique({ where: { id: restaurantId as string } });
       if (!restaurant) throw new AppError('Restaurant not found', 404);
 
       if (!name || !categoryId || price === undefined) {
@@ -41,14 +41,14 @@ export class AdminMenuController {
         throw new AppError('Price must be a valid positive number', 400);
       }
 
-      const category = await prisma.categories.findUnique({ where: { id: categoryId } });
+      const category = await prisma.categories.findUnique({ where: { id: categoryId as string } });
       if (!category) throw new AppError('Category not found', 404);
 
       const item = await prisma.menu_items.create({
         data: {
           id: crypto.randomUUID(),
-          restaurantId,
-          categoryId,
+          restaurantId: restaurantId as string,
+          categoryId: categoryId as string,
           name,
           price: parsedPrice,
           description: description || '',
@@ -83,7 +83,7 @@ export class AdminMenuController {
       const { restaurantId, itemId } = req.params;
       const { name, categoryId, price, description, image, veg, popular, available, customizations } = req.body;
 
-      const existing = await prisma.menu_items.findFirst({ where: { id: itemId, restaurantId } });
+      const existing = await (prisma.menu_items as any).findFirst({ where: { id: itemId as string, restaurantId: restaurantId as string } });
       if (!existing) throw new AppError('Menu item not found', 404);
 
       let parsedPrice: number | undefined;
@@ -93,11 +93,11 @@ export class AdminMenuController {
       }
 
       if (customizations) {
-        await prisma.menu_customizations.deleteMany({ where: { menuItemId: itemId } });
+        await prisma.menu_customizations.deleteMany({ where: { menuItemId: itemId as string } });
       }
 
       const updated = await prisma.menu_items.update({
-        where: { id: itemId },
+        where: { id: itemId as string },
         data: {
           name, categoryId,
           price: parsedPrice !== undefined ? parsedPrice : existing.price,
@@ -123,16 +123,107 @@ export class AdminMenuController {
     }
   }
 
+  // PATCH /api/admin/restaurants/:restaurantId/menu/:itemId/status
+  async updateMenuItemStatus(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { restaurantId, itemId } = req.params;
+      const { status } = req.body;
+
+      if (!status || !['PENDING', 'APPROVED', 'REJECTED'].includes(status)) {
+        throw new AppError('Valid status is required', 400);
+      }
+
+      const existing = await (prisma.menu_items as any).findFirst({ where: { id: itemId as string, restaurantId: restaurantId as string } });
+      if (!existing) throw new AppError('Menu item not found', 404);
+
+      const updated = await prisma.menu_items.update({
+        where: { id: itemId as string },
+        data: { status: status as any, updatedAt: new Date() },
+      });
+
+      res.json({ success: true, message: `Menu item status updated to ${status}`, data: updated });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // GET /api/admin/menu/all
+  async getAllMenuItems(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { status } = req.query;
+      const items = await prisma.menu_items.findMany({
+        where: status ? { status: status as any } : {},
+        include: {
+          restaurants: { select: { businessName: true } },
+          categories: { select: { name: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+
+      res.json({ success: true, data: items });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // GET /api/admin/menu/addons
+  async getAllAddons(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const addons = await prisma.menu_customizations.findMany({
+        include: {
+          menu_items: {
+            include: { restaurants: { select: { businessName: true } } }
+          }
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+
+      res.json({ success: true, data: addons });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // DELETE /api/admin/menu/addons/:id
+  async deleteAddon(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { id } = req.params;
+      await prisma.menu_customizations.delete({ where: { id: id as string } });
+      res.json({ success: true, message: 'Addon deleted' });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   // DELETE /api/admin/restaurants/:restaurantId/menu/:itemId
   async deleteMenuItem(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const { restaurantId, itemId } = req.params;
 
-      const existing = await prisma.menu_items.findFirst({ where: { id: itemId, restaurantId } });
+      const existing = await prisma.menu_items.findFirst({ where: { id: itemId as string, restaurantId: restaurantId as string } });
       if (!existing) throw new AppError('Menu item not found', 404);
 
-      await prisma.menu_items.delete({ where: { id: itemId } });
+      await prisma.menu_items.delete({ where: { id: itemId as string } });
       res.json({ success: true, message: 'Menu item deleted' });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // GET /api/admin/menu/pending
+  async getPendingItems(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const items = await prisma.menu_items.findMany({
+        where: { status: 'PENDING' },
+        include: {
+          restaurants: { select: { id: true, businessName: true } },
+          categories: { select: { name: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+
+      // Map to match frontend expectations if necessary, or just send raw
+      res.json({ success: true, data: items });
     } catch (error) {
       next(error);
     }

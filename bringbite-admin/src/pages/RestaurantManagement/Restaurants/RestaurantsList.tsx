@@ -53,7 +53,7 @@ export default function RestaurantsList() {
   const toggleStatus = async (id: string) => {
     const restaurant = apiRestaurants.find(r => r.id === id);
     if (restaurant) {
-      const newStatus = restaurant.isActive ? 'SUSPENDED' : 'APPROVED';
+      const newStatus = restaurant.isActive ? 'PENDING' : 'APPROVED';
       await dispatch(updateRestaurantStatus({ id, status: newStatus }));
       dispatch(fetchRestaurants({ status: 'APPROVED' }));
     }

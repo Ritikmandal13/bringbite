@@ -14,7 +14,7 @@ export class NavigationController {
       if (!partnerId) throw new AppError('Authentication required', 401);
 
       // Get order with restaurant location
-      const order = await prisma.order.findUnique({
+      const order = await prisma.orders.findUnique({
         where: { id: orderId },
         select: {
           id: true,
@@ -41,7 +41,7 @@ export class NavigationController {
       }
 
       // Get partner's current location
-      const partner = await prisma.deliveryPartner.findUnique({
+      const partner = await prisma.delivery_partners.findUnique({
         where: { id: partnerId },
         select: { currentLatitude: true, currentLongitude: true },
       });
@@ -90,7 +90,7 @@ export class NavigationController {
       if (!partnerId) throw new AppError('Authentication required', 401);
 
       // Get order with customer location
-      const order = await prisma.order.findUnique({
+      const order = await prisma.orders.findUnique({
         where: { id: orderId },
         select: {
           id: true,
@@ -120,7 +120,7 @@ export class NavigationController {
       }
 
       // Get partner's current location (or use restaurant location if just picked up)
-      const partner = await prisma.deliveryPartner.findUnique({
+      const partner = await prisma.delivery_partners.findUnique({
         where: { id: partnerId },
         select: { currentLatitude: true, currentLongitude: true },
       });
@@ -177,7 +177,7 @@ export class NavigationController {
       
       if (!partnerId) throw new AppError('Authentication required', 401);
 
-      const order = await prisma.order.findUnique({
+      const order = await prisma.orders.findUnique({
         where: { id: orderId },
         select: {
           id: true,
@@ -212,7 +212,7 @@ export class NavigationController {
       }
 
       // Get partner's current location
-      const partner = await prisma.deliveryPartner.findUnique({
+      const partner = await prisma.delivery_partners.findUnique({
         where: { id: partnerId },
         select: { currentLatitude: true, currentLongitude: true },
       });
@@ -282,7 +282,7 @@ export class NavigationController {
       
       if (!partnerId) throw new AppError('Authentication required', 401);
 
-      const order = await prisma.order.findUnique({
+      const order = await prisma.orders.findUnique({
         where: { id: orderId },
         select: {
           id: true,
@@ -304,7 +304,7 @@ export class NavigationController {
         throw new AppError('This is not your order', 403);
       }
 
-      const partner = await prisma.deliveryPartner.findUnique({
+      const partner = await prisma.delivery_partners.findUnique({
         where: { id: partnerId },
         select: { currentLatitude: true, currentLongitude: true },
       });
@@ -365,7 +365,7 @@ export class NavigationController {
       const radiusKm = parseFloat(req.query.radius as string) || 5; // Default 5km
 
       // Get partner location
-      const partner = await prisma.deliveryPartner.findUnique({
+      const partner = await prisma.delivery_partners.findUnique({
         where: { id: partnerId },
         select: {
           currentLatitude: true,
@@ -387,7 +387,7 @@ export class NavigationController {
       }
 
       // Get available orders
-      const orders = await prisma.order.findMany({
+      const orders = await prisma.orders.findMany({
         where: {
           status: 'READY',
           deliveryStatus: 'UNASSIGNED',
@@ -452,3 +452,4 @@ export class NavigationController {
 }
 
 export default new NavigationController();
+

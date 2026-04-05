@@ -39,7 +39,7 @@ export class DeliveryAuthController {
 
       otpStore.delete(phone);
 
-      const partner = await prisma.deliveryPartner.findUnique({ where: { phone } });
+      const partner = await prisma.delivery_partners.findUnique({ where: { phone } });
 
       if (partner) {
         if (!partner.isActive) throw new AppError('Account suspended', 403);
@@ -102,7 +102,7 @@ export class DeliveryAuthController {
       } = req.body;
 
       // Check duplicate email or phone
-      const existing = await prisma.deliveryPartner.findFirst({
+      const existing = await prisma.delivery_partners.findFirst({
         where: {
           OR: [
             { email },
@@ -127,7 +127,7 @@ export class DeliveryAuthController {
       const hashedPassword = await bcrypt.hash(rawPassword, 12);
 
       // Create delivery partner
-      const partner = await prisma.deliveryPartner.create({
+      const partner = await prisma.delivery_partners.create({
         data: {
           email,
           password: hashedPassword,
@@ -205,7 +205,7 @@ export class DeliveryAuthController {
       const { email, password } = req.body;
 
       // Find partner
-      const partner = await prisma.deliveryPartner.findUnique({ where: { email } });
+      const partner = await prisma.delivery_partners.findUnique({ where: { email } });
 
       if (!partner) throw new AppError('Invalid email or password', 401);
       if (!partner.isActive) throw new AppError('Account suspended. Contact support.', 403);
@@ -241,7 +241,7 @@ export class DeliveryAuthController {
       const partnerId = req.user?.id;
       if (!partnerId) throw new AppError('Authentication required', 401);
 
-      const partner = await prisma.deliveryPartner.findUnique({
+      const partner = await prisma.delivery_partners.findUnique({
         where: { id: partnerId },
         select: {
           id: true,
@@ -298,7 +298,7 @@ export class DeliveryAuthController {
 
       const { bankName, accountNumber, ifscCode, accountHolderName } = req.body;
 
-      const updated = await prisma.deliveryPartner.update({
+      const updated = await prisma.delivery_partners.update({
         where: { id: partnerId },
         data: { bankName, accountNumber, ifscCode, accountHolderName },
         select: {
@@ -337,7 +337,7 @@ export class DeliveryAuthController {
         return;
       }
 
-      const existing = await prisma.deliveryPartner.findFirst({ where });
+      const existing = await prisma.delivery_partners.findFirst({ where });
 
       if (existing) {
         let field = '';
@@ -360,3 +360,4 @@ export class DeliveryAuthController {
 }
 
 export default new DeliveryAuthController();
+
