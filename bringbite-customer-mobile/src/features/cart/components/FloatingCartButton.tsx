@@ -288,7 +288,7 @@ const safelyNavigateToRestaurant = (router: any, id: string | number) => {
             </View>
             
             {/* White Bottom Spacer for continuous footer effect */}
-            <View style={{ height: insets.bottom, backgroundColor: '#FFFFFF' }} />
+            <View style={{ height: insets?.bottom || 0, backgroundColor: '#FFFFFF' }} />
         </Animated.View>
         </>
     );

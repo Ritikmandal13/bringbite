@@ -302,7 +302,7 @@ export default function LocationPermissionBanner() {
         style={[
           styles.bannerContainer, 
           bannerAnimStyle, 
-          { paddingBottom: Math.max(0, insets.bottom) }
+          { paddingBottom: Math.max(0, insets?.bottom || 0) }
         ]}
       >
         {/* ROW 1: Location Permission Notice */}
