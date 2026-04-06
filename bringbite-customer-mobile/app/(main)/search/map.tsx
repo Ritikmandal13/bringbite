@@ -188,28 +188,17 @@ export default function MapLocationScreen() {
       triggerHaptic('heavy');
       const finalAddress = addressLine;
       
-      // If user is not logged in, just set the app's global location and go home
       if (!user) {
           dispatch(setLocation({
-              name: mainArea,
-              address: finalAddress,
+              name: areaName,
+              address: addressLine,
               latitude: region.latitude,
               longitude: region.longitude
           }));
-          router.replace((params.redirect as string) || '/(tabs)' as any);
+          const redirectPath = (params.redirect as string) || '/(main)/(tabs)' as any;
+          router.replace(redirectPath);
           return;
       }
-
-    if (!user) {
-        dispatch(setLocation({
-            name: areaName,
-            address: addressLine,
-            latitude: region.latitude,
-            longitude: region.longitude
-        }));
-        router.replace('/(main)/(tabs)' as any);
-        return;
-    }
 
     router.push({
         pathname: "/addresses/save",
@@ -362,7 +351,7 @@ export default function MapLocationScreen() {
                 disabled={isDragging || isGeocoding || isError}
                 onPressIn={() => Animated.spring(buttonScale, { toValue: 0.97, useNativeDriver: true }).start()}
                 onPressOut={() => Animated.spring(buttonScale, { toValue: 1, useNativeDriver: true }).start()}
-                onPress={handleConfirm}
+                onPress={handleConfirmLocation}
                 style={{ marginTop: 24 }}
               >
                   <Animated.View style={[

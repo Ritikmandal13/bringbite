@@ -34,11 +34,11 @@ const formatPrice = (p) => {
 };
 
 export const RestaurantCard = React.memo(({ bannerImage, logo, name, rating, deliveryTime, price, cuisines = [], onClick, compact = false, cardWidth, promoted = false }: any) => {
-  
+  const scaleAnim = useRef(new RNAnimated.Value(1)).current;
+  const [imgError, setImgError] = useState(false);
+
   // Compact Grid Card
   if (compact && cardWidth) {
-    const scaleAnim = useRef(new RNAnimated.Value(1)).current;
-    const [imgError, setImgError] = useState(false);
 
     const onPressIn = () => {
       RNAnimated.timing(scaleAnim, { toValue: 0.96, duration: 60, useNativeDriver: true }).start();
