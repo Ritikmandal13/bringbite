@@ -56,6 +56,14 @@
         {
           "photosPermission": "Allow BringBite to access your photos for your profile picture."
         }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "newArchEnabled": true
+          }
+        }
       ]
     ],
     "experiments": {

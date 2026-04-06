@@ -184,10 +184,21 @@ export default function MapLocationScreen() {
     }, 500);
   };
 
-  const handleConfirm = () => {
-    triggerHaptic('heavy');
-    // TODO: Connect confirmed location to backend delivery address API
-    // TODO: Save confirmed address to backend
+  const handleConfirmLocation = () => {
+      triggerHaptic('heavy');
+      const finalAddress = addressLine;
+      
+      // If user is not logged in, just set the app's global location and go home
+      if (!user) {
+          dispatch(setLocation({
+              name: mainArea,
+              address: finalAddress,
+              latitude: region.latitude,
+              longitude: region.longitude
+          }));
+          router.replace((params.redirect as string) || '/(tabs)' as any);
+          return;
+      }
 
     if (!user) {
         dispatch(setLocation({

@@ -1,5 +1,5 @@
 import { useEffect, useState, ReactNode } from "react";
-import { View, Text, AppState, Linking } from "react-native";
+import { View, AppState } from "react-native";
 import { useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -12,15 +12,17 @@ import AnimatedSplash from "~/src/features/home/components/AnimatedSplash";
 SplashScreen.preventAutoHideAsync();
 
 export default function InitWrapper({ children }: { children: ReactNode }) {
-  const router = useRouter();
-  const segments = useSegments();
   const dispatch = useDispatch<AppDispatch>();
   const [isReady, setIsReady] = useState(false);
-  const [hasError, setHasError] = useState(false);
-  const locationState = useSelector((state: RootState) => state.location);
+  const [isSplashAnimationComplete, setSplashAnimationComplete] = useState(false);
 
   useEffect(() => {
-    async function loadAppConfig() {
+    const loadAppConfig = async () => {
+      // Hard timeout of 3.5 seconds to ensure app boots no matter what
+      const timeout = setTimeout(() => {
+        setIsReady(true);
+      }, 3500);
+
       try {
         const savedLocationStr = await AsyncStorage.getItem("bringbite_location");
         if (savedLocationStr) {
@@ -28,44 +30,53 @@ export default function InitWrapper({ children }: { children: ReactNode }) {
           dispatch(setLocation(parsedLoc));
         }
         
-        // Load all saved addresses
         const savedAddressesStr = await AsyncStorage.getItem("bringbite_saved_addresses");
         if (savedAddressesStr) {
-          const parsedAddresses = JSON.parse(savedAddressesStr);
-          dispatch(loadSavedAddresses(parsedAddresses));
+          dispatch(loadSavedAddresses(JSON.parse(savedAddressesStr)));
         }
-
-        // Restore cart state
         dispatch(restoreCart());
       } catch (e) {
         console.warn("Init error:", e);
-        setHasError(true);
       } finally {
-        setIsReady(true);
+         clearTimeout(timeout);
+         setIsReady(true);
       }
-    }
+    };
 
     loadAppConfig();
   }, [dispatch]);
 
-  const [isSplashAnimationComplete, setSplashAnimationComplete] = useState(false);
-
   useEffect(() => {
-    if (!isReady) return;
-    SplashScreen.hideAsync().catch(() => {});
+    if (isReady) {
+      // Hide splash when config is ready
+      SplashScreen.hideAsync().catch(() => {});
+      
+      // Secondary fallback: Force close animated splash after 5 seconds
+      const forceFinishTimer = setTimeout(() => {
+        setSplashAnimationComplete(true);
+      }, 5000);
+      
+      return () => clearTimeout(forceFinishTimer);
+    }
   }, [isReady]);
 
-  if (!isReady) return null;
-
   return (
-    <>
-      <View style={{ flex: 1 }}>{children}</View>
-      {!isSplashAnimationComplete && !hasError && (
+    <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+      {/* 
+          Always render children! 
+          This is critical for React Native 0.81 + New Architecture 
+          to ensure hooks remain stable from the first render. 
+      */}
+      <View style={{ flex: 1, opacity: isReady ? 1 : 0 }}>
+        {children}
+      </View>
+
+      {!isSplashAnimationComplete && (
         <AnimatedSplash onAnimationFinish={() => {
            setSplashAnimationComplete(true);
            dispatch(setSplashAnimationCompleteState(true));
         }} />
       )}
-    </>
+    </View>
   );
 }

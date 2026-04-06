@@ -71,7 +71,6 @@ const cartSlice = createSlice({
                 }
                 state.cart.push({ ...item, qty: item.qty || 1, note: '' });
             }
-            saveState(state);
         },
         updateQty: (state, action) => {
             const { itemId, delta } = action.payload;
@@ -89,7 +88,6 @@ const cartSlice = createSlice({
                 state.currentRestaurantName = null;
                 state.coupon = null;
             }
-            saveState(state);
         },
         clearCart: (state) => {
             state.cart = [];
@@ -97,7 +95,6 @@ const cartSlice = createSlice({
             state.currentRestaurantName = null;
             state.coupon = null;
             state.deliveryInstructions = '';
-            saveState(state);
         },
         replaceCart: (state) => {
             // Clears cart and adds the pending item from a different restaurant
@@ -126,15 +123,12 @@ const cartSlice = createSlice({
         },
         applyCoupon: (state, action) => {
             state.coupon = action.payload; // { code, discount }
-            saveState(state);
         },
         removeCoupon: (state) => {
             state.coupon = null;
-            saveState(state);
         },
         setDeliveryInstructions: (state, action) => {
             state.deliveryInstructions = action.payload;
-            saveState(state);
         },
     }
 });

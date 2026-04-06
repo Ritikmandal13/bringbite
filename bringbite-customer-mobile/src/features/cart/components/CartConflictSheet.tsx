@@ -34,10 +34,15 @@ const CartConflictSheet = () => {
 
     const pendingRestaurantName = pendingItem?.restaurantName || 'another restaurant';
 
-    if (pathname === '/cart') return null;
+    const isHidden = pathname === '/cart';
 
     return (
-        <Modal transparent visible={errorModalOpen} onRequestClose={() => dispatch(closeErrorModal())} statusBarTranslucent>
+        <Modal 
+            transparent 
+            visible={errorModalOpen && !isHidden} 
+            onRequestClose={() => dispatch(closeErrorModal())} 
+            statusBarTranslucent
+        >
             <View style={{ flex: 1, justifyContent: 'flex-end' }}>
                 {/* Backdrop */}
                 <RNAnimated.View style={{

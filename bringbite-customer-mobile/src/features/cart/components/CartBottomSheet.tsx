@@ -10,12 +10,53 @@ import { RootState } from '~/src/store/store';
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
 
+// Quantity Stepper - Moved OUTSIDE parent to ensure hook stability
+const QuantityStepper = ({ item, handleQty }) => {
+    const numScale = useRef(new RNAnimated.Value(1)).current;
+    
+    return (
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <TouchableOpacity
+                onPress={() => handleQty(-1)}
+                activeOpacity={0.7}
+                style={{
+                    width: 28, height: 28, borderRadius: 8,
+                    backgroundColor: '#F5F5F5', alignItems: 'center', justifyContent: 'center',
+                }}
+            >
+                <Minus size={14} color="#1C1C2E" strokeWidth={2.5} />
+            </TouchableOpacity>
+            <RNAnimated.Text style={{
+                minWidth: 24, textAlign: 'center', fontSize: 14,
+                fontWeight: '700', color: '#1C1C2E', transform: [{ scale: numScale }],
+            }}>
+                {item.qty}
+            </RNAnimated.Text>
+            <TouchableOpacity
+                onPress={() => handleQty(1)}
+                activeOpacity={0.7}
+                style={{
+                    width: 28, height: 28, borderRadius: 8,
+                    backgroundColor: '#E8500A', alignItems: 'center', justifyContent: 'center',
+                }}
+            >
+                <Plus size={14} color="#FFFFFF" strokeWidth={2.5} />
+            </TouchableOpacity>
+        </View>
+    );
+};
+
 const CartBottomSheet = () => {
     const { cart, isCartOpen, currentRestaurantName } = useSelector((state: RootState) => state.cart);
     const dispatch = useDispatch();
     const router = useRouter();
     const pathname = usePathname();
     const insets = useSafeAreaInsets();
+
+    const handleQty = (item: any, delta: number) => {
+        triggerHaptic('light');
+        dispatch(updateQty({ itemId: item.id, delta }));
+    };
 
     const slideAnim = useRef(new RNAnimated.Value(SCREEN_HEIGHT)).current;
     const backdropAnim = useRef(new RNAnimated.Value(0)).current;
@@ -65,7 +106,6 @@ const CartBottomSheet = () => {
     const deliveryFee = itemTotal > 500 ? 0 : 30;
     const platformFee = 5;
     const grandTotal = itemTotal + deliveryFee + platformFee;
-    const itemCount = cart.reduce((sum, i) => sum + i.qty, 0);
 
     const handleProceed = () => {
         triggerHaptic('light');
@@ -73,53 +113,14 @@ const CartBottomSheet = () => {
         dispatch(setIsCartOpen(false));
     };
 
-    // Quantity Stepper
-    const QuantityStepper = ({ item }) => {
-        const numScale = useRef(new RNAnimated.Value(1)).current;
-        const handleQty = (delta) => {
-            triggerHaptic('light');
-            dispatch(updateQty({ itemId: item.id, delta }));
-        };
-
-        return (
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <TouchableOpacity
-                    onPress={() => handleQty(-1)}
-                    activeOpacity={0.7}
-                    style={{
-                        width: 28, height: 28, borderRadius: 8,
-                        backgroundColor: '#F5F5F5', alignItems: 'center', justifyContent: 'center',
-                    }}
-                >
-                    <Minus size={14} color="#1C1C2E" strokeWidth={2.5} />
-                </TouchableOpacity>
-                <RNAnimated.Text style={{
-                    minWidth: 24, textAlign: 'center', fontSize: 14,
-                    fontWeight: '700', color: '#1C1C2E', transform: [{ scale: numScale }],
-                }}>
-                    {item.qty}
-                </RNAnimated.Text>
-                <TouchableOpacity
-                    onPress={() => handleQty(1)}
-                    activeOpacity={0.7}
-                    style={{
-                        width: 28, height: 28, borderRadius: 8,
-                        backgroundColor: '#E8500A', alignItems: 'center', justifyContent: 'center',
-                    }}
-                >
-                    <Plus size={14} color="#FFFFFF" strokeWidth={2.5} />
-                </TouchableOpacity>
-            </View>
-        );
-    };
-
-    if (!isCartOpen || pathname === '/cart') return null;
+    const isHidden = !isCartOpen || pathname === '/cart';
 
     return (
         <View style={{ 
             ...StyleSheet.absoluteFillObject, 
             zIndex: 9999, 
-            justifyContent: 'flex-end' 
+            justifyContent: 'flex-end',
+            display: isHidden ? 'none' : 'flex'
         }}>
             {/* Backdrop */}
             <RNAnimated.View style={{
@@ -180,9 +181,10 @@ const CartBottomSheet = () => {
                                 ) : null}
                                 <Text style={{ fontSize: 13, fontWeight: '600', color: '#1C1C2E', marginTop: 2 }}>₹{item.price * item.qty}</Text>
                             </View>
-                            <QuantityStepper item={item} />
+                            <QuantityStepper item={item} handleQty={(delta: number) => handleQty(item, delta)} />
                         </View>
                     ))}
+
 
                     {/* Bill Summary */}
                     <View style={{ borderTopWidth: 1, borderTopColor: '#F5F5F5', paddingTop: 16, marginTop: 4 }}>

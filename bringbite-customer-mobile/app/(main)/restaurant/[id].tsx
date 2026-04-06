@@ -126,14 +126,6 @@ export default function RestaurantDetail() {
     }
   }, [menu]);
 
-  if (!restaurant) {
-    return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-        <ActivityIndicator size="large" color="#E8500A" />
-      </View>
-    );
-  }
-
   const getQuantity = (productId: number) => {
     const item = cartItems.find(i => i.id === productId);
     return item ? item.qty : 0;
@@ -160,7 +152,7 @@ export default function RestaurantDetail() {
   };
 
   const handleCustomizationAdd = () => {
-    if (!customizingItem) return;
+    if (!customizingItem || !restaurant) return;
     const notes: string[] = [];
     Object.entries(selections).forEach(([group, value]) => {
       if (Array.isArray(value)) notes.push(...value);
@@ -193,6 +185,7 @@ export default function RestaurantDetail() {
 
   const handleSelectItem = (item: any) => {
     triggerHaptic('medium');
+    if (!restaurant) return;
     if (item.isCustomizable) {
       setCustomizingItem(item);
       setSelections({});
@@ -214,79 +207,87 @@ export default function RestaurantDetail() {
 
         {isFocused && <StatusBarOverlay insets={insets} isScrolledPastHero={isScrolledPastHero} />}
 
-      {!isReady ? (
-          <RestaurantDetailSkeleton />
-      ) : (
       <Animated.ScrollView
         ref={scrollRef as any}
         showsVerticalScrollIndicator={false}
         stickyHeaderIndices={[2]}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true })}
       >
-        <RestaurantHero 
-            restaurant={restaurant}
-            insets={insets}
-            isFavorite={isFavorite}
-            onBack={() => router.back()}
-            onShare={() => triggerHaptic('light')}
-            onToggleFavorite={() => {
-                triggerHaptic(isFavorite ? 'light' : 'medium');
-                dispatch(toggleFavorite(parseInt(id)));
-            }}
-            imageTranslateY={imageTranslateY}
-            imageScale={imageScale}
-            HERO_HEIGHT={HERO_HEIGHT}
-        />
-
-        <RestaurantInfoCard restaurant={restaurant} />
-
-        <StickyCategoryNav 
-            tabs={tabs}
-            activeTab={activeTab}
-            onTabPress={(tab) => { triggerHaptic('selection'); scrollToCategory(tab); }}
-            filteredMenu={filteredMenu}
-        />
-
-        <MenuSearchBar 
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            onClear={() => setSearchQuery('')}
-            placeholder={`Search in ${restaurant.name}'s menu...`}
-        />
-
-        {Object.entries(filteredMenu).map(([category, items]) => (
-            <MenuCategorySection 
-                key={category}
-                category={category}
-                items={items}
-                onLayout={(e) => {
-                    const layoutY = e.nativeEvent.layout.y;
-                    setSectionOffsets(prev => ({ ...prev, [category]: layoutY }));
+        {!isReady ? (
+          <View style={{ paddingTop: Math.max(insets.top, 20) }}>
+            <RestaurantDetailSkeleton />
+          </View>
+        ) : restaurant ? (
+          <>
+            <RestaurantHero 
+                restaurant={restaurant}
+                insets={insets}
+                isFavorite={isFavorite}
+                onBack={() => router.back()}
+                onShare={() => triggerHaptic('light')}
+                onToggleFavorite={() => {
+                    triggerHaptic(isFavorite ? 'light' : 'medium');
+                    dispatch(toggleFavorite(parseInt(id)));
                 }}
-                getQuantity={getQuantity}
-                onAdd={handleSelectItem}
-                onIncrement={(itemId) => { triggerHaptic('light'); dispatch(updateQty({ itemId, delta: 1 })); }}
-                onDecrement={(itemId) => { triggerHaptic('light'); dispatch(updateQty({ itemId, delta: -1 })); }}
+                imageTranslateY={imageTranslateY}
+                imageScale={imageScale}
+                HERO_HEIGHT={HERO_HEIGHT}
             />
-        ))}
 
-        <View style={{ backgroundColor: '#FFFFFF', paddingHorizontal: 16 }}>
-          {Object.keys(filteredMenu).length === 0 && <EmptyMenuState searchQuery={searchQuery} />}
+            <RestaurantInfoCard restaurant={restaurant} />
 
-          <RestaurantMoreInfo 
-              restaurant={restaurant}
-              expanded={infoExpanded}
-              onToggle={() => setInfoExpanded(!infoExpanded)}
-          />
+            <StickyCategoryNav 
+                tabs={tabs}
+                activeTab={activeTab}
+                onTabPress={(tab) => { triggerHaptic('selection'); scrollToCategory(tab); }}
+                filteredMenu={filteredMenu}
+            />
 
-          <LinearGradient 
-              colors={['rgba(255,255,255,0)', '#FFFFFF']} 
-              style={{ height: 40, marginTop: 20 }} 
-          />
-          <View style={{ height: 100, backgroundColor: '#FFFFFF' }} />
-        </View>
+            <MenuSearchBar 
+                searchQuery={searchQuery}
+                onSearchChange={setSearchQuery}
+                onClear={() => setSearchQuery('')}
+                placeholder={`Search in ${restaurant.name}'s menu...`}
+            />
+
+            {Object.entries(filteredMenu).map(([category, items]) => (
+                <MenuCategorySection 
+                    key={category}
+                    category={category}
+                    items={items}
+                    onLayout={(e) => {
+                        const layoutY = e.nativeEvent.layout.y;
+                        setSectionOffsets(prev => ({ ...prev, [category]: layoutY }));
+                    }}
+                    getQuantity={getQuantity}
+                    onAdd={handleSelectItem}
+                    onIncrement={(itemId) => { triggerHaptic('light'); dispatch(updateQty({ itemId, delta: 1 })); }}
+                    onDecrement={(itemId) => { triggerHaptic('light'); dispatch(updateQty({ itemId, delta: -1 })); }}
+                />
+            ))}
+
+            <View style={{ backgroundColor: '#FFFFFF', paddingHorizontal: 16 }}>
+              {Object.keys(filteredMenu).length === 0 && <EmptyMenuState searchQuery={searchQuery} />}
+
+              <RestaurantMoreInfo 
+                  restaurant={restaurant}
+                  expanded={infoExpanded}
+                  onToggle={() => setInfoExpanded(!infoExpanded)}
+              />
+
+              <LinearGradient 
+                  colors={['rgba(255,255,255,0)', '#FFFFFF']} 
+                  style={{ height: 40, marginTop: 20 }} 
+              />
+              <View style={{ height: 100, backgroundColor: '#FFFFFF' }} />
+            </View>
+          </>
+        ) : (
+          <View style={{ flex: 1, paddingTop: 100, alignItems: 'center' }}>
+            <ActivityIndicator size="large" color="#E8500A" />
+          </View>
+        )}
       </Animated.ScrollView>
-      )}
 
       <CustomizationModal 
           item={customizingItem}

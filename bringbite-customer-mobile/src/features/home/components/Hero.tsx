@@ -1079,17 +1079,24 @@ export const Hero = ({ section = 'all', onCategorySelect = null }: { section?: s
         </Modal>
     );
 
-    if (section === 'top') return <>{renderTop()}{renderModal()}</>;
-    if (section === 'search') return renderSearch();
-    if (section === 'bottom') return <>{renderBottom()}{renderFilterModal()}</>;
+    let content = null;
+    if (section === 'top') {
+        content = <>{renderTop()}{renderModal()}</>;
+    } else if (section === 'search') {
+        content = renderSearch();
+    } else if (section === 'bottom') {
+        content = <>{renderBottom()}{renderFilterModal()}</>;
+    } else {
+        content = (
+            <View>
+                {renderTop()}
+                {renderSearch()}
+                {renderBottom()}
+                {renderModal()}
+                {renderFilterModal()}
+            </View>
+        );
+    }
 
-    return (
-        <View>
-            {renderTop()}
-            {renderSearch()}
-            {renderBottom()}
-            {renderModal()}
-            {renderFilterModal()}
-        </View>
-    );
+    return content;
 };

@@ -3,7 +3,7 @@ import {
     View, Text, TextInput, TouchableOpacity, ScrollView, 
     ActivityIndicator, ImageBackground, KeyboardAvoidingView,
     Platform, TouchableWithoutFeedback, Keyboard, Animated,
-    Dimensions, Modal
+    Dimensions, StyleSheet
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check, ArrowRight, ArrowLeft } from 'lucide-react-native';
@@ -36,6 +36,7 @@ export default function AuthScreen() {
     const [isLoading, setIsLoading] = useState(false);
     const [timer, setTimer] = useState(30);
     const [isInputFocused, setIsInputFocused] = useState(false);
+    const [keyboardHeight, setKeyboardHeight] = useState(0);
     const otpInputs = useRef<Array<TextInput | null>>([]);
 
     // Animations
@@ -49,6 +50,21 @@ export default function AuthScreen() {
     useEffect(() => {
         // Mount animations (Fade in background)
         Animated.timing(heroFadeAnim, { toValue: 1, duration: 600, useNativeDriver: true }).start();
+
+        // Keyboard listeners for perfect bottom sheet tracking
+        const showSub = Keyboard.addListener(
+            Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow',
+            (e) => setKeyboardHeight(e.endCoordinates.height)
+        );
+        const hideSub = Keyboard.addListener(
+            Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide',
+            () => setKeyboardHeight(0)
+        );
+
+        return () => {
+            showSub.remove();
+            hideSub.remove();
+        };
     }, []);
 
     useEffect(() => {
@@ -169,6 +185,59 @@ export default function AuthScreen() {
         outputRange: ['#AAAAAA', '#FFFFFF']
     });
 
+    const renderModalContent = () => (
+        <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+            {/* Dark Overlay Wrapper */}
+            <TouchableWithoutFeedback onPress={() => setShowLoginSheet(false)}>
+                <View style={{ position: 'absolute', top: 0, left: 0, bottom: 0, right: 0, backgroundColor: 'rgba(0,0,0,0.5)' }} />
+            </TouchableWithoutFeedback>
+
+            {/* White Bottom Sheet Content */}
+            <View style={{
+                backgroundColor: '#FFFFFF',
+                borderTopLeftRadius: 28,
+                borderTopRightRadius: 28,
+                paddingHorizontal: 24,
+                paddingTop: 16,
+                paddingBottom: insets.bottom + 16,
+                maxHeight: SCREEN_HEIGHT * 0.45
+            }}>
+                {/* Drag Handle */}
+                <View style={{ width: 40, height: 5, backgroundColor: '#DDDDDD', borderRadius: 2.5, alignSelf: 'center', marginBottom: 16 }} />
+
+                {step === 'phone' ? (
+                    <PhoneInputForm 
+                        phone={phone}
+                        onPhoneChange={handlePhoneChange}
+                        onSendOTP={handleSendOTP}
+                        isLoading={isLoading}
+                        isInputFocused={isInputFocused}
+                        onFocus={handleFocus}
+                        onBlur={handleBlur}
+                        borderColor={borderColor}
+                        glowOpacity={glowOpacity}
+                        btnEnableAnim={btnEnableAnim}
+                        btnScaleAnim={btnScaleAnim}
+                        btnTextColor={btnTextColor}
+                    />
+                ) : (
+                    <OTPVerificationForm 
+                        phone={phone}
+                        otp={otp}
+                        onOtpChange={handleOtpChange}
+                        onOtpKeyPress={handleOtpKeyPress}
+                        onVerifyOTP={handleVerifyOTP}
+                        onResendOTP={handleResendOTP}
+                        onChangePhone={() => setStep('phone')}
+                        isLoading={isLoading}
+                        timer={timer}
+                        otpInputs={otpInputs}
+                    />
+                )}
+            </View>
+        </View>
+    );
+
     return (
         <View style={{ flex: 1, backgroundColor: '#000000' }}>
             <StatusBar style="light" translucent backgroundColor="transparent" />
@@ -250,69 +319,14 @@ export default function AuthScreen() {
                 </View>
             </Animated.View>
 
-            {/* NATIVE MODAL BOTTOM SHEET */}
-            <Modal
-                visible={showLoginSheet}
-                transparent={true}
-                animationType="slide"
-                onRequestClose={() => setShowLoginSheet(false)}
-            >
-                <KeyboardAvoidingView 
-                    behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-                    style={{ flex: 1 }}
-                >
-                    <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-                        {/* Dark Overlay Wrapper */}
-                        <TouchableWithoutFeedback onPress={() => setShowLoginSheet(false)}>
-                            <View style={{ position: 'absolute', top: 0, left: 0, bottom: 0, right: 0, backgroundColor: 'rgba(0,0,0,0.5)' }} />
-                        </TouchableWithoutFeedback>
-
-                        {/* White Bottom Sheet Content */}
-                        <View style={{
-                            backgroundColor: '#FFFFFF',
-                            borderTopLeftRadius: 28,
-                            borderTopRightRadius: 28,
-                            paddingHorizontal: 24,
-                            paddingTop: 16,
-                            paddingBottom: insets.bottom + 16,
-                            maxHeight: SCREEN_HEIGHT * 0.45
-                        }}>
-                            {/* Drag Handle */}
-                            <View style={{ width: 40, height: 5, backgroundColor: '#DDDDDD', borderRadius: 2.5, alignSelf: 'center', marginBottom: 16 }} />
-
-                            {step === 'phone' ? (
-                                <PhoneInputForm 
-                                    phone={phone}
-                                    onPhoneChange={handlePhoneChange}
-                                    onSendOTP={handleSendOTP}
-                                    isLoading={isLoading}
-                                    isInputFocused={isInputFocused}
-                                    onFocus={handleFocus}
-                                    onBlur={handleBlur}
-                                    borderColor={borderColor}
-                                    glowOpacity={glowOpacity}
-                                    btnEnableAnim={btnEnableAnim}
-                                    btnScaleAnim={btnScaleAnim}
-                                    btnTextColor={btnTextColor}
-                                />
-                            ) : (
-                                <OTPVerificationForm 
-                                    phone={phone}
-                                    otp={otp}
-                                    onOtpChange={handleOtpChange}
-                                    onOtpKeyPress={handleOtpKeyPress}
-                                    onVerifyOTP={handleVerifyOTP}
-                                    onResendOTP={handleResendOTP}
-                                    onChangePhone={() => setStep('phone')}
-                                    isLoading={isLoading}
-                                    timer={timer}
-                                    otpInputs={otpInputs}
-                                />
-                            )}
-                        </View>
-                    </View>
-                </KeyboardAvoidingView>
-            </Modal>
+            {/* CUSTOM BOTTOM SHEET (Replaces Modal to fix Android Keyboard bugs) */}
+            {showLoginSheet && (
+                <View style={[StyleSheet.absoluteFillObject, { zIndex: 9999 }]}>
+                    <Animated.View style={{ flex: 1, paddingBottom: keyboardHeight }}>
+                        {renderModalContent()}
+                    </Animated.View>
+                </View>
+            )}
         </View>
     );
 }

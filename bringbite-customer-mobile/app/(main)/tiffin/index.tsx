@@ -8,6 +8,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { tiffinProviders } from '~/src/data/mockData';
 import { TiffinProviderCard } from '~/src/features/home/components/TiffinCards';
 import triggerHaptic from '~/src/utils/haptics';
+import { SkeletonBox, SkeletonText } from '~/src/components/common/SkeletonLoader';
 
 // We need the steam wisps and illustration from home screen for the hero banner!
 const SteamWisp = ({ delay = 0, rotate = '0deg', style = {} }) => {
@@ -60,6 +61,12 @@ const TiffinIllustration = () => (
 export default function TiffinLanding() {
   const router = useRouter();
   const [filter, setFilter] = useState('All');
+  const [isReady, setIsReady] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setIsReady(true), 400);
+    return () => clearTimeout(timer);
+  }, []);
   
   const filters = ['All', 'Pure Veg', 'Non-Veg', 'Lunch', 'Dinner', 'Both Meals'];
 
@@ -85,6 +92,27 @@ export default function TiffinLanding() {
         </View>
 
         <ScrollView showsVerticalScrollIndicator={false}>
+            {!isReady ? (
+                <View style={{ marginHorizontal: 16, marginTop: 4 }}>
+                    <SkeletonBox width="100%" height={130} borderRadius={20} />
+                    <View style={{ marginTop: 16, flexDirection: 'row' }}>
+                         <SkeletonBox width={80} height={34} borderRadius={100} style={{ marginRight: 8 }} />
+                         <SkeletonBox width={80} height={34} borderRadius={100} style={{ marginRight: 8 }} />
+                         <SkeletonBox width={80} height={34} borderRadius={100} />
+                    </View>
+                    {[1, 2].map(i => (
+                    <View key={i} style={{ marginTop: 24, flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFF', borderRadius: 16, padding: 16, shadowColor: '#000', shadowOpacity: 0.05, shadowOffset: {width: 0, height: 2}, elevation: 2 }}>
+                         <SkeletonBox width={80} height={80} borderRadius={12} />
+                         <View style={{ flex: 1, marginLeft: 16 }}>
+                             <SkeletonText width="80%" height={16} style={{ marginBottom: 8 }} />
+                             <SkeletonText width="60%" height={14} style={{ marginBottom: 12 }} />
+                             <SkeletonText width="100%" height={12} />
+                         </View>
+                    </View>
+                    ))}
+                </View>
+            ) : (
+                <>
             {/* HERO BANNER */}
             <View style={{ marginHorizontal: 16, marginTop: 4, shadowColor: '#E8500A', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.2, shadowRadius: 20, elevation: 8 }}>
               <View style={{ borderRadius: 20, height: 130, position: 'relative', overflow: 'visible' }}>
@@ -172,6 +200,8 @@ export default function TiffinLanding() {
             )}
 
             <View style={{ height: 40 }} />
+                </>
+            )}
         </ScrollView>
       </SafeAreaView>
     </View>
