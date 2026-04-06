@@ -1,4 +1,4 @@
-import { View, Text, TextInput, ScrollView, TouchableOpacity, FlatList, Image, Dimensions, InteractionManager } from "react-native";
+import { View, Text, TextInput, ScrollView, TouchableOpacity, FlatList, Image, Dimensions } from "react-native";
 import { Search as SearchIcon, SlidersHorizontal, ChevronRight, ArrowLeft, TrendingUp, Clock, Star, X, MapPin } from "lucide-react-native";
 import { restaurants, menuItems } from "~/src/data/mockData";
 import { useState, useRef, useEffect } from "react";
@@ -6,13 +6,11 @@ import { RestaurantCard } from "~/src/features/restaurants/components/Cards";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import triggerHaptic from "~/src/utils/haptics";
-import { SearchSkeleton } from "~/src/components/common/SkeletonLoader";
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
 const CARD_GAP = 12;
 const CARD_WIDTH = (SCREEN_WIDTH - 32 - CARD_GAP) / 2;
 
-// Re-structured category data for 2-column grid
 const searchCategories = [
   { name: 'North Indian', emoji: '🍛', color: '#FFF3EE', desc: 'Curries & Breads' },
   { name: 'South Indian', emoji: '🥘', color: '#E6F3FF', desc: 'Dosa, Idli & more' },
@@ -48,12 +46,6 @@ export default function SearchScreen() {
         setSearchQuery(initialQuery as string);
     }
   }, [initialQuery]);
-
-  const [isReady, setIsReady] = useState(false);
-  useEffect(() => {
-    const task = InteractionManager.runAfterInteractions(() => setIsReady(true));
-    return () => task.cancel();
-  }, []);
 
   // Search logic for dishes + restaurants
   const allDishes = restaurants.flatMap(r => {
@@ -94,7 +86,7 @@ export default function SearchScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: '#FFFFFF', paddingTop: insets.top }}>
-      {/* 🚀 Refined Header with Back Button */}
+      {/* Header */}
       <View style={{
         flexDirection: 'row', alignItems: 'center',
         paddingHorizontal: 16, paddingVertical: 12,
@@ -145,195 +137,171 @@ export default function SearchScreen() {
         </View>
       </View>
 
-      {!isReady ? (
-        <SearchSkeleton />
-      ) : searchQuery.length === 0 ? (
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
-
-          {/* 🔥 Trending Grid (Bubbles) */}
-          <View style={{ paddingHorizontal: 16, paddingTop: 20 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 16 }}>
-              <TrendingUp size={16} color="#E8500A" strokeWidth={3} />
-              <Text style={{ fontSize: 16, fontWeight: '800', color: '#1C1C2E' }}>Trending Search</Text>
-            </View>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-              {trendingSearches.map((term, i) => (
-                <TouchableOpacity
-                  key={i}
-                  onPress={() => { triggerHaptic('light'); setSearchQuery(term); }}
-                  activeOpacity={0.7}
-                  style={{
-                    backgroundColor: '#FFFFFF', borderRadius: 100,
-                    paddingHorizontal: 14, paddingVertical: 8,
-                    borderWidth: 1, borderColor: '#F0F0F0',
-                    flexDirection: 'row', alignItems: 'center', gap: 6,
-                    shadowColor: '#000', shadowOffset: { width: 0, height: 2 },
-                    shadowOpacity: 0.05, shadowRadius: 4, elevation: 2,
-                  }}
-                >
-                  <SearchIcon size={10} color="#E8500A" strokeWidth={3} />
-                  <Text style={{ fontSize: 13, fontWeight: '700', color: '#1C1C2E' }}>{term}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </View>
-
-          {/* 🍽️ Browse by Category (2-Column Grid) */}
-          <View style={{ paddingHorizontal: 16, paddingTop: 30 }}>
-            <Text style={{ fontSize: 16, fontWeight: '800', color: '#1C1C2E', marginBottom: 16 }}>Browse Categories</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-              {searchCategories.map((cat, i) => {
-                const restaurantCount = restaurants.filter(r =>
-                  r.cuisines.some(c => c.toLowerCase().includes(cat.name.toLowerCase()))
-                ).length;
-
-                return (
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 40 }}
+        keyboardShouldPersistTaps="handled"
+      >
+        {searchQuery.length === 0 ? (
+          <>
+            {/* Trending Grid */}
+            <View style={{ paddingHorizontal: 16, paddingTop: 20 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 16 }}>
+                <TrendingUp size={16} color="#E8500A" strokeWidth={3} />
+                <Text style={{ fontSize: 16, fontWeight: '800', color: '#1C1C2E' }}>Trending Search</Text>
+              </View>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                {trendingSearches.map((term, i) => (
                   <TouchableOpacity
                     key={i}
-                    onPress={() => handleCategoryPress(cat.name)}
-                    activeOpacity={0.8}
+                    onPress={() => { triggerHaptic('light'); setSearchQuery(term); }}
+                    activeOpacity={0.7}
                     style={{
-                      width: (SCREEN_WIDTH - 32 - 12) / 2,
-                      backgroundColor: cat.color,
-                      borderRadius: 20, padding: 16,
-                      flexDirection: 'row', alignItems: 'center', gap: 12,
-                      borderWidth: 1, borderColor: 'rgba(0,0,0,0.02)'
+                      backgroundColor: '#FFFFFF', borderRadius: 100,
+                      paddingHorizontal: 14, paddingVertical: 8,
+                      borderWidth: 1, borderColor: '#F0F0F0',
+                      flexDirection: 'row', alignItems: 'center', gap: 6,
                     }}
                   >
-                    <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 4, elevation: 1 }}>
+                    <SearchIcon size={10} color="#E8500A" strokeWidth={3} />
+                    <Text style={{ fontSize: 13, fontWeight: '700', color: '#1C1C2E' }}>{term}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+
+            {/* Browse by Category */}
+            <View style={{ paddingHorizontal: 16, paddingTop: 30 }}>
+              <Text style={{ fontSize: 16, fontWeight: '800', color: '#1C1C2E', marginBottom: 16 }}>Browse Categories</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+                {searchCategories.map((cat, i) => {
+                  const restaurantCount = restaurants.filter(r =>
+                    r.cuisines.some(c => c.toLowerCase().includes(cat.name.toLowerCase()))
+                  ).length;
+                  return (
+                    <TouchableOpacity
+                      key={i}
+                      onPress={() => handleCategoryPress(cat.name)}
+                      activeOpacity={0.8}
+                      style={{
+                        width: (SCREEN_WIDTH - 32 - 12) / 2,
+                        backgroundColor: cat.color,
+                        borderRadius: 20, padding: 16,
+                        flexDirection: 'row', alignItems: 'center', gap: 12,
+                      }}
+                    >
+                      <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
                         <Text style={{ fontSize: 24 }}>{cat.emoji}</Text>
-                    </View>
-                    <View style={{ flex: 1 }}>
+                      </View>
+                      <View style={{ flex: 1 }}>
                         <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: '800', color: '#1C1C2E' }}>{cat.name}</Text>
                         <Text style={{ fontSize: 10, fontWeight: '600', color: 'rgba(0,0,0,0.5)', marginTop: 2 }}>{restaurantCount} Places</Text>
-                    </View>
-                  </TouchableOpacity>
-                );
-              })}
+                      </View>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
             </View>
-          </View>
 
-          {/* 🌟 Top Rated Recommendation */}
-          <View style={{ paddingHorizontal: 16, paddingTop: 30 }}>
-            <Text style={{ fontSize: 16, fontWeight: '800', color: '#1C1C2E', marginBottom: 16 }}>Highest Rated Near You</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: CARD_GAP }}>
-              {restaurants
-                .sort((a, b) => b.rating - a.rating)
-                .slice(0, 4)
-                .map((res) => (
-                  <RestaurantCard
-                    key={res.id}
-                    name={res.name}
-                    logo={res.logo}
-                    bannerImage={res.bannerImage}
-                    rating={res.rating}
-                    deliveryTime={res.deliveryTime}
-                    price={res.price}
-                    cuisines={res.cuisines}
-                    onClick={() => safelyNavigateToRestaurant(router, res.id)}
-                    compact={true}
-                    cardWidth={CARD_WIDTH}
-                  />
-                ))}
-            </View>
-          </View>
-
-        </ScrollView>
-      ) : (
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: 40 }}
-          keyboardShouldPersistTaps="handled"
-        >
-          {/* 🍲 Matching Dishes */}
-          {filteredDishes.length > 0 && (
-            <View style={{ paddingHorizontal: 16, paddingTop: 20 }}>
-              <Text style={{ fontSize: 12, fontWeight: '800', color: '#888888', letterSpacing: 1, textTransform: 'uppercase', marginBottom: 14 }}>
-                Found Dishes
-              </Text>
-              {filteredDishes.map((dish: any) => (
-                <TouchableOpacity
-                  key={`dish-${dish.id}`}
-                  onPress={() => { triggerHaptic('light'); safelyNavigateToRestaurant(router, dish.restaurantId); }}
-                  activeOpacity={0.7}
-                  style={{
-                    flexDirection: 'row', alignItems: 'center',
-                    paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#F5F5F5',
-                    backgroundColor: '#FFFFFF', borderRadius: 12,
-                  }}
-                >
-                  {/* Veg/Non-veg Dot */}
-                  <View style={{
-                    width: 14, height: 14, borderWidth: 1.5,
-                    borderColor: dish.isVeg ? '#2E7D32' : '#C62828',
-                    borderRadius: 3, alignItems: 'center', justifyContent: 'center', marginRight: 12,
-                  }}>
-                    <View style={{ width: 7, height: 7, borderRadius: 100, backgroundColor: dish.isVeg ? '#2E7D32' : '#C62828' }} />
-                  </View>
-
-                  <View style={{ flex: 1 }}>
-                    <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: '700', color: '#1C1C2E' }}>{dish.name}</Text>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
-                      <Text style={{ fontSize: 13, fontWeight: '700', color: '#E8500A' }}>₹{dish.price}</Text>
-                      <Text style={{ fontSize: 13, fontWeight: '500', color: '#888888' }}>• {dish.restaurantName}</Text>
-                    </View>
-                  </View>
-
-                  {dish.image ? (
-                    <Image
-                      source={typeof dish.image === 'string' ? { uri: dish.image } : dish.image}
-                      style={{ width: 50, height: 50, borderRadius: 12, marginLeft: 12 }}
-                      resizeMode="cover"
-                    />
-                  ) : (
-                    <View style={{ width: 50, height: 50, borderRadius: 12, backgroundColor: '#F5F5F7', marginLeft: 12, alignItems: 'center', justifyContent: 'center' }}>
-                         <SearchIcon size={16} color="#DDD" />
-                    </View>
-                  )}
-                </TouchableOpacity>
-              ))}
-            </View>
-          )}
-
-          {/* 🏡 Matching Restaurants */}
-          {filteredRestaurants.length > 0 && (
+            {/* Top Rated Recommendation */}
             <View style={{ paddingHorizontal: 16, paddingTop: 30 }}>
-              <Text style={{ fontSize: 12, fontWeight: '800', color: '#888888', letterSpacing: 1, textTransform: 'uppercase', marginBottom: 16 }}>
-                Matching Restaurants
-              </Text>
+              <Text style={{ fontSize: 16, fontWeight: '800', color: '#1C1C2E', marginBottom: 16 }}>Highest Rated Near You</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: CARD_GAP }}>
-                {filteredRestaurants.map((res) => (
-                  <RestaurantCard
-                    key={res.id}
-                    name={res.name}
-                    logo={res.logo}
-                    bannerImage={res.bannerImage}
-                    rating={res.rating}
-                    deliveryTime={res.deliveryTime}
-                    price={res.price}
-                    cuisines={res.cuisines}
-                    onClick={() => safelyNavigateToRestaurant(router, res.id)}
-                    compact={true}
-                    cardWidth={CARD_WIDTH}
-                  />
+                {restaurants
+                  .sort((a, b) => b.rating - a.rating)
+                  .slice(0, 4)
+                  .map((res) => (
+                    <RestaurantCard
+                      key={res.id}
+                      name={res.name}
+                      logo={res.logo}
+                      bannerImage={res.bannerImage}
+                      rating={res.rating}
+                      deliveryTime={res.deliveryTime}
+                      price={res.price}
+                      cuisines={res.cuisines}
+                      onClick={() => safelyNavigateToRestaurant(router, res.id)}
+                      compact={true}
+                      cardWidth={CARD_WIDTH}
+                    />
+                  ))}
+              </View>
+            </View>
+          </>
+        ) : (
+          <>
+            {/* Matching Dishes */}
+            {filteredDishes.length > 0 && (
+              <View style={{ paddingHorizontal: 16, paddingTop: 20 }}>
+                <Text style={{ fontSize: 12, fontWeight: '800', color: '#888888', letterSpacing: 1, textTransform: 'uppercase', marginBottom: 14 }}>
+                  Found Dishes
+                </Text>
+                {filteredDishes.map((dish: any) => (
+                  <TouchableOpacity
+                    key={`dish-${dish.id}`}
+                    onPress={() => { triggerHaptic('light'); safelyNavigateToRestaurant(router, dish.restaurantId); }}
+                    activeOpacity={0.7}
+                    style={{
+                      flexDirection: 'row', alignItems: 'center',
+                      paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#F5F5F5',
+                      backgroundColor: '#FFFFFF', borderRadius: 12,
+                    }}
+                  >
+                    <View style={{ width: 14, height: 14, borderWidth: 1.5, borderColor: dish.isVeg ? '#2E7D32' : '#C62828', borderRadius: 3, alignItems: 'center', justifyContent: 'center', marginRight: 12 }}>
+                      <View style={{ width: 7, height: 7, borderRadius: 100, backgroundColor: dish.isVeg ? '#2E7D32' : '#C62828' }} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: '700', color: '#1C1C2E' }}>{dish.name}</Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
+                        <Text style={{ fontSize: 13, fontWeight: '700', color: '#E8500A' }}>₹{dish.price}</Text>
+                        <Text style={{ fontSize: 13, fontWeight: '500', color: '#888888' }}>• {dish.restaurantName}</Text>
+                      </View>
+                    </View>
+                    {dish.image && (
+                      <Image source={{ uri: dish.image }} style={{ width: 50, height: 50, borderRadius: 12, marginLeft: 12 }} resizeMode="cover" />
+                    )}
+                  </TouchableOpacity>
                 ))}
               </View>
-            </View>
-          )}
+            )}
 
-          {/* 💨 Empty State */}
-          {filteredRestaurants.length === 0 && filteredDishes.length === 0 && (
-            <View style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: 100 }}>
-              <View style={{ backgroundColor: '#F5F5F7', width: 100, height: 100, borderRadius: 100, alignItems: 'center', justifyContent: 'center', marginBottom: 20 }}>
-                 <SearchIcon size={40} color="#CCC" />
+            {/* Matching Restaurants */}
+            {filteredRestaurants.length > 0 && (
+              <View style={{ paddingHorizontal: 16, paddingTop: 30 }}>
+                <Text style={{ fontSize: 12, fontWeight: '800', color: '#888888', letterSpacing: 1, textTransform: 'uppercase', marginBottom: 16 }}>
+                  Matching Restaurants
+                </Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: CARD_GAP }}>
+                  {filteredRestaurants.map((res) => (
+                    <RestaurantCard
+                      key={res.id}
+                      name={res.name}
+                      logo={res.logo}
+                      bannerImage={res.bannerImage}
+                      rating={res.rating}
+                      deliveryTime={res.deliveryTime}
+                      price={res.price}
+                      cuisines={res.cuisines}
+                      onClick={() => safelyNavigateToRestaurant(router, res.id)}
+                      compact={true}
+                      cardWidth={CARD_WIDTH}
+                    />
+                  ))}
+                </View>
               </View>
-              <Text style={{ fontSize: 18, fontWeight: '800', color: '#1C1C2E', marginBottom: 6 }}>Oops! No results found</Text>
-              <Text style={{ fontSize: 14, fontWeight: '500', color: '#888888', textAlign: 'center', width: '70%', lineHeight: 20 }}>We couldn't find any restaurants or dishes matching your search.</Text>
-            </View>
-          )}
+            )}
 
-        </ScrollView>
-      )}
+            {/* Empty State */}
+            {filteredRestaurants.length === 0 && filteredDishes.length === 0 && (
+              <View style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: 100 }}>
+                <SearchIcon size={40} color="#CCC" />
+                <Text style={{ fontSize: 18, fontWeight: '800', color: '#1C1C2E', marginTop: 20 }}>Oops! No results found</Text>
+                <Text style={{ fontSize: 14, fontWeight: '500', color: '#888888', textAlign: 'center', width: '70%', marginTop: 6 }}>We couldn't find any restaurants or dishes matching your search.</Text>
+              </View>
+            )}
+          </>
+        )}
+      </ScrollView>
     </View>
   );
 }

@@ -164,7 +164,7 @@ export default function MapLocationScreen() {
               latitude: region.latitude,
               longitude: region.longitude
           }));
-          router.replace('/(tabs)');
+          router.replace((params.redirect as string) || '/(tabs)' as any);
           return;
       }
 

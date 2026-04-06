@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect } from "react";
-import { View, ScrollView, Text, TouchableOpacity, Dimensions, FlatList, Image, ImageBackground, Animated as RNAnimated, StyleSheet, InteractionManager } from "react-native";
+import { View, ScrollView, Text, TouchableOpacity, Dimensions, FlatList, Image, ImageBackground, Animated as RNAnimated, StyleSheet } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { useRouter } from "expo-router";
@@ -13,7 +13,6 @@ import { restaurants, menuItems } from "~/src/data/mockData";
 import triggerHaptic from "~/src/utils/haptics";
 import { useDispatch, useSelector } from "react-redux";
 import { setIsScrollingDown, addToCart } from "~/src/store/slices/cartSlice";
-import { SkeletonBox, HomeScreenSkeleton } from "~/src/components/common/SkeletonLoader";
 
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
@@ -47,13 +46,7 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const [selectedCuisine, setSelectedCuisine] = useState<string | null>(null);
 
-  const [isReady, setIsReady] = useState(false);
-  useEffect(() => {
-    const task = InteractionManager.runAfterInteractions(() => {
-      setIsReady(true);
-    });
-    return () => task.cancel();
-  }, []);
+
   
   const handleAddToCart = (dish: any, resId: any, resName: any) => {
       triggerHaptic('success');
@@ -120,10 +113,7 @@ export default function HomeScreen() {
            }} />
         )}
 
-        {!isReady ? (
-          <HomeScreenSkeleton />
-        ) : (
-          <ScrollView 
+        <ScrollView 
           showsVerticalScrollIndicator={false}
           style={{ backgroundColor: '#FAF9F7' }}
           onScroll={handleScroll}
@@ -312,7 +302,6 @@ export default function HomeScreen() {
         {/* Extra Bottom Spacing for Tab Bar visibility */}
         <View style={{ height: 120, backgroundColor: '#FFFFFF' }} />
       </ScrollView>
-      )}
       </SafeAreaView>
     </View>
   );

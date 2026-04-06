@@ -45,23 +45,12 @@ const locationSlice = createSlice({
                     subtitle: state.subtitle,
                 });
             }
-
-            // Persist current + saved
-            AsyncStorage.setItem('bringbite_location', JSON.stringify({
-                address: state.address,
-                lat: state.lat,
-                lng: state.lng,
-                title: state.title,
-                subtitle: state.subtitle
-            }));
-            AsyncStorage.setItem('bringbite_saved_addresses', JSON.stringify(state.savedAddresses));
         },
         loadSavedAddresses: (state, action) => {
             state.savedAddresses = action.payload || [];
         },
         removeSavedAddress: (state, action) => {
             state.savedAddresses = state.savedAddresses.filter(a => a.id !== action.payload);
-            AsyncStorage.setItem('bringbite_saved_addresses', JSON.stringify(state.savedAddresses));
         },
         openLocationModal: (state) => {
             state.isLocationModalOpen = true;
@@ -70,7 +59,6 @@ const locationSlice = createSlice({
             state.isLocationModalOpen = false;
             if (!state.address) {
                 state.modalDismissed = true;
-                AsyncStorage.setItem('bringbite_location_dismissed', 'true');
             }
         },
         setHasInitiatedLocationFlow: (state, action) => {

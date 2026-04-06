@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { View, Text, StyleSheet, Dimensions, Image } from 'react-native';
 import Animated, { 
   useSharedValue, 
@@ -18,7 +18,7 @@ import { MapPin, Pizza, Utensils, ChefHat, Soup } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const { width, height } = Dimensions.get('window');
-const STREET_ZOOM = { latitudeDelta: 0.0007, longitudeDelta: 0.0007 }; // Tightened zoom for precision
+const STREET_ZOOM = { latitudeDelta: 0.0007, longitudeDelta: 0.0007 };
 
 interface AnimatedSplashProps {
   onAnimationFinish: () => void;
@@ -30,7 +30,6 @@ export default function AnimatedSplash({ onAnimationFinish }: AnimatedSplashProp
   const title = locationState?.title || "Your Location";
   const subtitle = locationState?.subtitle || "Finding address...";
   const insets = useSafeAreaInsets();
-
   const [locationStatus, setLocationStatus] = useState<'pending' | 'granted' | 'denied'>('pending');
 
   const [mapRegion, setMapRegion] = useState({
@@ -43,23 +42,21 @@ export default function AnimatedSplash({ onAnimationFinish }: AnimatedSplashProp
   const exitOpacity = useSharedValue(1);
   const bgOpacity = useSharedValue(1);
   const loadingProgress = useSharedValue(0);
-  const logoScale = useSharedValue(0.92); // Start slightly scaled down for entrance
+  const logoScale = useSharedValue(0.92);
   const logoTranslateY = useSharedValue(0);
   const subtitleOpacity = useSharedValue(1);
-  
-  // Phase 2: Map & Location Card
   const cardTranslateY = useSharedValue(150);
   const cardTranslateX = useSharedValue(0);
   const cardScale = useSharedValue(1);
   const cardOpacity = useSharedValue(0);
 
-  // Phase 2 Micro-animations (Ripples & Pin Float)
   const pinFloat = useSharedValue(0);
   const ripple1 = useSharedValue(0.8);
   const ripple2 = useSharedValue(0.8);
   const ripple3 = useSharedValue(0.8);
 
-  // 1. Initial Continuous Loops (Runs forever until explicit breakdown)
+  const finishTimerRef = useRef<any>(null);
+
   useEffect(() => {
      (async () => {
          try {
@@ -67,9 +64,7 @@ export default function AnimatedSplash({ onAnimationFinish }: AnimatedSplashProp
              const { status } = await Location.getForegroundPermissionsAsync();
 
              if (servicesEnabled && status === 'granted') {
-                 // Trigger location phase trigger immediately for snappy startup UX
                  setLocationStatus('granted');
-
                  Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced })
                      .then((location) => {
                          setMapRegion({ 
@@ -92,11 +87,22 @@ export default function AnimatedSplash({ onAnimationFinish }: AnimatedSplashProp
        -1,
        false
      );
+
+     // HARD FAILSAFE FOR ENTIRE ANIMATION
+     const failsafe = setTimeout(() => {
+        if (!isAnimationDone) {
+          setIsAnimationDone(true);
+          onAnimationFinish();
+        }
+     }, 6000);
+
+     return () => clearTimeout(failsafe);
   }, []);
 
-  // 2. Animation Logic Triggers based on Location Availability
   useEffect(() => {
     if (locationStatus === 'pending') return;
+
+    if (finishTimerRef.current) clearTimeout(finishTimerRef.current);
 
     const finishAnimation = () => {
       setIsAnimationDone(true);
@@ -104,41 +110,20 @@ export default function AnimatedSplash({ onAnimationFinish }: AnimatedSplashProp
     };
 
     if (locationStatus === 'denied') {
-      // ❌ LOCATION OFF: Only show Phase 1, wait briefly for viewing, then Fade directly out to Home
-      const timer = setTimeout(finishAnimation, 1100); // 800ms delay + 300ms animation
-      
-      exitOpacity.value = withDelay(
-        800,
-        withTiming(0, { duration: 300 })
-      );
-
-      return () => clearTimeout(timer);
+      finishTimerRef.current = setTimeout(finishAnimation, 1100);
+      exitOpacity.value = withDelay(800, withTiming(0, { duration: 300 }));
     } else {
-      // ✅ LOCATION ON: Run complete splash to map reveal
-      const timer = setTimeout(finishAnimation, 3800); // 3400ms delay + 400ms animation
+      finishTimerRef.current = setTimeout(finishAnimation, 4200);
       
       subtitleOpacity.value = withDelay(1200, withTiming(0, { duration: 300 }));
-
       logoScale.value = withSequence(
         withTiming(1, { duration: 500, easing: Easing.out(Easing.quad) }),
         withDelay(1000, withTiming(0.4, { duration: 800, easing: Easing.bezier(0.22, 1, 0.36, 1) }))
       );
-
-      logoTranslateY.value = withDelay(
-        1500, 
-        withTiming(-height * 0.15, { duration: 800, easing: Easing.bezier(0.22, 1, 0.36, 1) })
-      );
-
-      bgOpacity.value = withDelay(
-        1800, 
-        withTiming(0, { duration: 600, easing: Easing.linear })
-      );
-
+      logoTranslateY.value = withDelay(1500, withTiming(-height * 0.15, { duration: 800, easing: Easing.bezier(0.22, 1, 0.36, 1) }));
+      bgOpacity.value = withDelay(1800, withTiming(0, { duration: 600, easing: Easing.linear }));
       cardOpacity.value = withDelay(2000, withTiming(1, { duration: 400 }));
-      cardTranslateY.value = withDelay(
-        2000, 
-        withTiming(0, { duration: 600, easing: Easing.out(Easing.exp) })
-      );
+      cardTranslateY.value = withDelay(2000, withTiming(0, { duration: 600, easing: Easing.out(Easing.exp) }));
 
       ripple1.value = withDelay(2200, withRepeat(withTiming(2.2, { duration: 1800, easing: Easing.out(Easing.ease) }), -1, false));
       ripple2.value = withDelay(2600, withRepeat(withTiming(2.2, { duration: 1800, easing: Easing.out(Easing.ease) }), -1, false));
@@ -158,18 +143,16 @@ export default function AnimatedSplash({ onAnimationFinish }: AnimatedSplashProp
       const distanceY = - (currentY - targetY);
       const distanceX = - (width * 0.5 - 130); 
 
-      exitOpacity.value = withDelay(
-        3400,
-        withTiming(0, { duration: 400 })
-      );
-      
+      exitOpacity.value = withDelay(3400, withTiming(0, { duration: 400 }));
       cardTranslateY.value = withDelay(3400, withTiming(distanceY, { duration: 400, easing: Easing.bezier(0.22, 1, 0.36, 1) }));
       cardTranslateX.value = withDelay(3400, withTiming(distanceX, { duration: 400, easing: Easing.bezier(0.22, 1, 0.36, 1) }));
       cardScale.value = withDelay(3400, withTiming(0.68, { duration: 400, easing: Easing.bezier(0.22, 1, 0.36, 1) }));
-
-      return () => clearTimeout(timer);
     }
-  }, [locationStatus, insets.top]);
+
+    return () => {
+      if (finishTimerRef.current) clearTimeout(finishTimerRef.current);
+    };
+  }, [locationStatus]);
 
   const animatedBgStyle = useAnimatedStyle(() => ({
     opacity: bgOpacity.value,
@@ -212,18 +195,16 @@ export default function AnimatedSplash({ onAnimationFinish }: AnimatedSplashProp
     ] as any,
   }));
 
-
-
   const animatedExitStyle = useAnimatedStyle(() => ({
     opacity: exitOpacity.value,
   }));
 
-  if (isAnimationDone) return null;
+  // Removed early return to prevent hook mismatch errors in SceneView
+  // Use a conditional render wrapper instead
 
   return (
     <Animated.View style={[StyleSheet.absoluteFillObject, animatedExitStyle, { zIndex: 999999 }]} pointerEvents="none">
       
-      {/* Background Map View supporting transparent reveal only if granted */}
       {locationStatus === 'granted' && (
         <>
           <MapView
@@ -234,8 +215,6 @@ export default function AnimatedSplash({ onAnimationFinish }: AnimatedSplashProp
             showsTraffic={false}
             showsPointsOfInterest={false}
           />
-
-          {/* Absolute Whitening layer to match high-brightness mockup style */}
           <View style={[StyleSheet.absoluteFillObject, { backgroundColor: 'rgba(255, 255, 255, 0.82)', zIndex: 0 }]} />
         </>
       )}
@@ -246,34 +225,26 @@ export default function AnimatedSplash({ onAnimationFinish }: AnimatedSplashProp
            style={StyleSheet.absoluteFillObject} 
         />
 
-        {/* Scattered Subdued Background Food Outlines for rich aesthetic */}
         <View style={{ position: 'absolute', top: 120, left: width * 0.1, opacity: 0.05, transform: [{ rotate: '-15deg' }] }}><Pizza size={50} color="#FFFFFF" /></View>
         <View style={{ position: 'absolute', top: 220, right: width * 0.12, opacity: 0.04, transform: [{ rotate: '20deg' }] }}><ChefHat size={44} color="#FFFFFF" /></View>
         <View style={{ position: 'absolute', bottom: 250, left: width * 0.15, opacity: 0.05, transform: [{ rotate: '10deg' }] }}><Soup size={48} color="#FFFFFF" /></View>
         <View style={{ position: 'absolute', bottom: 180, right: width * 0.1, opacity: 0.05, transform: [{ rotate: '-25deg' }] }}><Utensils size={42} color="#FFFFFF" /></View>
 
-        {/* Radial Center Glow behind Logo for rich depth */}
         <Animated.View style={[{ position: 'absolute', width: 280, height: 280, borderRadius: 140, backgroundColor: 'rgba(255, 255, 255, 0.14)', zIndex: -1 }, animatedLogoStyle]} />
 
         <Animated.View style={[styles.logoContainer, animatedLogoStyle]}>
           <Image 
-            source={require('~/src/assets/images/logo.png')} 
+            source={require('../../../assets/images/logo.png')} 
             style={styles.logoImage} 
           />
-
-          {/* Tagline */}
           <Animated.Text style={[styles.subtitle, animatedSubtitleStyle]}>
             Delicious food, delivered fast 🍔
           </Animated.Text>
         </Animated.View>
-
-        {/* Loading Indicator Deleted seamlessly */}
       </Animated.View>
 
-      {/* Reference visual map globe marker centering */}
       {locationStatus === 'granted' && (
         <Animated.View style={[{ position: 'absolute', top: '50%', left: '50%', marginTop: -70, marginLeft: -70, alignItems: 'center', justifyContent: 'center' }, { opacity: cardOpacity }]}>
-            
             <Animated.View style={[{ position: 'absolute', width: 140, height: 140, borderRadius: 70, backgroundColor: 'rgba(255, 122, 0, 0.18)', borderWidth: 1, borderColor: '#FFB347' }, animatedRipple1]} />
             <Animated.View style={[{ position: 'absolute', width: 140, height: 140, borderRadius: 70, backgroundColor: 'rgba(255, 122, 0, 0.18)', borderWidth: 1, borderColor: '#FFB347' }, animatedRipple2]} />
             <Animated.View style={[{ position: 'absolute', width: 140, height: 140, borderRadius: 70, backgroundColor: 'rgba(255, 122, 0, 0.18)', borderWidth: 1, borderColor: '#FFB347' }, animatedRipple3]} />
@@ -297,7 +268,6 @@ export default function AnimatedSplash({ onAnimationFinish }: AnimatedSplashProp
         </Animated.View>
       )}
 
-      {/* Slide UP Address Floating Labels (like 2nd Ref) */}
       {locationStatus === 'granted' && (
         <Animated.View style={[styles.addressCard, animatedCardStyle]}>
           <Text style={styles.deliveryText}>DELIVERING TO</Text>
@@ -312,7 +282,6 @@ export default function AnimatedSplash({ onAnimationFinish }: AnimatedSplashProp
           </Text>
         </Animated.View>
       )}
-
     </Animated.View>
   );
 }
@@ -320,7 +289,7 @@ export default function AnimatedSplash({ onAnimationFinish }: AnimatedSplashProp
 const styles = StyleSheet.create({
   container: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: '#0E6D38', // The dark green from the screenshot
+    backgroundColor: '#0E6D38',
     zIndex: 99999,
     justifyContent: 'center',
     alignItems: 'center',
@@ -339,36 +308,12 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.8,
     shadowRadius: 20,
   },
-  loaderWrapper: {
-    position: 'absolute',
-    bottom: height * 0.12,
-    width: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  loaderTrack: {
-    width: 140,
-    height: 5,
-    backgroundColor: 'rgba(255, 255, 255, 0.22)',
-    borderRadius: 4,
-    overflow: 'hidden',
-  },
-  loaderBar: {
-    height: '100%',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 4,
-    shadowColor: 'rgba(255, 255, 255, 0.8)',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 1,
-    shadowRadius: 6,
-    elevation: 5,
-  },
   subtitle: {
     color: '#FFF3E0', 
     fontSize: 16,
     fontWeight: '700',
     textAlign: 'center',
-    marginTop: 64, // Pushed below the absolute positioned logo text
+    marginTop: 64,
     lineHeight: 22,
     opacity: 0.9,
     letterSpacing: 0.4,
@@ -376,7 +321,7 @@ const styles = StyleSheet.create({
   addressCard: {
     position: 'absolute',
     top: '50%',
-    marginTop: 110, // Positioned right below the circular target
+    marginTop: 110,
     left: 16,
     right: 16,
     backgroundColor: 'transparent',

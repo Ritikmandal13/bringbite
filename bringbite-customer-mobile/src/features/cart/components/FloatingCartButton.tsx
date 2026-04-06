@@ -117,15 +117,18 @@ const safelyNavigateToRestaurant = (router: any, id: string | number) => {
     };
 
     const hideOnRoutes = ['/cart', '/(main)/cart', '/auth', '/user-setup', '/addresses'];
-    if (cart.length === 0 || hideOnRoutes.includes(pathname) || isBannerVisible || isChecking) return null;
+    const isHidden = cart.length === 0 || hideOnRoutes.includes(pathname) || isBannerVisible || isChecking;
 
     const restaurantName = currentRestaurantName || "Restaurant";
     const restaurantImage = cart[0]?.image || 'https://via.placeholder.com/46'; // Fallback
 
     return (
-        <>
+        <View style={[
+            { position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 999 },
+            { display: isHidden ? 'none' : 'flex' }
+        ]}>
             <Modal
-                visible={showDeleteModal}
+                visible={showDeleteModal && !isHidden}
                 transparent
                 animationType="fade"
                 statusBarTranslucent
@@ -192,7 +195,7 @@ const safelyNavigateToRestaurant = (router: any, id: string | number) => {
 
             <Animated.View style={[
             {
-                position: 'absolute',
+                position: 'relative', // Changed from absolute to relative since parent is now absolute
                 left: 0,
                 right: 0,
                 zIndex: 999,
@@ -290,7 +293,7 @@ const safelyNavigateToRestaurant = (router: any, id: string | number) => {
             {/* White Bottom Spacer for continuous footer effect */}
             <View style={{ height: insets?.bottom || 0, backgroundColor: '#FFFFFF' }} />
         </Animated.View>
-        </>
+        </View>
     );
 };
 
