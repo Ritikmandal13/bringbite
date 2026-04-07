@@ -25,6 +25,9 @@ try {
   console.log("ExpoSpeechRecognition native module not found. Falling back to simulation logic.");
 }
 
+// Fallback for hooks to ensure they are called unconditionally
+const useSpeechRecognitionEventHook = useSpeechRecognitionEvent || ((_event: string, _callback: Function) => {});
+
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 interface VoiceSearchModalProps {
@@ -63,36 +66,34 @@ export const VoiceSearchModal: React.FC<VoiceSearchModalProps> = ({
   
   const animationTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
-  // Setup Event Listeners
-  if (useSpeechRecognitionEvent) {
-    useSpeechRecognitionEvent('start', () => {
-      // Intentionally kept slim, actual state change happens when button tapped
-      // to avoid weird async UI jumps.
-    });
+  // Setup Event Listeners — called unconditionally to satisfy Rules of Hooks
+  useSpeechRecognitionEventHook('start', () => {
+    // Intentionally kept slim, actual state change happens when button tapped
+    // to avoid weird async UI jumps.
+  });
 
-    useSpeechRecognitionEvent('result', (event: any) => {
-      const transcript = event.results[0]?.transcript;
-      if (transcript) {
-          if (event.isFinal) {
-              if (transcript.trim().length >= 2) {
-                  handleFinalResult(transcript);
-              }
-          } else {
-              setInterimText(transcript);
-          }
-      }
-    });
+  useSpeechRecognitionEventHook('result', (event: any) => {
+    const transcript = event.results[0]?.transcript;
+    if (transcript) {
+        if (event.isFinal) {
+            if (transcript.trim().length >= 2) {
+                handleFinalResult(transcript);
+            }
+        } else {
+            setInterimText(transcript);
+        }
+    }
+  });
 
-    useSpeechRecognitionEvent('volumechange', (event: any) => {
-      if (voiceState === 'listening' && !isSimulation) {
-          animateWaveform(event.value);
-      }
-    });
+  useSpeechRecognitionEventHook('volumechange', (event: any) => {
+    if (voiceState === 'listening' && !isSimulation) {
+        animateWaveform(event.value);
+    }
+  });
 
-    useSpeechRecognitionEvent('error', (event: any) => {
-      if (voiceState === 'listening' && !isSimulation) setVoiceState('error');
-    });
-  }
+  useSpeechRecognitionEventHook('error', (event: any) => {
+    if (voiceState === 'listening' && !isSimulation) setVoiceState('error');
+  });
 
   // Modal lifecycle
   useEffect(() => {

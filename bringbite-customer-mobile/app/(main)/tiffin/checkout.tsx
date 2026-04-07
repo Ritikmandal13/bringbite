@@ -46,9 +46,6 @@ export default function TiffinCheckout() {
   const errorBorderColor = useRef(new Animated.Value(0)).current;
   const deliveryOpacity = useRef(new Animated.Value(1)).current;
 
-  // Guard against invalid/missing data early (after hooks)
-  if (!provider || !planData) return null;
-
   useEffect(() => {
      if (activeLocation && activeLocation.address) {
          setSelectedAddress({
@@ -62,6 +59,9 @@ export default function TiffinCheckout() {
          setSelectedAddress(defaultAddress);
      }
   }, [activeLocation.address]);
+
+  // Guard against invalid/missing data early (after hooks)
+  if (!provider || !planData) return null;
 
   const handleAddressSelect = (addr) => {
      triggerHaptic('light');
