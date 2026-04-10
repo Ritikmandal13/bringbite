@@ -19,7 +19,7 @@ app.use(helmet({
 // CORS Configuration (Strict for Production)
 const allowedOrigins = process.env.ALLOWED_ORIGINS
   ? process.env.ALLOWED_ORIGINS.split(',')
-  : ['http://localhost:3000', 'http://localhost:5173']; // default dev origins
+  : ['http://localhost:3000', 'http://localhost:5173', 'http://localhost:5176']; // default dev origins
 
 app.use(cors({
   origin: (origin, callback) => {

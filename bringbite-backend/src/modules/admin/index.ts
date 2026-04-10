@@ -6,6 +6,8 @@ import menuRoutes from './menu/menu.routes';
 import categoriesRoutes from './categories/categories.routes';
 import orderRoutes from './orders/orders.routes';
 import authRoutes from './auth/auth.routes';
+import { adminSettingsRoutes } from './settings/settings.routes';
+
 
 const router = Router();
 
@@ -17,5 +19,7 @@ router.use('/restaurants', restaurantRoutes);
 router.use('/commission', commissionRoutes);
 router.use('/categories', categoriesRoutes);
 router.use('/menu', menuRoutes);
+router.use('/settings', adminSettingsRoutes);
+
 
 export default router;

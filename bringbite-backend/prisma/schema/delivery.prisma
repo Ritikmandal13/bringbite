@@ -66,6 +66,7 @@ model delivery_partners {
   delivery_location_logs delivery_location_logs[]
   orders                 orders[]
   payout_requests        payout_requests[]
+  cash_settlements       cash_settlements[]
 
   @@index([email])
   @@index([phone])
@@ -122,4 +123,35 @@ model payout_requests {
 
   @@index([deliveryPartnerId])
   @@index([status])
+}
+
+model cash_settlements {
+  id                String            @id @default(uuid())
+  deliveryPartnerId String
+  amount            Float
+  status            String            @default("Completed")
+  razorpayId        String?
+  settlementDate    DateTime          @default(now())
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  
+  delivery_partner  delivery_partners @relation(fields: [deliveryPartnerId], references: [id])
+
+  @@index([deliveryPartnerId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model delivery_commission_rules {
+  id               String   @id @default(uuid())
+  name             String
+  minDistance      Float
+  maxDistance      Float?
+  commissionPerKm  Float
+  basePayout       Float
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([isActive])
 }
