@@ -1,5 +1,9 @@
 import { Router } from 'express';
 import { adminDeliveryController } from './delivery.controller';
+import cashSettlementController from './cash-settlement.controller';
+import payoutRequestController from './payout-request.controller';
+import walletController from './wallet.controller';
+import commissionController from './commission.controller';
 // import { authenticateAdmin } from '../../../middlewares/auth.middleware';
 
 const router = Router();
@@ -33,5 +37,22 @@ router.post('/:id/suspend', adminDeliveryController.suspendPartner.bind(adminDel
 
 // Delete partner
 router.delete('/:id', adminDeliveryController.deletePartner.bind(adminDeliveryController));
+
+// Cash settlements
+router.get('/cash-settlements', cashSettlementController.getAllSettlements);
+router.post('/cash-settlements', cashSettlementController.createSettlement);
+
+// Payout requests
+router.get('/payout-requests', payoutRequestController.getPayoutRequests);
+router.patch('/payout-requests/:id/status', payoutRequestController.updatePayoutStatus);
+
+// Wallets
+router.get('/wallets', walletController.getAllWallets);
+
+// Commission Rules
+router.get('/commissions', commissionController.getAllRules);
+router.post('/commissions', commissionController.upsertRule);
+router.patch('/commissions/:id/status', commissionController.toggleStatus);
+router.delete('/commissions/:id', commissionController.deleteRule);
 
 export default router;
