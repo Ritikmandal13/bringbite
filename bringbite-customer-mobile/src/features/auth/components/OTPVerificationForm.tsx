@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ActivityIndicator } from 'react-native';
 
 interface OTPVerificationFormProps {
@@ -14,7 +14,7 @@ interface OTPVerificationFormProps {
     otpInputs: any;
 }
 
-export const OTPVerificationForm: React.FC<OTPVerificationFormProps> = ({
+export const OTPVerificationForm = memo<OTPVerificationFormProps>(({
     phone,
     otp,
     onOtpChange,
@@ -115,4 +115,4 @@ export const OTPVerificationForm: React.FC<OTPVerificationFormProps> = ({
             </View>
         </View>
     );
-};
+});

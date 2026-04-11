@@ -16,7 +16,7 @@ export const MenuSearchBar: React.FC<MenuSearchBarProps> = ({
     placeholder
 }) => {
     return (
-        <View style={{ paddingHorizontal: 16, paddingTop: 16, backgroundColor: '#FFFFFF' }}>
+        <View style={{ paddingHorizontal: 16, paddingTop: 8, backgroundColor: '#FFFFFF' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#F5F5F5', height: 44, borderRadius: 12, paddingHorizontal: 12 }}>
                 <Search size={16} color="#888888" />
                 <TextInput

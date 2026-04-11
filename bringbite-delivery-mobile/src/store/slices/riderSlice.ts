@@ -137,7 +137,16 @@ export const confirmDelivery = createAsyncThunk(
 
 export const fetchSummary = createAsyncThunk(
   'rider/fetchSummary',
-  async (_, { rejectWithValue }) => {
+  async (_, { getState, rejectWithValue }) => {
+    const state = getState() as any;
+    if (state.auth.token === 'dummy-token-123') {
+      return {
+        summary: { totalDeliveries: 154, totalEarnings: 24500, rating: 4.8 },
+        today: { amount: 1250, deliveries: 8 },
+        thisWeek: { amount: 8400, deliveries: 42 },
+        thisMonth: { amount: 24500, deliveries: 154 }
+      };
+    }
     try {
       const response: any = await api.get('/delivery/earnings/summary');
       return extractData(response);
@@ -149,7 +158,17 @@ export const fetchSummary = createAsyncThunk(
 
 export const fetchOrderHistory = createAsyncThunk(
   'rider/fetchOrderHistory',
-  async (_, { rejectWithValue }) => {
+  async (_, { getState, rejectWithValue }) => {
+    const state = getState() as any;
+    if (state.auth.token === 'dummy-token-123') {
+      return {
+        orders: [
+          { id: 'ORD001', restaurant: { businessName: 'Pizza Hut' }, customerName: 'John Doe', deliveryEarningAmount: 45, deliveryStatus: 'DELIVERED', deliveredAt: new Date().toISOString() },
+          { id: 'ORD002', restaurant: { businessName: 'Burger King' }, customerName: 'Jane Smith', deliveryEarningAmount: 35, deliveryStatus: 'DELIVERED', deliveredAt: new Date().toISOString() },
+          { id: 'ORD003', restaurant: { businessName: 'KFC' }, customerName: 'Mike Johnson', deliveryEarningAmount: 50, deliveryStatus: 'DELIVERED', deliveredAt: new Date().toISOString() }
+        ]
+      };
+    }
     try {
       const response: any = await api.get('/delivery/orders/history?limit=20');
       return extractData(response);
@@ -173,7 +192,16 @@ export const fetchEarningsHistory = createAsyncThunk(
 
 export const fetchStats = createAsyncThunk(
   'rider/fetchStats',
-  async (_, { rejectWithValue }) => {
+  async (_, { getState, rejectWithValue }) => {
+    const state = getState() as any;
+    if (state.auth.token === 'dummy-token-123') {
+      return {
+        acceptanceRate: 98,
+        cancellationRate: 2,
+        onTimeDelivery: 95,
+        averageRating: 4.8
+      };
+    }
     try {
       const response: any = await api.get('/delivery/profile/stats');
       return extractData(response);

@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, Image, ScrollView } from 'react-native';
+import { View, Text, TouchableOpacity, Image, ScrollView, StyleSheet } from 'react-native';
 import { ChevronLeft } from 'lucide-react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { mockOrders } from '~/src/data/mockOrders';
@@ -13,83 +13,123 @@ export default function OrderDetailScreen() {
     const order = mockOrders.find(o => o.id === id) || mockOrders[0];
 
     return (
-        <View className="flex-1 bg-white pt-14 px-4">
+        <View style={styles.container}>
             {/* Header */}
-            <View className="flex-row items-center mb-8">
+            <View style={styles.header}>
                 <TouchableOpacity 
                     onPress={() => {
                         triggerHaptic('light');
                         router.back();
                     }} 
-                    className="mr-3 p-2 bg-white rounded-full shadow-sm border border-gray-100"
+                    style={styles.backButton}
                 >
                     <ChevronLeft size={24} color="#03081F" />
                 </TouchableOpacity>
-                <Text className="text-dark font-black text-xl tracking-tighter">Order {order.id}</Text>
+                <Text style={styles.headerTitle}>Order {order.id}</Text>
             </View>
 
-            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 100 }}>
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
                 {/* Restaurant Info */}
-                <View className="items-center mb-8">
-                    <View className="w-20 h-20 rounded-2xl overflow-hidden mb-4 bg-gray-100 border border-gray-200 shadow-sm items-center justify-center">
+                <View style={styles.restaurantContainer}>
+                    <View style={styles.restaurantImageContainer}>
                         {order.image ? (
-                            <Image source={{ uri: order.image }} className="w-full h-full" resizeMode="cover" />
+                            <Image source={{ uri: order.image }} style={styles.restaurantImage} resizeMode="cover" />
                         ) : (
-                            <Text className="text-2xl font-black text-gray-400">{order.restaurant.charAt(0)}</Text>
+                            <Text style={styles.restaurantImageFallback}>{order.restaurant.charAt(0)}</Text>
                         )}
                     </View>
-                    <Text className="text-dark font-black text-2xl uppercase tracking-tighter mb-1">{order.restaurant}</Text>
-                    <Text className="text-gray-500 font-bold text-sm">Status: <Text className={order.status === 'Delivered' ? 'text-green-600' : order.status === 'Cancelled' ? 'text-red-500' : 'text-orange-500'}>{order.status}</Text> • {order.date}</Text>
+                    <Text style={styles.restaurantName}>{order.restaurant}</Text>
+                    <Text style={styles.statusText}>
+                        Status: <Text style={
+                            order.status === 'Delivered' ? styles.statusDelivered : 
+                            order.status === 'Cancelled' ? styles.statusCancelled : 
+                            styles.statusActive
+                        }>{order.status}</Text> • {order.date}
+                    </Text>
                 </View>
 
                 {/* Items */}
-                <Text className="text-gray-400 font-black text-[11px] uppercase tracking-widest mb-4 ml-1">Items Ordered</Text>
-                <View className="bg-gray-50/50 rounded-3xl p-5 mb-8 border border-gray-100">
+                <Text style={styles.sectionTitle}>Items Ordered</Text>
+                <View style={styles.itemsContainer}>
                     {order.itemDetails?.map((item, idx) => (
-                        <View key={idx} className="flex-row justify-between mb-4">
-                            <Text className="text-dark font-black text-sm flex-1 mr-4">
-                                • {item.name} <Text className="text-gray-400">x{item.quantity}</Text>
+                        <View key={idx} style={styles.itemRow}>
+                            <Text style={styles.itemName}>
+                                • {item.name} <Text style={styles.itemQuantity}>x{item.quantity}</Text>
                             </Text>
-                            <Text className="text-dark font-black text-sm">₹{item.price}</Text>
+                            <Text style={styles.itemPrice}>₹{item.price}</Text>
                         </View>
                     ))}
                 </View>
 
                 {/* Bill Details */}
-                <View className="bg-white rounded-3xl p-5 border border-gray-100 shadow-sm">
-                    <View className="flex-row justify-between mb-3">
-                        <Text className="text-gray-500 font-bold text-sm">Subtotal</Text>
-                        <Text className="text-dark font-black text-sm">₹{order.billing?.subtotal}</Text>
+                <View style={styles.billContainer}>
+                    <View style={styles.billRow}>
+                        <Text style={styles.billLabel}>Subtotal</Text>
+                        <Text style={styles.billValue}>₹{order.billing?.subtotal}</Text>
                     </View>
-                    <View className="flex-row justify-between mb-3">
-                        <Text className="text-gray-500 font-bold text-sm">Delivery fee</Text>
-                        <Text className="text-dark font-black text-sm">₹{order.billing?.delivery}</Text>
+                    <View style={styles.billRow}>
+                        <Text style={styles.billLabel}>Delivery fee</Text>
+                        <Text style={styles.billValue}>₹{order.billing?.delivery}</Text>
                     </View>
-                    <View className="flex-row justify-between mb-5">
-                        <Text className="text-gray-500 font-bold text-sm">Taxes</Text>
-                        <Text className="text-dark font-black text-sm">₹{order.billing?.taxes}</Text>
+                    <View style={[styles.billRow, { marginBottom: 20 }]}>
+                        <Text style={styles.billLabel}>Taxes</Text>
+                        <Text style={styles.billValue}>₹{order.billing?.taxes}</Text>
                     </View>
                     
-                    <View className="h-[1px] bg-gray-200 mb-5 w-full" />
+                    <View style={styles.divider} />
                     
-                    <View className="flex-row justify-between items-center">
-                        <Text className="text-dark font-black text-lg">Total</Text>
-                        <Text className="text-dark font-black text-2xl">₹{order.billing?.total}</Text>
+                    <View style={styles.totalRow}>
+                        <Text style={styles.totalLabel}>Total</Text>
+                        <Text style={styles.totalValue}>₹{order.billing?.total}</Text>
                     </View>
                 </View>
             </ScrollView>
 
             {/* Bottom Actions */}
             {order.status !== 'Active' && (
-                <View className="absolute bottom-0 left-0 right-0 p-6 bg-white border-t border-gray-100">
+                <View style={styles.bottomBar}>
                     <TouchableOpacity 
-                        className="bg-[#FF6B00] h-14 rounded-2xl items-center justify-center shadow-md shadow-[#FF6B00]/30"
+                        style={styles.reorderButton}
                         onPress={() => triggerHaptic('success')}
                     >
-                        <Text className="text-white font-black text-lg">Reorder Items</Text>
+                        <Text style={styles.reorderText}>Reorder Items</Text>
                     </TouchableOpacity>
                 </View>
             )}
         </View>
     );
 }
+
+const styles = StyleSheet.create({
+    container: { flex: 1, backgroundColor: '#FFFFFF', paddingTop: 56, paddingHorizontal: 16 },
+    header: { flexDirection: 'row', alignItems: 'center', marginBottom: 32 },
+    backButton: { marginRight: 12, padding: 8, backgroundColor: '#FFFFFF', borderRadius: 9999, shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, elevation: 1, borderWidth: 1, borderColor: '#F3F4F6' },
+    headerTitle: { color: '#03081F', fontWeight: '900', fontSize: 20, letterSpacing: -0.5 },
+    scrollContent: { paddingBottom: 100 },
+    restaurantContainer: { alignItems: 'center', marginBottom: 32 },
+    restaurantImageContainer: { width: 80, height: 80, borderRadius: 16, overflow: 'hidden', marginBottom: 16, backgroundColor: '#F3F4F6', borderWidth: 1, borderColor: '#E5E7EB', alignItems: 'center', justifyContent: 'center' },
+    restaurantImage: { width: '100%', height: '100%' },
+    restaurantImageFallback: { fontSize: 24, fontWeight: '900', color: '#9CA3AF' },
+    restaurantName: { color: '#03081F', fontWeight: '900', fontSize: 24, textTransform: 'uppercase', letterSpacing: -0.5, marginBottom: 4 },
+    statusText: { color: '#6B7280', fontWeight: 'bold', fontSize: 14 },
+    statusDelivered: { color: '#16A34A' },
+    statusCancelled: { color: '#EF4444' },
+    statusActive: { color: '#F97316' },
+    sectionTitle: { color: '#9CA3AF', fontWeight: '900', fontSize: 11, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 16, marginLeft: 4 },
+    itemsContainer: { backgroundColor: '#F9FAFB', borderRadius: 24, padding: 20, marginBottom: 32, borderWidth: 1, borderColor: '#F3F4F6' },
+    itemRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 16 },
+    itemName: { color: '#03081F', fontWeight: '900', fontSize: 14, flex: 1, marginRight: 16 },
+    itemQuantity: { color: '#9CA3AF' },
+    itemPrice: { color: '#03081F', fontWeight: '900', fontSize: 14 },
+    billContainer: { backgroundColor: '#FFFFFF', borderRadius: 24, padding: 20, borderWidth: 1, borderColor: '#F3F4F6', shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, elevation: 1 },
+    billRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 },
+    billLabel: { color: '#6B7280', fontWeight: 'bold', fontSize: 14 },
+    billValue: { color: '#03081F', fontWeight: '900', fontSize: 14 },
+    divider: { height: 1, backgroundColor: '#E5E7EB', marginBottom: 20, width: '100%' },
+    totalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+    totalLabel: { color: '#03081F', fontWeight: '900', fontSize: 18 },
+    totalValue: { color: '#03081F', fontWeight: '900', fontSize: 24 },
+    bottomBar: { position: 'absolute', bottom: 0, left: 0, right: 0, padding: 24, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#F3F4F6' },
+    reorderButton: { backgroundColor: '#FF6B00', height: 56, borderRadius: 16, alignItems: 'center', justifyContent: 'center', shadowColor: '#FF6B00', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, elevation: 4 },
+    reorderText: { color: '#FFFFFF', fontWeight: '900', fontSize: 18 }
+});

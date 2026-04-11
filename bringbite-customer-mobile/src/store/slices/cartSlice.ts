@@ -61,7 +61,8 @@ const cartSlice = createSlice({
                 return;
             }
 
-            const existingIndex = state.cart.findIndex(i => i.id === item.id);
+            const cartKey = `${item.id}_${item.note || ''}`;
+            const existingIndex = state.cart.findIndex(i => `${i.id}_${i.note || ''}` === cartKey);
             if (existingIndex >= 0) {
                 state.cart[existingIndex].qty += (item.qty || 1);
             } else {
@@ -69,12 +70,13 @@ const cartSlice = createSlice({
                     state.currentRestaurantId = rid;
                     state.currentRestaurantName = restaurantName || item.restaurantName || null;
                 }
-                state.cart.push({ ...item, qty: item.qty || 1, note: '' });
+                state.cart.push({ ...item, qty: item.qty || 1, note: item.note || '' });
             }
         },
         updateQty: (state, action) => {
-            const { itemId, delta } = action.payload;
-            const existingIndex = state.cart.findIndex(i => i.id === itemId);
+            const { itemId, delta, note } = action.payload;
+            const cartKey = `${itemId}_${note || ''}`;
+            const existingIndex = state.cart.findIndex(i => `${i.id}_${i.note || ''}` === cartKey);
             if (existingIndex >= 0) {
                 const newQty = Math.max(0, state.cart[existingIndex].qty + delta);
                 if (newQty > 0) {

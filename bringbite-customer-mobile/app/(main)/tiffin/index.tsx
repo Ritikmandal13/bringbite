@@ -64,7 +64,7 @@ export default function TiffinLanding() {
   const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
-    const timer = setTimeout(() => setIsReady(true), 400);
+    const timer = setTimeout(() => setIsReady(true), 30); // Instant reveal
     return () => clearTimeout(timer);
   }, []);
   

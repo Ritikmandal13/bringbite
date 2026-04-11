@@ -27,8 +27,8 @@ interface AnimatedSplashProps {
 export default function AnimatedSplash({ onAnimationFinish }: AnimatedSplashProps) {
   const [isAnimationDone, setIsAnimationDone] = useState(false);
   const locationState = useSelector((state: any) => state.location);
-  const title = locationState?.title || "Your Location";
-  const subtitle = locationState?.subtitle || "Finding address...";
+  const [displayTitle, setDisplayTitle] = useState(locationState?.name || "Your Location");
+  const [displaySubtitle, setDisplaySubtitle] = useState(locationState?.address || "Finding address...");
   const insets = useSafeAreaInsets();
   const [locationStatus, setLocationStatus] = useState<'pending' | 'granted' | 'denied'>('pending');
 
@@ -66,12 +66,30 @@ export default function AnimatedSplash({ onAnimationFinish }: AnimatedSplashProp
              if (servicesEnabled && status === 'granted') {
                  setLocationStatus('granted');
                  Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced })
-                     .then((location) => {
+                     .then(async (location) => {
                          setMapRegion({ 
                              latitude: location.coords.latitude, 
                              longitude: location.coords.longitude, 
                              ...STREET_ZOOM 
                          });
+                         
+                         if (!locationState?.name || !locationState?.address) {
+                            try {
+                                const geo = await Location.reverseGeocodeAsync({
+                                    latitude: location.coords.latitude,
+                                    longitude: location.coords.longitude
+                                });
+                                if (geo && geo.length > 0) {
+                                    const addr = geo[0] as any;
+                                    const primary = addr.sublocality || addr.neighborhood || addr.street || addr.city || "Current Location";
+                                    const detailed = [addr.name, addr.street, addr.city, addr.region].filter(Boolean).join(', ');
+                                    setDisplayTitle(primary);
+                                    setDisplaySubtitle(detailed || "Selected Location");
+                                }
+                            } catch (e) {
+                                console.warn("Geocode error in splash", e);
+                            }
+                         }
                      })
                      .catch((e) => console.warn("Background Pos Fetch Error:", e));
              } else {
@@ -275,10 +293,10 @@ export default function AnimatedSplash({ onAnimationFinish }: AnimatedSplashProp
             <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: '#FF8A00', alignItems: 'center', justifyContent: 'center', marginRight: 8, shadowColor: '#FF8A00', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.4, shadowRadius: 4, elevation: 2 }}>
               <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#FFFFFF' }} />
             </View>
-            <Text style={styles.addressTitle}>{title.length > 25 ? title.substring(0, 25) + "..." : title}</Text>
+            <Text style={styles.addressTitle}>{displayTitle.length > 25 ? displayTitle.substring(0, 25) + "..." : displayTitle}</Text>
           </View>
           <Text style={styles.addressSubtitle} numberOfLines={2}>
-            {subtitle}
+            {displaySubtitle}
           </Text>
         </Animated.View>
       )}

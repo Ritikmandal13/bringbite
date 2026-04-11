@@ -59,15 +59,44 @@ export default function UserSetupScreen() {
         ]).start();
     }, []);
 
+    // Track whether user has attempted submit (to avoid showing errors before they try)
+    const [hasAttempted, setHasAttempted] = useState(false);
+    const [nameBlurred, setNameBlurred] = useState(false);
+    const [emailBlurred, setEmailBlurred] = useState(false);
+
+    // Validation helpers
+    const validateEmail = (e: string) => {
+        const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        return regex.test(e);
+    };
+
+    const validateName = (n: string): string => {
+        const trimmed = n.trim();
+        if (trimmed.length === 0) return 'Name is required';
+        if (trimmed.length < 2) return 'Name must be at least 2 characters';
+        if (!/^[a-zA-Z\s.\'-]+$/.test(trimmed)) return 'Name can only contain letters, spaces, and hyphens';
+        return '';
+    };
+
+    const getEmailError = (e: string): string => {
+        const trimmed = e.trim();
+        if (!trimmed) return ''; // optional field
+        if (!validateEmail(trimmed)) return 'Please enter a valid email address';
+        return '';
+    };
+
     // Name Animation Handlers
     const handleFocus = () => {
         setIsFocused(true);
         Animated.timing(focusAnim, { toValue: 1, duration: 250, useNativeDriver: false }).start();
-        setError('');
     };
     const handleBlur = () => {
         setIsFocused(false);
+        setNameBlurred(true);
         Animated.timing(focusAnim, { toValue: 0, duration: 250, useNativeDriver: false }).start();
+        // Validate on blur
+        const nameErr = validateName(name);
+        setError(nameErr);
     };
     const handleNameChange = (val: string) => {
         setName(val);
@@ -77,42 +106,49 @@ export default function UserSetupScreen() {
             duration: 300, 
             useNativeDriver: false 
         }).start();
-        if (error) setError('');
+        // Clear error as user types (if they've blurred or attempted)
+        if (nameBlurred || hasAttempted) {
+            const nameErr = validateName(val);
+            setError(nameErr);
+        }
     };
 
     // Email Animation Handlers
     const handleEmailFocus = () => {
         setIsEmailFocused(true);
         Animated.timing(emailFocusAnim, { toValue: 1, duration: 250, useNativeDriver: false }).start();
-        setEmailError('');
     };
     const handleEmailBlur = () => {
         setIsEmailFocused(false);
+        setEmailBlurred(true);
         Animated.timing(emailFocusAnim, { toValue: 0, duration: 250, useNativeDriver: false }).start();
+        // Validate on blur
+        const eErr = getEmailError(email);
+        setEmailError(eErr);
     };
     const handleEmailChange = (val: string) => {
         setEmail(val);
-        if (emailError) setEmailError('');
-    };
-
-    const validateEmail = (e: string) => {
-        const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        return regex.test(e);
+        // Clear error as user types (if they've blurred or attempted)
+        if (emailBlurred || hasAttempted) {
+            const eErr = getEmailError(val);
+            setEmailError(eErr);
+        }
     };
 
     const handleSubmit = async () => {
+        setHasAttempted(true);
         const trimmedName = name.trim();
         const trimmedEmail = email.trim();
 
-        if (!trimmedName || trimmedName.length < 2) {
-            triggerHaptic('error');
-            setError('Please enter your name to continue');
-            return;
-        }
+        // Run all validations
+        const nameErr = validateName(trimmedName);
+        const eErr = getEmailError(trimmedEmail);
 
-        if (trimmedEmail && !validateEmail(trimmedEmail)) {
+        setError(nameErr);
+        setEmailError(eErr);
+
+        if (nameErr || eErr) {
             triggerHaptic('error');
-            setEmailError('Please enter a valid email address');
             return;
         }
 
@@ -135,22 +171,31 @@ export default function UserSetupScreen() {
 
 
 
+    // Border colors adapt to error state
+    const nameBorderBase = error ? '#EF4444' : '#E0E0E0';
+    const nameBorderFocus = error ? '#EF4444' : '#FF6B00';
     const borderColor = focusAnim.interpolate({
         inputRange: [0, 1],
-        outputRange: ['#E0E0E0', '#FF6B00']
+        outputRange: [nameBorderBase, nameBorderFocus]
     });
+    const nameGlowColor = error ? '#EF4444' : '#FF6B00';
     const glowOpacity = focusAnim.interpolate({
         inputRange: [0, 1],
-        outputRange: [0, 0.2]
+        outputRange: [error ? 0.15 : 0, 0.2]
     });
+
+    const emailBorderBase = emailError ? '#EF4444' : '#E0E0E0';
+    const emailBorderFocus = emailError ? '#EF4444' : '#FF6B00';
     const emailBorderColor = emailFocusAnim.interpolate({
         inputRange: [0, 1],
-        outputRange: ['#E0E0E0', '#FF6B00']
+        outputRange: [emailBorderBase, emailBorderFocus]
     });
+    const emailGlowColor = emailError ? '#EF4444' : '#FF6B00';
     const emailGlowOpacity = emailFocusAnim.interpolate({
         inputRange: [0, 1],
-        outputRange: [0, 0.2]
+        outputRange: [emailError ? 0.15 : 0, 0.2]
     });
+
     const btnTextColor = btnEnableAnim.interpolate({
         inputRange: [0, 1],
         outputRange: ['#AAAAAA', '#FFFFFF']
@@ -197,11 +242,11 @@ export default function UserSetupScreen() {
                                 <Animated.View style={[
                                     styles.inputWrapper, { 
                                         borderColor: borderColor as any,
-                                        shadowColor: '#FF6B00',
+                                        shadowColor: nameGlowColor,
                                         shadowOffset: { width: 0, height: 0 },
                                         shadowOpacity: glowOpacity as any,
                                         shadowRadius: 6,
-                                        elevation: isFocused ? 4 : 0
+                                        elevation: isFocused ? 4 : (error ? 2 : 0)
                                     }
                                 ]}>
                                     <TextInput
@@ -234,11 +279,11 @@ export default function UserSetupScreen() {
                                 <Animated.View style={[
                                     styles.inputWrapper, { 
                                         borderColor: emailBorderColor as any,
-                                        shadowColor: '#FF6B00',
+                                        shadowColor: emailGlowColor,
                                         shadowOffset: { width: 0, height: 0 },
                                         shadowOpacity: emailGlowOpacity as any,
                                         shadowRadius: 6,
-                                        elevation: isEmailFocused ? 4 : 0
+                                        elevation: isEmailFocused ? 4 : (emailError ? 2 : 0)
                                     }
                                 ]}>
                                     <TextInput

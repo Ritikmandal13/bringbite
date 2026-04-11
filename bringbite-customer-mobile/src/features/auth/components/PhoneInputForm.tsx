@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, Animated } from 'react-native';
 import { Check } from 'lucide-react-native';
 
@@ -17,7 +17,7 @@ interface PhoneInputFormProps {
     btnTextColor: any;
 }
 
-export const PhoneInputForm: React.FC<PhoneInputFormProps> = ({
+export const PhoneInputForm = memo<PhoneInputFormProps>(({
     phone,
     onPhoneChange,
     onSendOTP,
@@ -153,4 +153,4 @@ export const PhoneInputForm: React.FC<PhoneInputFormProps> = ({
             </View>
         </View>
     );
-};
+});

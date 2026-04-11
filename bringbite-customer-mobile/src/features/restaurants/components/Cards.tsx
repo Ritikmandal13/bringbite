@@ -150,25 +150,25 @@ export const RestaurantCard = React.memo(({ bannerImage, logo, name, rating, del
     <TouchableOpacity
       onPress={() => { triggerHaptic('light'); onClick && onClick(); }}
       activeOpacity={0.95}
-      className="w-full mb-8"
+      style={{ width: '100%', marginBottom: 32 }}
     >
-      <View className="rounded-[28px] overflow-hidden bg-white shadow-sm border border-gray-100">
+      <View style={{ borderRadius: 28, overflow: 'hidden', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#F3F4F6' }}>
         {/* Banner with Gradient & Overlay Content */}
         <ImageBackground
           source={typeof (bannerImage || logo) === 'string' ? { uri: bannerImage || logo } : (bannerImage || logo)}
-          className="w-full h-48 justify-between"
+          style={{ width: '100%', height: 192, justifyContent: 'space-between' }}
           resizeMode="cover"
         >
           {/* Top Row: Liked & More actions */}
           <LinearGradient
             colors={['rgba(0,0,0,0.5)', 'transparent']}
-            className="w-full pt-4 pb-8 px-4 flex-row justify-between items-start"
+            style={{ width: '100%', paddingTop: 16, paddingBottom: 32, paddingHorizontal: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}
           >
-            <View className="bg-white/95 px-2.5 py-1.5 rounded-full flex-row items-center border border-white/20 shadow-sm">
+            <View style={{ backgroundColor: 'rgba(255,255,255,0.95)', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 9999, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' }}>
               <ShieldCheck size={14} color="#059669" />
-              <Text className="text-[#059669] text-[10px] font-black tracking-wider ml-1 uppercase">Promoted</Text>
+              <Text style={{ color: '#059669', fontSize: 10, fontWeight: '900', letterSpacing: 1, marginLeft: 4, textTransform: 'uppercase' }}>Promoted</Text>
             </View>
-            <TouchableOpacity className="bg-white/95 p-2 rounded-full shadow-sm border border-white/20">
+            <TouchableOpacity style={{ backgroundColor: 'rgba(255,255,255,0.95)', padding: 8, borderRadius: 9999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' }}>
               <Heart size={16} color="#FF3E3E" />
             </TouchableOpacity>
           </LinearGradient>
@@ -176,38 +176,38 @@ export const RestaurantCard = React.memo(({ bannerImage, logo, name, rating, del
           {/* Bottom Row: Offer Gradient */}
           <LinearGradient
             colors={['transparent', 'rgba(0,0,0,0.9)']}
-            className="w-full pt-10 pb-4 px-4 flex-row justify-between items-end"
+            style={{ width: '100%', paddingTop: 40, paddingBottom: 16, paddingHorizontal: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}
           >
             <View>
-              <Text className="text-white font-black text-2xl tracking-tight leading-none shadow-sm">60% OFF</Text>
-              <Text className="text-white/90 font-bold text-[13px] mt-0.5 tracking-tight shadow-sm">UPTO ₹120</Text>
+              <Text style={{ color: '#FFFFFF', fontWeight: '900', fontSize: 24, letterSpacing: -0.5, lineHeight: 28 }}>60% OFF</Text>
+              <Text style={{ color: 'rgba(255,255,255,0.9)', fontWeight: 'bold', fontSize: 13, marginTop: 2, letterSpacing: -0.5 }}>UPTO ₹120</Text>
             </View>
-            <View className="bg-white/20 px-3 py-1.5 rounded-xl flex-row items-center border border-white/30 backdrop-blur-md">
+            <View style={{ backgroundColor: 'rgba(255,255,255,0.2)', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' }}>
               <Clock size={12} color="#FFF" />
-              <Text className="text-white font-extrabold text-[11px] ml-1.5 shadow-sm">{deliveryTime} MINS</Text>
+              <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 11, marginLeft: 6 }}>{deliveryTime} MINS</Text>
             </View>
           </LinearGradient>
         </ImageBackground>
 
         {/* Content Footer */}
-        <View className="p-4 pt-4 flex-row items-start justify-between">
-          <View className="flex-1 pr-4">
-            <Text className="text-[20px] font-black text-dark tracking-tight mb-0.5">{name}</Text>
-            <Text className="text-[13px] font-medium text-gray-500 mb-2" numberOfLines={1}>
+        <View style={{ padding: 16, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+          <View style={{ flex: 1, paddingRight: 16 }}>
+            <Text style={{ fontSize: 20, fontWeight: '900', color: '#03081F', letterSpacing: -0.5, marginBottom: 2 }}>{name}</Text>
+            <Text style={{ fontSize: 13, fontWeight: '500', color: '#6B7280', marginBottom: 8 }} numberOfLines={1}>
               {cuisines.join(' • ')}
             </Text>
             
-            <View className="flex-row items-center">
-              <View className="flex-row items-center bg-[#25973A] px-1.5 py-0.5 rounded mr-3">
-                <Text className="text-white font-extrabold text-[12px] mr-1">{rating}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#25973A', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, marginRight: 12 }}>
+                <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 12, marginRight: 4 }}>{rating}</Text>
                 <Star size={10} color="#FFF" fill="#FFF" />
               </View>
-              <Text className="text-gray-500 font-bold text-[12px]">{price}</Text>
+              <Text style={{ color: '#6B7280', fontWeight: 'bold', fontSize: 12 }}>{price}</Text>
             </View>
           </View>
           
-          <View className="w-[50px] h-[50px] bg-white rounded-2xl border border-gray-100 items-center justify-center p-1 shadow-sm elevation-[2]">
-            <Image source={typeof logo === 'string' ? { uri: logo } : logo} className="w-full h-full rounded-xl bg-white" resizeMode="contain" />
+          <View style={{ width: 50, height: 50, backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#F3F4F6', alignItems: 'center', justifyContent: 'center', padding: 4, elevation: 2 }}>
+            <Image source={typeof logo === 'string' ? { uri: logo } : logo} style={{ width: '100%', height: '100%', borderRadius: 12, backgroundColor: '#FFFFFF' }} resizeMode="contain" />
           </View>
         </View>
       </View>
@@ -220,21 +220,19 @@ export const CategoryCard = ({ image, name, count = 21, bgColor = '#FFF9E5', onC
     <TouchableOpacity
       onPress={onClick}
       activeOpacity={0.8}
-      className="mr-1 items-center"
-      style={{ width: 85 }}
+      style={{ marginRight: 4, alignItems: 'center', width: 85 }}
     >
       <View 
-        style={{ backgroundColor: bgColor, elevation: 2 }} 
-        className="w-[75px] h-[75px] rounded-full overflow-hidden border-2 border-white shadow-sm mb-2"
+        style={{ width: 75, height: 75, borderRadius: 37.5, overflow: 'hidden', borderWidth: 2, borderColor: '#FFFFFF', backgroundColor: bgColor, elevation: 2, marginBottom: 8 }} 
       >
         <Image
           source={typeof image === 'string' ? { uri: image } : image}
-          className="w-full h-full"
+          style={{ width: '100%', height: '100%' }}
           resizeMode="cover"
         />
       </View>
-      <Text className="text-dark font-extrabold text-[12px] text-center" numberOfLines={1}>{name}</Text>
-      <Text className="text-gray-500 font-bold text-[10px] mt-0.5">{count} places</Text>
+      <Text style={{ color: '#03081F', fontWeight: '800', fontSize: 12, textAlign: 'center' }} numberOfLines={1}>{name}</Text>
+      <Text style={{ color: '#6B7280', fontWeight: 'bold', fontSize: 10, marginTop: 2 }}>{count} places</Text>
     </TouchableOpacity>
   );
 };
@@ -353,24 +351,25 @@ export const MenuProductCard = React.memo(({
         </View>
 
         {/* ADD / Stepper button overlapping image */}
-        <View style={{ marginTop: -16, alignItems: 'center', zIndex: 5 }}>
+        <View style={{ marginTop: -18, alignItems: 'center', zIndex: 10 }}>
           {quantity > 0 ? (
             <View style={{
               flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF',
-              borderRadius: 8, height: 30, width: 80,
-              shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 8, elevation: 4,
+              borderRadius: 10, height: 34, width: 88,
+              borderWidth: 1, borderColor: '#FF762220',
+              shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.15, shadowRadius: 10, elevation: 6,
               overflow: 'hidden',
             }}>
               <TouchableOpacity onPress={handleDec} activeOpacity={0.7}
-                style={{ width: 26, height: 30, backgroundColor: '#F5F5F5', alignItems: 'center', justifyContent: 'center' }}>
-                <Minus size={12} color="#1C1C2E" strokeWidth={2.5} />
+                style={{ width: 30, height: 34, backgroundColor: '#FFF5F0', alignItems: 'center', justifyContent: 'center' }}>
+                <Minus size={14} color="#E8500A" strokeWidth={3} />
               </TouchableOpacity>
-              <RNAnimated.Text style={{ flex: 1, textAlign: 'center', fontSize: 14, fontWeight: '700', color: '#1C1C2E', transform: [{ scale: qtyScale }] }}>
+              <RNAnimated.Text style={{ flex: 1, textAlign: 'center', fontSize: 15, fontWeight: '800', color: '#1C1C2E', transform: [{ scale: qtyScale }] }}>
                 {quantity}
               </RNAnimated.Text>
               <TouchableOpacity onPress={handleInc} activeOpacity={0.7}
-                style={{ width: 26, height: 30, backgroundColor: '#E8500A', alignItems: 'center', justifyContent: 'center' }}>
-                <Plus size={12} color="#FFFFFF" strokeWidth={2.5} />
+                style={{ width: 30, height: 34, backgroundColor: '#FFF5F0', alignItems: 'center', justifyContent: 'center' }}>
+                <Plus size={14} color="#E8500A" strokeWidth={3} />
               </TouchableOpacity>
             </View>
           ) : (
@@ -379,16 +378,16 @@ export const MenuProductCard = React.memo(({
                 onPress={disabled ? null : handleAdd}
                 activeOpacity={0.8}
                 style={{
-                  width: 80, height: 30, borderRadius: 8,
-                  backgroundColor: disabled ? '#F5F5F5' : '#FFFFFF',
-                  borderWidth: disabled ? 0 : 1.5, borderColor: '#E8500A',
-                  alignItems: 'center', justifyContent: 'center',
-                  shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 8, elevation: 4,
+                  width: 88, height: 34, borderRadius: 10,
+                  backgroundColor: '#FFFFFF',
+                  borderWidth: 1, borderColor: '#E8500A',
+                  flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+                  paddingHorizontal: 12,
+                  shadowColor: '#E8500A', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.2, shadowRadius: 8, elevation: 5,
                 }}
               >
-                <Text style={{ fontSize: 12, fontWeight: '700', color: disabled ? '#BBBBBB' : '#E8500A' }}>
-                  {disabled ? 'Closed' : 'ADD'}
-                </Text>
+                <Text style={{ fontSize: 13, fontWeight: '800', color: '#E8500A', letterSpacing: 0.5 }}>ADD</Text>
+                <Plus size={14} color="#E8500A" strokeWidth={3} />
               </TouchableOpacity>
             </RNAnimated.View>
           )}

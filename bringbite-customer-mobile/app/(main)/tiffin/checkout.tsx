@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Switch, ActivityIndicator, Modal, Animated, Alert } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Switch, ActivityIndicator, Modal, Animated } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { ArrowLeft, MapPin, Check, Ticket, ChevronRight, ClipboardList, Bike, BarChart3, Plus, X, Crosshair, Search, Home, Briefcase } from 'lucide-react-native';
@@ -11,6 +11,7 @@ import * as Location from 'expo-location';
 import { tiffinProviders, tiffinPlans } from '~/src/data/mockData';
 import { setLocation } from '~/src/store/slices/locationSlice';
 import triggerHaptic from '~/src/utils/haptics';
+import { useAppUI } from '~/src/context/AppUIProvider';
 
 const THEME = { orange: '#E8500A', navy: '#1C1C2E', orangeLight: '#FFF3EE', gray: '#888888', border: '#EEEEEE' };
 
@@ -20,13 +21,14 @@ export default function TiffinCheckout() {
   const planId = rawPlanId as string;
   const router = useRouter();
   const dispatch = useDispatch();
+  const { showAlert } = useAppUI();
   
   const activeLocation = useSelector((state: RootState) => state.location);
   const savedAddresses = activeLocation.savedAddresses || [];
   const defaultAddress = savedAddresses.length > 0 ? savedAddresses[0] : null;
 
   const provider = tiffinProviders.find(p => p.id === parseInt(providerId));
-  const planData = tiffinPlans[providerId]?.plans.find(p => p.id === planId);
+  const planData = tiffinPlans[providerId]?.plans?.find(p => p.id === planId);
   
   // State
   const [mealTiming, setMealTiming] = useState('Both'); 
@@ -60,13 +62,21 @@ export default function TiffinCheckout() {
      }
   }, [activeLocation.address]);
 
-  // Guard against invalid/missing data early (after hooks)
-  if (!provider || !planData) return null;
+  // Data safely loaded check removed for hook compliance - handled in JSX below
+  const mealsPerDay = (provider && planData) ? (mealTiming === 'Both' ? 2 : 1) : 0;
+  const totalMealsCount = (provider && planData) ? (planData.duration * mealsPerDay) : 0;
+  const baseCost = (provider && planData) ? (totalMealsCount * planData.pricePerMeal) : 0;
+  const extraRotiCost = (provider && planData && extraRoti) ? (5 * totalMealsCount) : 0;
+  const totalBase = baseCost + extraRotiCost;
+  
+  const deliveryFee = dynamicDeliveryPerTrip * totalMealsCount;
+  const taxes = Math.round(totalBase * 0.05);
+  const totalAmount = totalBase + deliveryFee + taxes;
 
   const handleAddressSelect = (addr) => {
      triggerHaptic('light');
      if (addr.title?.toLowerCase() === 'blocked') {
-        Alert.alert('Delivery Area', `Sorry, this address is outside our delivery area for ${provider.name}.`);
+        showAlert({ title: 'Delivery Area', message: `Sorry, this address is outside our delivery area for ${provider.name}.` });
         return;
      }
      setIsAddressSheetOpen(false);
@@ -104,15 +114,6 @@ export default function TiffinCheckout() {
       }, 1500);
   };
 
-  const mealsPerDay = mealTiming === 'Both' ? 2 : 1;
-  const totalMealsCount = planData.duration * mealsPerDay;
-  const baseCost = totalMealsCount * planData.pricePerMeal;
-  const extraRotiCost = extraRoti ? (5 * totalMealsCount) : 0;
-  const totalBase = baseCost + extraRotiCost;
-  
-  const deliveryFee = dynamicDeliveryPerTrip * totalMealsCount;
-  const taxes = Math.round(totalBase * 0.05);
-  const totalAmount = totalBase + deliveryFee + taxes;
 
   const errorInterpolate = errorBorderColor.interpolate({ inputRange: [0, 1], outputRange: [THEME.border, THEME.orange] });
   const errorBorderWidth = errorBorderColor.interpolate({ inputRange: [0, 1], outputRange: [1, 2] });
@@ -134,12 +135,14 @@ export default function TiffinCheckout() {
   return (
     <View style={{ flex: 1, backgroundColor: '#FAF9F7' }}>
       <StatusBar style="dark" />
-      <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
-        {/* Header */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#F0F0F0' }}>
-          <TouchableOpacity onPress={() => router.back()} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#F5F5F5', alignItems: 'center', justifyContent: 'center' }}>
-            <ArrowLeft size={20} color={THEME.navy} />
-          </TouchableOpacity>
+      {(!provider || !planData) ? null : (
+        <>
+          <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
+          {/* Header */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#F0F0F0' }}>
+            <TouchableOpacity onPress={() => router.back()} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#F5F5F5', alignItems: 'center', justifyContent: 'center' }}>
+              <ArrowLeft size={20} color={THEME.navy} />
+            </TouchableOpacity>
           <View style={{ marginLeft: 16 }}>
              <Text style={{ fontSize: 16, fontWeight: '800', color: THEME.navy }}>Customize Your Plan</Text>
              <Text style={{ fontSize: 13, color: THEME.gray }}>{provider.name}</Text>
@@ -456,8 +459,9 @@ export default function TiffinCheckout() {
 
              </View>
           </View>
-      </Modal>
-
+        </Modal>
+        </>
+      )}
     </View>
   );
 }

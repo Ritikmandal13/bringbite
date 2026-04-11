@@ -1,7 +1,7 @@
 import { configureStore } from '@reduxjs/toolkit';
-import userReducer from './slices/userSlice';
+import userReducer, { userPersistenceMiddleware } from './slices/userSlice';
 import cartReducer from './slices/cartSlice';
-import locationReducer from './slices/locationSlice';
+import locationReducer, { locationPersistenceMiddleware } from './slices/locationSlice';
 import favoritesReducer from './slices/favoritesSlice';
 
 export const store = configureStore({
@@ -11,6 +11,8 @@ export const store = configureStore({
         location: locationReducer,
         favorites: favoritesReducer,
     },
+    middleware: (getDefaultMiddleware) =>
+        getDefaultMiddleware().concat(userPersistenceMiddleware, locationPersistenceMiddleware),
 });
 
 export type RootState = ReturnType<typeof store.getState>;

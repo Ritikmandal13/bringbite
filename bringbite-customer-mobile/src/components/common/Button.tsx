@@ -1,43 +1,96 @@
-import { TouchableOpacity, Text, View } from 'react-native';
+import { TouchableOpacity, Text, View, StyleSheet } from 'react-native';
 
 export const Button = ({ 
   children, 
   onPress, 
   variant = 'primary', 
   size = 'md', 
-  className = '',
+  style = {},
   disabled = false 
 }) => {
-  const variants = {
-    primary: 'bg-primary',
-    secondary: 'bg-orange-50 border border-orange-100',
-    outline: 'border border-primary',
-    ghost: 'bg-transparent',
-  };
-
-  const textVariants = {
-    primary: 'text-white',
-    secondary: 'text-primary',
-    outline: 'text-primary',
-    ghost: 'text-primary',
-  };
-
-  const sizes = {
-    sm: 'px-4 py-2 rounded-lg',
-    md: 'px-6 py-3 rounded-xl',
-    lg: 'px-8 py-4 rounded-2xl',
-  };
-
   return (
     <TouchableOpacity 
       onPress={onPress}
       disabled={disabled}
       activeOpacity={0.7}
-      className={`${variants[variant]} ${sizes[size]} items-center justify-center ${disabled ? 'opacity-50' : ''} ${className}`}
+      style={[
+        styles.baseButton,
+        styles[`${variant}Variant`],
+        styles[`${size}Size`],
+        disabled && styles.disabled,
+        style
+      ]}
     >
-      <Text className={`${textVariants[variant]} font-bold tracking-tight text-[15px]`}>
+      <Text style={[
+        styles.baseText,
+        styles[`${variant}Text`]
+      ]}>
         {children}
       </Text>
     </TouchableOpacity>
   );
 };
+
+const styles = StyleSheet.create({
+  baseButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  disabled: {
+    opacity: 0.5,
+  },
+  
+  // Variants
+  primaryVariant: {
+    backgroundColor: '#FF8A00',
+  },
+  secondaryVariant: {
+    backgroundColor: '#FFF7ED', // orange-50
+    borderWidth: 1,
+    borderColor: '#FFEDD5', // orange-100
+  },
+  outlineVariant: {
+    backgroundColor: 'transparent',
+    borderWidth: 1,
+    borderColor: '#FF8A00',
+  },
+  ghostVariant: {
+    backgroundColor: 'transparent',
+  },
+
+  // Text Variants
+  baseText: {
+    fontWeight: 'bold',
+    letterSpacing: -0.5, // tracking-tight
+    fontSize: 15,
+  },
+  primaryText: {
+    color: '#FFFFFF',
+  },
+  secondaryText: {
+    color: '#FF8A00',
+  },
+  outlineText: {
+    color: '#FF8A00',
+  },
+  ghostText: {
+    color: '#FF8A00',
+  },
+
+  // Sizes
+  smSize: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 8,
+  },
+  mdSize: {
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 12,
+  },
+  lgSize: {
+    paddingHorizontal: 32,
+    paddingVertical: 16,
+    borderRadius: 16, // 2xl
+  },
+});

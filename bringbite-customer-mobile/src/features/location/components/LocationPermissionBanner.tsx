@@ -313,7 +313,7 @@ export default function LocationPermissionBanner() {
 
           <View style={styles.textContainer}>
             <Text style={[styles.title, { color: titleColor }]}>{titleText}</Text>
-            {subtitleText && (
+            {typeof subtitleText === 'string' && subtitleText.length > 0 && (
               <Text style={styles.subtitle} numberOfLines={1}>{subtitleText}</Text>
             )}
           </View>

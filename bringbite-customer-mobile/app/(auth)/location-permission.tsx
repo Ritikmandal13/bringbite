@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, Image, Alert, ActivityIndicator, Linking, AppState } from 'react-native';
+import { View, Text, TouchableOpacity, Image, ActivityIndicator, Linking, AppState, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MapPin, Navigation } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
@@ -7,11 +7,13 @@ import * as Location from 'expo-location';
 import { useDispatch } from 'react-redux';
 import { setLocation } from '~/src/store/slices/locationSlice';
 import triggerHaptic from '~/src/utils/haptics';
+import { useAppUI } from '~/src/context/AppUIProvider';
 
 export default function LocationPermissionScreen() {
   const router = useRouter();
   const dispatch = useDispatch();
   const [isLoading, setIsLoading] = useState(false);
+  const { showAlert } = useAppUI();
 
   const fetchAndSetLocation = async () => {
     try {
@@ -37,11 +39,11 @@ export default function LocationPermissionScreen() {
           }
         });
       } else {
-        Alert.alert("Error", "Could not fetch address details.");
+        showAlert({ title: "Error", message: "Could not fetch address details." });
       }
     } catch (error) {
       console.error(error);
-      Alert.alert("Error", "Could not pinpoint location. Please search manually.");
+      showAlert({ title: "Error", message: "Could not pinpoint location. Please search manually." });
       router.push('/search/manual' as any);
     } finally {
       setIsLoading(false);
@@ -58,14 +60,14 @@ export default function LocationPermissionScreen() {
       } else if (!canAskAgain) {
         // User checked "Don't ask again"
         setIsLoading(false);
-        Alert.alert(
-          "📍 Location access blocked",
-          "To enable, go to Settings -> Apps -> BringBite -> Permissions",
-          [
+        showAlert({
+          title: "📍 Location access blocked",
+          message: "To enable, go to Settings -> Apps -> BringBite -> Permissions",
+          buttons: [
             { text: "Manual Search", onPress: () => router.push('/search/manual' as any) },
             { text: "Open Settings", onPress: () => Linking.openSettings() }
           ]
-        );
+        });
       } else {
         // User just denied it once
         setIsLoading(false);
@@ -79,32 +81,32 @@ export default function LocationPermissionScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
-      <View className="flex-1 justify-center items-center px-6">
-        <View className="w-32 h-32 bg-orange-50 rounded-full items-center justify-center mb-8">
+    <SafeAreaView style={styles.safeArea}>
+      <View style={styles.container}>
+        <View style={styles.iconContainer}>
           <MapPin size={56} color="#FF8A00" strokeWidth={2} />
         </View>
 
-        <Text className="text-3xl font-black text-dark text-center mb-4 tracking-tight">
+        <Text style={styles.titleText}>
           Let us find food{"\n"}near you
         </Text>
-        <Text className="text-[15px] font-medium text-gray-500 text-center mb-10 leading-6 px-4">
+        <Text style={styles.subtitleText}>
           Enable location to see restaurants, delivery times, and accurate fees for your area.
         </Text>
 
-        <View className="w-full gap-4 mt-auto mb-8">
+        <View style={styles.buttonGroup}>
           <TouchableOpacity 
             onPress={() => { triggerHaptic('medium'); handleAllowLocation(); }}
             disabled={isLoading}
             activeOpacity={0.8}
-            className="w-full bg-primary py-4 rounded-full flex-row items-center justify-center shadow-md shadow-orange-200"
+            style={styles.primaryButton}
           >
             {isLoading ? (
               <ActivityIndicator color="white" />
             ) : (
               <>
                 <Navigation size={20} color="white" style={{ marginRight: 8 }} />
-                <Text className="text-white font-bold text-[16px] text-center ml-2">
+                <Text style={styles.primaryButtonText}>
                   Allow Location Access
                 </Text>
               </>
@@ -115,9 +117,9 @@ export default function LocationPermissionScreen() {
             onPress={() => { triggerHaptic('light'); router.push('/search/manual' as any); }}
             disabled={isLoading}
             activeOpacity={0.8}
-            className="w-full py-4 rounded-full"
+            style={styles.secondaryButton}
           >
-            <Text className="text-primary font-bold text-[16px] text-center">
+            <Text style={styles.secondaryButtonText}>
               Enter location manually
             </Text>
           </TouchableOpacity>
@@ -126,3 +128,80 @@ export default function LocationPermissionScreen() {
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+  },
+  container: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 24,
+  },
+  iconContainer: {
+    width: 128,
+    height: 128,
+    backgroundColor: '#FFF7ED', // orange-50 equivalent
+    borderRadius: 64,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 32,
+  },
+  titleText: {
+    fontSize: 30,
+    fontWeight: '900',
+    color: '#03081F', // dark
+    textAlign: 'center',
+    marginBottom: 16,
+    letterSpacing: -0.5,
+  },
+  subtitleText: {
+    fontSize: 15,
+    fontWeight: '500',
+    color: '#6B7280', // gray-500
+    textAlign: 'center',
+    marginBottom: 40,
+    lineHeight: 24,
+    paddingHorizontal: 16,
+  },
+  buttonGroup: {
+    width: '100%',
+    gap: 16,
+    marginTop: 'auto',
+    marginBottom: 32,
+  },
+  primaryButton: {
+    width: '100%',
+    backgroundColor: '#FF8A00', // primary
+    paddingVertical: 16,
+    borderRadius: 9999, // full
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#FED7AA', // orange-200
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.5,
+    shadowRadius: 6,
+    elevation: 4,
+  },
+  primaryButtonText: {
+    color: 'white',
+    fontWeight: 'bold',
+    fontSize: 16,
+    textAlign: 'center',
+    marginLeft: 8,
+  },
+  secondaryButton: {
+    width: '100%',
+    paddingVertical: 16,
+    borderRadius: 9999, // full
+  },
+  secondaryButtonText: {
+    color: '#FF8A00', // primary
+    fontWeight: 'bold',
+    fontSize: 16,
+    textAlign: 'center',
+  },
+});

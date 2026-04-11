@@ -34,6 +34,7 @@ interface VoiceSearchModalProps {
   visible: boolean;
   onClose: () => void;
   onResult: (text: string) => void;
+  autoStart?: boolean;
 }
 
 type VoiceState = 'idle' | 'listening' | 'result' | 'error';
@@ -41,7 +42,8 @@ type VoiceState = 'idle' | 'listening' | 'result' | 'error';
 export const VoiceSearchModal: React.FC<VoiceSearchModalProps> = ({
   visible,
   onClose,
-  onResult
+  onResult,
+  autoStart
 }) => {
   const [voiceState, setVoiceState] = useState<VoiceState>('idle');
   const [recognizedText, setRecognizedText] = useState('');
@@ -99,7 +101,7 @@ export const VoiceSearchModal: React.FC<VoiceSearchModalProps> = ({
   useEffect(() => {
     if (visible) {
       setLocalVisible(true);
-      setVoiceState('idle');  // ✅ Reset state on open
+      setVoiceState(autoStart ? 'listening' : 'idle');  // ✅ Reset state on open but avoid flash
       setRecognizedText('');
       setInterimText('');
       setIsSimulation(!ExpoSpeechRecognitionModule);
@@ -109,8 +111,10 @@ export const VoiceSearchModal: React.FC<VoiceSearchModalProps> = ({
         Animated.spring(modalY, { toValue: 0, friction: 8, tension: 40, useNativeDriver: true }),
       ]).start(() => {
           startIdleAnimations();
+          if (autoStart) {
+              handleMicPress();
+          }
       });
-      // ✅ NO start() call here. Waits for mic tap.
 
     } else {
       Animated.parallel([
@@ -302,8 +306,6 @@ export const VoiceSearchModal: React.FC<VoiceSearchModalProps> = ({
     handleMicPress();
   };
 
-  if (!localVisible) return null;
-
   const barColors = [
       '#FFB347', '#FFAD3D', '#FFA733', '#FFA129', '#FF9B1F', 
       '#FF9515', '#FF8F0B', '#FF6B00', '#FF8F0B', '#FF9515', 
@@ -312,116 +314,123 @@ export const VoiceSearchModal: React.FC<VoiceSearchModalProps> = ({
 
   return (
     <Modal transparent visible={localVisible} animationType="none" onRequestClose={handeClosePress}>
-      <View style={styles.root}>
-        <Animated.View style={[styles.backdrop, { opacity: backdropOpacity }]}>
-           <TouchableOpacity activeOpacity={1} style={{ flex: 1 }} onPress={handeClosePress} />
-        </Animated.View>
+      {localVisible && (
+        <View style={styles.root}>
+          <Animated.View style={[styles.backdrop, { opacity: backdropOpacity }]}>
+             <TouchableOpacity activeOpacity={1} style={{ flex: 1 }} onPress={handeClosePress} />
+          </Animated.View>
 
-        <Animated.View style={[styles.modalContainer, { transform: [{ translateY: modalY }] }]}>
-          <View style={styles.dragHandle} />
-          
-          <TouchableOpacity style={styles.closeButton} onPress={handeClosePress}>
-             <X size={20} color="#6B7280" strokeWidth={2.5} />
-          </TouchableOpacity>
+          <Animated.View style={[styles.modalContainer, { transform: [{ translateY: modalY }] }]}>
+            <View style={styles.dragHandle} />
+            
+            <TouchableOpacity style={styles.closeButton} onPress={handeClosePress}>
+               <X size={20} color="#6B7280" strokeWidth={2.5} />
+            </TouchableOpacity>
 
-          <View style={styles.content}>
-            {/* IDLE STATE */}
-            {voiceState === 'idle' && (
-              <View style={styles.stateContainer}>
-                 <View style={styles.badgeRow}>
-                    <Mic size={14} color="#FF6B00" strokeWidth={3} />
-                    <Text style={styles.badgeText}>Voice Search</Text>
-                 </View>
-                 <Text style={styles.titleText}>What are you craving today?</Text>
-                 <Text style={styles.subtitleText}>Tap the mic below and speak clearly</Text>
-                 
-                 <View style={styles.idleStage}>
-                    {/* Ripple Rings */}
-                    {rings.map((anim, i) => (
-                        <Animated.View key={i} style={[styles.rippleRing, {
-                            opacity: anim.interpolate({ inputRange: [0, 1], outputRange: [0.15 - (i*0.05), 0] }),
-                            transform: [{ scale: anim.interpolate({ inputRange: [0, 1], outputRange: [1, 2.5] }) }]
-                        }]} />
-                    ))}
-                    {/* Mic Button */}
-                    <Animated.View style={[styles.idleMicBtn, { transform: [{ scale: micPulse }] }]}>
-                        <TouchableOpacity onPress={handleMicPress} style={styles.fullTouch}>
-                            <Mic size={32} color="#FFFFFF" strokeWidth={2.5} />
-                        </TouchableOpacity>
-                    </Animated.View>
-                 </View>
-                 
-                 <View style={styles.dividerRow}>
-                    <View style={styles.dividerLine} />
-                    <Text style={styles.dividerText}>or type to search</Text>
-                    <View style={styles.dividerLine} />
-                 </View>
-              </View>
-            )}
+            <View style={styles.content}>
+              {/* IDLE STATE */}
+              {voiceState === 'idle' && (
+                <View style={styles.stateContainer}>
+                   <View style={styles.badgeRow}>
+                      <Mic size={14} color="#FF6B00" strokeWidth={3} />
+                      <Text style={styles.badgeText}>Voice Search</Text>
+                   </View>
+                   <Text style={styles.titleText}>What are you craving today?</Text>
+                   <Text style={styles.subtitleText}>Tap the mic below and speak clearly</Text>
+                   
+                   <View style={styles.idleStage}>
+                      {/* Ripple Rings */}
+                      {rings.map((anim, i) => (
+                          <Animated.View key={i} style={[styles.rippleRing, {
+                              opacity: anim.interpolate({ inputRange: [0, 1], outputRange: [0.15 - (i*0.05), 0] }),
+                              transform: [{ scale: anim.interpolate({ inputRange: [0, 1], outputRange: [1, 2.5] }) }]
+                          }]} />
+                      ))}
+                      {/* Mic Button */}
+                      <Animated.View style={[styles.idleMicBtn, { transform: [{ scale: micPulse }] }]}>
+                          <TouchableOpacity onPress={handleMicPress} style={styles.fullTouch}>
+                              <Mic size={32} color="#FFFFFF" strokeWidth={2.5} />
+                          </TouchableOpacity>
+                      </Animated.View>
+                   </View>
+                   
+                   <View style={styles.dividerRow}>
+                      <View style={styles.dividerLine} />
+                      <Text style={styles.dividerText}>or type to search</Text>
+                      <View style={styles.dividerLine} />
+                   </View>
+                </View>
+              )}
 
-            {/* LISTENING STATE */}
-            {voiceState === 'listening' && (
-              <View style={styles.stateContainer}>
-                 <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
-                    <View style={styles.listeningDot} />
-                    <Text style={[styles.titleText, { color: '#FF6B00' }]}>Listening{dots}</Text>
-                 </View>
-                 
-                 <View style={styles.interimTextContainer}>
-                    <Text style={styles.interimText}>{interimText ? `I heard: ${interimText}...` : " "}</Text>
-                 </View>
-                 
-                 <View style={styles.waveformRow}>
-                    {barAnims.map((anim, i) => (
-                        <Animated.View key={i} style={[
-                            styles.waveBar, 
-                            { height: anim, backgroundColor: barColors[i] }
-                        ]} />
-                    ))}
-                 </View>
-                 
-                 <View style={styles.stopStage}>
-                    <TouchableOpacity onPress={() => ExpoSpeechRecognitionModule?.stop()} style={styles.stopBtn}>
-                        <View style={styles.stopSquare} />
-                    </TouchableOpacity>
-                    <Text style={styles.stopHint}>Tap to stop</Text>
-                 </View>
-              </View>
-            )}
+              {/* LISTENING STATE */}
+              {voiceState === 'listening' && (
+                <View style={[styles.stateContainer, { minHeight: 280, justifyContent: 'center' }]}>
+                   <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 20 }}>
+                      <View style={styles.listeningDot} />
+                      <Text style={[styles.titleText, { color: '#FF6B00', fontSize: 18 }]}>Listening{dots}</Text>
+                   </View>
+                   
+                   <View style={styles.interimTextContainer}>
+                      <Text style={styles.interimText}>
+                          {interimText ? `"${interimText}"` : "Speak now..."}
+                      </Text>
+                   </View>
+                   
+                   <View style={styles.waveformRow}>
+                      {barAnims.map((anim, i) => (
+                          <Animated.View key={i} style={[
+                              styles.waveBar, 
+                              { height: anim, backgroundColor: barColors[i] }
+                          ]} />
+                      ))}
+                   </View>
+                   
+                   <View style={styles.stopStage}>
+                      <TouchableOpacity 
+                         onPress={() => ExpoSpeechRecognitionModule?.stop()} 
+                         style={styles.stopBtn}
+                         activeOpacity={0.8}
+                      >
+                          <View style={styles.stopSquare} />
+                      </TouchableOpacity>
+                   </View>
+                </View>
+              )}
 
-            {/* RESULT STATE */}
-            {voiceState === 'result' && (
-              <View style={[styles.stateContainer, { minHeight: 260, justifyContent: 'center' }]}>
-                 <Animated.View style={{ transform: [{ scale: checkScale }] }}>
-                     <CheckCircle2 size={48} color="#22C55E" strokeWidth={2.5} />
-                 </Animated.View>
-                 <Text style={[styles.titleText, { marginTop: 16 }]}>Got it!</Text>
-                 <Text style={styles.searchingText}>Searching for <Text style={{ color: '#FF6B00' }}>"{recognizedText}"</Text></Text>
-                 <View style={styles.progressTrack}>
-                    <Animated.View style={[styles.progressBar, { width: progressAnim.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
-                 </View>
-              </View>
-            )}
+              {/* RESULT STATE */}
+              {voiceState === 'result' && (
+                <View style={[styles.stateContainer, { minHeight: 260, justifyContent: 'center' }]}>
+                   <Animated.View style={{ transform: [{ scale: checkScale }] }}>
+                       <CheckCircle2 size={48} color="#22C55E" strokeWidth={2.5} />
+                   </Animated.View>
+                   <Text style={[styles.titleText, { marginTop: 16 }]}>Got it!</Text>
+                   <Text style={styles.searchingText}>Searching for <Text style={{ color: '#FF6B00' }}>"{recognizedText}"</Text></Text>
+                   <View style={styles.progressTrack}>
+                      <Animated.View style={[styles.progressBar, { width: progressAnim.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
+                   </View>
+                </View>
+              )}
 
-            {/* ERROR STATE */}
-            {voiceState === 'error' && (
-              <View style={[styles.stateContainer, { minHeight: 260, justifyContent: 'center' }]}>
-                 <Text style={{ fontSize: 48 }}>😕</Text>
-                 <Text style={[styles.titleText, { marginTop: 16 }]}>Couldn't hear you</Text>
-                 <Text style={styles.errorSub}>Try speaking clearly in a quieter place</Text>
-                 <View style={styles.errorActions}>
-                    <TouchableOpacity style={styles.retryBtn} onPress={handleRetry}>
-                        <Text style={styles.retryBtnText}>Try Again</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity style={styles.cancelBtn} onPress={handeClosePress}>
-                        <Text style={styles.cancelBtnText}>Cancel</Text>
-                    </TouchableOpacity>
-                 </View>
-              </View>
-            )}
-          </View>
-        </Animated.View>
-      </View>
+              {/* ERROR STATE */}
+              {voiceState === 'error' && (
+                <View style={[styles.stateContainer, { minHeight: 260, justifyContent: 'center' }]}>
+                   <Text style={{ fontSize: 48 }}>😕</Text>
+                   <Text style={[styles.titleText, { marginTop: 16 }]}>Couldn't hear you</Text>
+                   <Text style={styles.errorSub}>Try speaking clearly in a quieter place</Text>
+                   <View style={styles.errorActions}>
+                      <TouchableOpacity style={styles.retryBtn} onPress={handleRetry}>
+                          <Text style={styles.retryBtnText}>Try Again</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity style={styles.cancelBtn} onPress={handeClosePress}>
+                          <Text style={styles.cancelBtnText}>Cancel</Text>
+                      </TouchableOpacity>
+                   </View>
+                </View>
+              )}
+            </View>
+          </Animated.View>
+        </View>
+      )}
     </Modal>
   );
 };
@@ -433,7 +442,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF', 
     borderTopLeftRadius: 32, 
     borderTopRightRadius: 32, 
-    paddingBottom: Platform.OS === 'ios' ? 40 : 40,
+    paddingBottom: Platform.OS === 'ios' ? 240 : 240,
+    marginBottom: -200,
     width: '100%',
     shadowColor: '#000', 
     shadowOffset: { width: 0, height: -8 }, 
@@ -460,15 +470,14 @@ const styles = StyleSheet.create({
   dividerText: { marginHorizontal: 16, fontSize: 13, color: '#9CA3AF' },
   
   // Listening UI
-  listeningDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#FF6B00', marginRight: 8 },
-  interimTextContainer: { height: 24, justifyContent: 'center', marginBottom: 32 },
-  interimText: { fontSize: 16, fontStyle: 'italic', color: '#6B7280', textAlign: 'center', fontWeight: '500' },
-  waveformRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3, height: 48, marginBottom: 40 },
-  waveBar: { width: 3, borderRadius: 3 },
-  stopStage: { alignItems: 'center', marginBottom: 12 },
-  stopBtn: { width: 64, height: 64, borderRadius: 32, backgroundColor: '#EF4444', alignItems: 'center', justifyContent: 'center', shadowColor: '#EF4444', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.3, shadowRadius: 10, elevation: 6 },
-  stopSquare: { width: 22, height: 22, backgroundColor: '#FFFFFF', borderRadius: 4 },
-  stopHint: { fontSize: 12, fontWeight: '600', color: '#EF4444', marginTop: 12 },
+  listeningDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#FF6B00', marginRight: 8, shadowColor: '#FF6B00', shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0.8, shadowRadius: 6, elevation: 4 },
+  interimTextContainer: { minHeight: 32, justifyContent: 'center', marginBottom: 40, paddingHorizontal: 20 },
+  interimText: { fontSize: 22, fontWeight: '700', fontStyle: 'italic', color: '#1C1C2E', textAlign: 'center', lineHeight: 28 },
+  waveformRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, height: 64, marginBottom: 40 },
+  waveBar: { width: 4, borderRadius: 2 },
+  stopStage: { alignItems: 'center', marginBottom: 0 },
+  stopBtn: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#FFF5F5', borderWidth: 1.5, borderColor: '#FFE5E5', alignItems: 'center', justifyContent: 'center', shadowColor: '#EF4444', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.15, shadowRadius: 8, elevation: 4 },
+  stopSquare: { width: 16, height: 16, backgroundColor: '#EF4444', borderRadius: 4 },
   
   // Result UI
   searchingText: { fontSize: 16, fontWeight: '600', color: '#1A1A1A', marginTop: 8, textAlign: 'center' },

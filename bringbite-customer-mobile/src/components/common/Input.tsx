@@ -1,4 +1,4 @@
-import { View, TextInput } from 'react-native';
+import { View, TextInput, StyleSheet } from 'react-native';
 import { Search } from 'lucide-react-native';
 
 export const Input = ({ 
@@ -6,20 +6,44 @@ export const Input = ({
   value, 
   onChangeText, 
   icon: Icon = Search,
-  className = '',
+  style: customStyle = {},
   ...props 
 }) => {
   return (
-    <View className={`relative flex-row items-center bg-white border border-gray-200 rounded-2xl px-4 shadow-[0_8px_30px_rgba(0,0,0,0.06)] ${className}`}>
-      {Icon && <Icon size={20} className="text-primary mr-3" />}
+    <View style={[styles.container, customStyle]}>
+      {Icon && <Icon size={20} color="#FF8A00" style={{ marginRight: 12 }} />}
       <TextInput
         placeholder={placeholder}
         value={value}
         onChangeText={onChangeText}
         placeholderTextColor="#9CA3AF"
-        className="flex-1 py-4 text-dark font-bold text-[15px]"
+        style={styles.input}
         {...props}
       />
     </View>
   );
 };
+
+const styles = StyleSheet.create({
+  container: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.06,
+    shadowRadius: 30,
+    elevation: 2,
+  },
+  input: {
+    flex: 1,
+    paddingVertical: 16,
+    color: '#03081F',
+    fontWeight: '700',
+    fontSize: 15,
+  },
+});

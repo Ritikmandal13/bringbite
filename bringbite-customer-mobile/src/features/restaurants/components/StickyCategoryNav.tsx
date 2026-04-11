@@ -15,8 +15,14 @@ export const StickyCategoryNav: React.FC<StickyCategoryNavProps> = ({
     filteredMenu
 }) => {
     return (
-        <View style={{ backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#F0F0F0', paddingVertical: 10, zIndex: 9 }}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+        <View style={{ 
+            backgroundColor: '#FFFFFF', 
+            borderBottomWidth: 1, 
+            borderBottomColor: '#F1F5F9', 
+            paddingVertical: 12, 
+            zIndex: 10,
+        }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>
                 {tabs.map((tab) => {
                     const isActive = activeTab === tab;
                     const count = filteredMenu[tab]?.length || 0;
@@ -24,23 +30,34 @@ export const StickyCategoryNav: React.FC<StickyCategoryNavProps> = ({
                         <TouchableOpacity 
                             key={tab} 
                             onPress={() => onTabPress(tab)} 
-                            activeOpacity={0.8}
+                            activeOpacity={0.7}
                             style={{ 
                                 flexDirection: 'row', alignItems: 'center', 
-                                backgroundColor: isActive ? '#E8500A' : '#F5F5F5', 
-                                borderRadius: 100, paddingHorizontal: 14, paddingVertical: 8, gap: 6 
+                                backgroundColor: isActive ? '#FFF5F0' : '#F8FAFC', 
+                                borderWidth: 1.5,
+                                borderColor: isActive ? '#E8500A' : 'transparent',
+                                borderRadius: 12, paddingHorizontal: 16, paddingVertical: 8, gap: 8 
                             }}
                         >
-                            <Text style={{ fontSize: 13, fontWeight: '700', color: isActive ? '#FFFFFF' : '#555555' }}>
+                            <Text style={{ 
+                                fontSize: 13, 
+                                fontWeight: isActive ? '800' : '600', 
+                                color: isActive ? '#E8500A' : '#64748B',
+                                letterSpacing: 0.2
+                            }}>
                                 {tab}
                             </Text>
-                            <View style={{ 
-                                backgroundColor: isActive ? 'rgba(255,255,255,0.25)' : '#E8E8E8', 
-                                borderRadius: 10, minWidth: 20, height: 20, 
-                                alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 
-                            }}>
-                                <Text style={{ fontSize: 11, fontWeight: '800', color: isActive ? '#FFFFFF' : '#888888' }}>{count}</Text>
-                            </View>
+                            {count > 0 && (
+                                <View style={{ 
+                                    backgroundColor: isActive ? '#E8500A' : '#E2E8F0', 
+                                    borderRadius: 6, minWidth: 20, height: 20, 
+                                    alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 
+                                }}>
+                                    <Text style={{ fontSize: 10, fontWeight: '800', color: isActive ? '#FFFFFF' : '#64748B' }}>
+                                        {count}
+                                    </Text>
+                                </View>
+                            )}
                         </TouchableOpacity>
                     );
                 })}

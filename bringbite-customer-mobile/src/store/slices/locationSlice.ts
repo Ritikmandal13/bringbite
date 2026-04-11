@@ -1,4 +1,4 @@
-import { createSlice } from '@reduxjs/toolkit';
+import { createSlice, Middleware } from '@reduxjs/toolkit';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const initialState = {
@@ -76,6 +76,34 @@ const locationSlice = createSlice({
         }
     }
 });
+
+export const locationPersistenceMiddleware: Middleware = (store) => (next) => (action: any) => {
+    const result = next(action);
+
+    if (
+        action.type === 'location/setLocation' ||
+        action.type === 'location/removeSavedAddress' ||
+        action.type === 'location/loadSavedAddresses'
+    ) {
+        const state = store.getState().location;
+        
+        // Only persist if we have a valid location
+        if (state.lat && state.lng) {
+            AsyncStorage.setItem('bringbite_location', JSON.stringify({
+                address: state.address,
+                lat: state.lat,
+                lng: state.lng,
+                title: state.title,
+                subtitle: state.subtitle,
+            })).catch((e) => console.warn('[LocationSlice] Failed to persist location:', e));
+        }
+
+        AsyncStorage.setItem('bringbite_saved_addresses', JSON.stringify(state.savedAddresses))
+            .catch((e) => console.warn('[LocationSlice] Failed to persist saved addresses:', e));
+    }
+
+    return result;
+};
 
 export const { setLocation, loadSavedAddresses, removeSavedAddress, openLocationModal, closeLocationModal, setHasInitiatedLocationFlow, setLocationBannerMetrics, setIsCheckingLocationPermission, setSplashAnimationCompleteState } = locationSlice.actions;
 export default locationSlice.reducer;

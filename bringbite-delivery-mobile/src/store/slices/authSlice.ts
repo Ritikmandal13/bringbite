@@ -13,6 +13,13 @@ export interface User {
   isVerified: boolean;
   vehicleType?: string;
   vehicleNumber?: string;
+  city?: string;
+  state?: string;
+  aadharNumber?: string;
+  panNumber?: string;
+  zone?: string;
+  walletBalance?: number;
+  rating?: number;
 }
 
 interface AuthState {
@@ -66,6 +73,55 @@ export const verifyOtp = createAsyncThunk(
 export const login = createAsyncThunk(
   'auth/login',
   async (credentials: any, { rejectWithValue }) => {
+    // Dummy login for testing
+    if (
+      (credentials.email === 'test@test.com' && credentials.password === 'password') ||
+      (credentials.email === '1234567890' && credentials.password === '123456')
+    ) {
+      console.log('Using dummy login credentials');
+      return {
+        token: 'dummy-token-123',
+        partner: {
+          id: 'rider-123',
+          fullName: 'Test Rider',
+          email: 'test@test.com',
+          phone: '1234567890',
+          status: 'active',
+          isAvailable: true,
+          isVerified: true,
+          vehicleType: 'Bike',
+          vehicleNumber: 'TEST-001'
+        }
+      };
+    }
+
+    // Dummy login for testing/demo
+    if (credentials.isTest) {
+      console.log('Using dummy test login credentials');
+      return {
+        token: credentials.token || 'dummy-token-456',
+        partner: {
+          id: credentials.id || 'DEL0000456',
+          fullName: credentials.fullName || 'New Partner',
+          email: credentials.email || '',
+          phone: credentials.phone || '0000000000',
+          status: 'pending',
+          isAvailable: false,
+          isVerified: false,
+          vehicleType: credentials.vehicleType || 'Bike',
+          vehicleNumber: credentials.vehicleNumber || '',
+          city: credentials.city || '',
+          state: credentials.state || '',
+          aadharNumber: credentials.aadharNumber || '',
+          panNumber: credentials.panNumber || '',
+          zone: credentials.zone || 'Not assigned',
+          avatar: credentials.avatar || null,
+          walletBalance: 0,
+          rating: 0
+        }
+      };
+    }
+
     try {
       const response: any = await api.post('/delivery/auth/login', credentials);
       const data = extractData(response);
@@ -93,7 +149,36 @@ export const register = createAsyncThunk(
 
 export const getMe = createAsyncThunk(
   'auth/getMe',
-  async (_, { rejectWithValue }) => {
+  async (_, { getState, rejectWithValue }) => {
+    const state = getState() as RootState;
+    if (state.auth.token === 'dummy-token-123') {
+      return {
+        partner: {
+          id: 'rider-123',
+          fullName: 'Test Rider',
+          email: 'test@test.com',
+          phone: '1234567890',
+          status: 'active',
+          isAvailable: true,
+          isVerified: true
+        }
+      };
+    }
+
+    if (state.auth.token === 'dummy-token-456') {
+      return {
+        partner: {
+          id: 'rider-456',
+          fullName: 'New Partner',
+          email: 'new@test.com',
+          phone: '0000000000',
+          status: 'pending',
+          isAvailable: false,
+          isVerified: false
+        }
+      };
+    }
+
     try {
       const response: any = await api.get('/delivery/auth/me');
       return extractData(response);

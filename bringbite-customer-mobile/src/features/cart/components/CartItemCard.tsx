@@ -5,7 +5,7 @@ import triggerHaptic from '~/src/utils/haptics';
 
 interface CartItemCardProps {
     item: any;
-    onUpdateQty: (itemId: string | number, delta: number) => void;
+    onUpdateQty: (itemId: string | number, delta: number, note?: string) => void;
 }
 
 const QuantityStepper = ({ item, onUpdateQty }: any) => {
@@ -17,7 +17,7 @@ const QuantityStepper = ({ item, onUpdateQty }: any) => {
         } else {
             triggerHaptic('light');
         }
-        onUpdateQty(item.id, delta);
+        onUpdateQty(item.id, delta, item.note);
     };
 
     return (
@@ -50,13 +50,13 @@ export const CartItemCard: React.FC<CartItemCardProps> = ({ item, onUpdateQty })
                 {item.note ? (
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 4 }}>
                         {item.note.split(',').map((tag: string, i: number) => (
-                            <View key={i} style={{ backgroundColor: '#F5F5F5', borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2 }}>
-                                <Text style={{ fontSize: 10, color: '#1C1C2E' }}>{tag.trim()}</Text>
+                            <View key={i} style={{ backgroundColor: '#FFF5F0', borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2, borderWidth: 1, borderColor: '#FF762220' }}>
+                                <Text style={{ fontSize: 10, color: '#E8500A', fontWeight: '600' }}>{tag.trim()}</Text>
                             </View>
                         ))}
                     </View>
                 ) : null}
-                <Text style={{ fontSize: 14, fontWeight: '600', color: '#1C1C2E', marginTop: 4 }}>₹{item.price * item.qty}</Text>
+                <Text style={{ fontSize: 14, fontWeight: '700', color: '#1C1C2E', marginTop: 6 }}>₹{item.price * item.qty}</Text>
             </View>
             <QuantityStepper item={item} onUpdateQty={onUpdateQty} />
         </View>

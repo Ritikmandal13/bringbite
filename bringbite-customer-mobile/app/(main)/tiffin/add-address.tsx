@@ -30,7 +30,7 @@ export default function AddAddressScreen() {
     const [isSaving, setIsSaving] = useState(false);
 
     const handleSave = () => {
-        import('expo-haptics').then(H => H.impactAsync(H.ImpactFeedbackStyle.Heavy));
+        triggerHaptic('heavy');
         setIsSaving(true);
 
         const fullLabel = label === 'Other' ? (customLabel || 'Other Location') : label;

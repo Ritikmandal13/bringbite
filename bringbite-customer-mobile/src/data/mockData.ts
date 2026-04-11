@@ -234,11 +234,92 @@ export const pastOrders = [
 export const menuItems = {
   1: {
       "Bestsellers": [
-          { id: 101, name: "Special Thali", price: 299, image: "https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=400&q=80", isVeg: true, isBestseller: true },
-          { id: 103, name: "Chole Bhature", price: 180, image: "https://images.unsplash.com/photo-1626132647523-66f5bf3a1050?auto=format&fit=crop&w=400&q=80", isVeg: true, isBestseller: true },
-          { id: 104, name: "Masala Dosa", price: 140, image: "https://images.unsplash.com/photo-1589301760014-d929f3979dbc?auto=format&fit=crop&w=400&q=80", isVeg: true, isBestseller: true },
-          { id: 105, name: "Raj Kachori", price: 120, image: "https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=400&q=80", isVeg: true, isBestseller: true },
-          { id: 106, name: "Paneer Tikka", price: 220, image: "https://images.unsplash.com/photo-1567188040759-fbca1883ed6d?auto=format&fit=crop&w=400&q=80", isVeg: true, isBestseller: true },
+          { 
+            id: 101, 
+            name: "Special Thali", 
+            price: 299, 
+            image: "https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=400&q=80", 
+            isVeg: true, 
+            isBestseller: true, 
+            isCustomizable: true,
+            description: "Paneer butter masala, dal makhani, mix veg, raita, rice, 2 roti, and dessert.",
+            customizations: [
+              {
+                groupName: "Choice of Beverage",
+                type: "radio",
+                required: true,
+                options: [
+                  { name: "Sweet Lassi", price: 0 },
+                  { name: "Masala Chaach", price: 0 },
+                  { name: "Coke (250ml)", price: 40 },
+                ]
+              },
+              {
+                groupName: "Add Ons",
+                type: "checkbox",
+                required: false,
+                options: [
+                  { name: "Extra Butter Roti", price: 20 },
+                  { name: "Extra Paneer Sabzi", price: 80 },
+                  { name: "Extra Dessert", price: 50 },
+                ]
+              }
+            ]
+          },
+          { id: 103, name: "Chole Bhature", price: 180, image: "https://images.unsplash.com/photo-1626132647523-66f5bf3a1050?auto=format&fit=crop&w=400&q=80", isVeg: true, isBestseller: true, description: "Classic Haldiram's style chole served with two fluffy bhature." },
+          { 
+            id: 104, 
+            name: "Masala Dosa", 
+            price: 140, 
+            image: "https://images.unsplash.com/photo-1589301760014-d929f3979dbc?auto=format&fit=crop&w=400&q=80", 
+            isVeg: true, 
+            isBestseller: true, 
+            isCustomizable: true,
+            description: "Crispy dosa with potato masala filling, served with sambar and chutney.",
+            customizations: [
+              {
+                groupName: "Choice of Chutney",
+                type: "checkbox",
+                required: false,
+                options: [
+                  { name: "Extra Coconut Chutney", price: 0 },
+                  { name: "Tomato Chutney", price: 0 },
+                  { name: "Spicy Garlic Chutney", price: 10 },
+                ]
+              }
+            ]
+          },
+          { id: 105, name: "Raj Kachori", price: 120, image: "https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=400&q=80", isVeg: true, isBestseller: true, description: "The king of chaats - crispy kachori filled with sprouts, chutneys, and yogurt." },
+          { id: 106, name: "Paneer Tikka", price: 220, image: "https://images.unsplash.com/photo-1567188040759-fbca1883ed6d?auto=format&fit=crop&w=400&q=80", isVeg: true, isBestseller: true, description: "Cottage cheese marinated in spices and grilled to perfection." },
+      ],
+      "Starters": [
+          { id: 107, name: "Samosa (2 pcs)", price: 40, image: "https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=400&q=80", isVeg: true },
+          { id: 108, name: "Paneer Pakora", price: 130, image: "https://images.unsplash.com/photo-1567188040759-fbca1883ed6d?auto=format&fit=crop&w=400&q=80", isVeg: true },
+          { id: 109, name: "Hara Bhara Kabab", price: 160, image: "https://images.unsplash.com/photo-1567188040759-fbca1883ed6d?auto=format&fit=crop&w=400&q=80", isVeg: true },
+          { id: 110, name: "Dahi Vada", price: 110, image: "https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=400&q=80", isVeg: true },
+      ],
+      "Main Course": [
+          { id: 111, name: "Dal Makhani", price: 190, image: "https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=400&q=80", isVeg: true },
+          { id: 112, name: "Paneer Butter Masala", price: 240, image: "https://images.unsplash.com/photo-1567188040759-fbca1883ed6d?auto=format&fit=crop&w=400&q=80", isVeg: true },
+          { id: 113, name: "Mix Veg", price: 170, image: "https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=400&q=80", isVeg: true },
+          { id: 114, name: "Jeera Rice", price: 130, image: "https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=400&q=80", isVeg: true },
+          { id: 115, name: "Veg Pulao", price: 160, image: "https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=400&q=80", isVeg: true },
+      ],
+      "Breads": [
+          { id: 116, name: "Butter Tandoori Roti", price: 25, image: "https://images.unsplash.com/photo-1534422298391-e4f8c170db0a?auto=format&fit=crop&w=400&q=80", isVeg: true },
+          { id: 117, name: "Butter Naan", price: 55, image: "https://images.unsplash.com/photo-1534422298391-e4f8c170db0a?auto=format&fit=crop&w=400&q=80", isVeg: true },
+          { id: 118, name: "Garlic Naan", price: 65, image: "https://images.unsplash.com/photo-1534422298391-e4f8c170db0a?auto=format&fit=crop&w=400&q=80", isVeg: true },
+          { id: 119, name: "Lachha Paratha", price: 45, image: "https://images.unsplash.com/photo-1534422298391-e4f8c170db0a?auto=format&fit=crop&w=400&q=80", isVeg: true },
+      ],
+      "Desserts": [
+          { id: 120, name: "Gulab Jamun (2 pcs)", price: 60, image: "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=400&q=80", isVeg: true },
+          { id: 121, name: "Rasmalai (2 pcs)", price: 85, image: "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=400&q=80", isVeg: true },
+          { id: 122, name: "Kaju Katli (250g)", price: 250, image: "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=400&q=80", isVeg: true },
+      ],
+      "Beverages": [
+          { id: 123, name: "Sweet Lassi", price: 70, image: "https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=400&q=80", isVeg: true },
+          { id: 124, name: "Masala Chai", price: 30, image: "https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=400&q=80", isVeg: true },
+          { id: 125, name: "Cold Coffee", price: 110, image: "https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=400&q=80", isVeg: true },
       ]
   },
   2: {
