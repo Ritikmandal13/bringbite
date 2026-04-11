@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { View, Text, ScrollView, TouchableOpacity, Image, StyleSheet, Alert, Platform, ToastAndroid, Linking, Modal, Pressable } from "react-native";
+import { View, Text, ScrollView, TouchableOpacity, Image, StyleSheet, Platform, Linking, Modal, Pressable } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { 
   Package, MapPin, CreditCard, Heart, ChevronRight, ChevronLeft, LogOut, Star, Edit2, Bell, Shield, HelpCircle, User, Coffee, Gift, Info
@@ -13,20 +13,13 @@ import triggerHaptic from "~/src/utils/haptics";
 import { StatusBar } from "expo-status-bar";
 import * as ImagePicker from 'expo-image-picker';
 import * as Clipboard from 'expo-clipboard';
-
-// Simulated universal toast
-const showToast = (msg: string) => {
-  if (Platform.OS === 'android') {
-    ToastAndroid.show(msg, ToastAndroid.SHORT);
-  } else {
-    Alert.alert("Notice", msg);
-  }
-};
+import { useAppUI } from "~/src/context/AppUIProvider";
 
 export default function ProfileScreen() {
   const router = useRouter();
   const dispatch = useDispatch();
   const insets = useSafeAreaInsets();
+  const { showToast } = useAppUI();
   
   // Real or mock user state
   const { user } = useSelector((state: RootState) => state.user);
@@ -86,7 +79,7 @@ export default function ProfileScreen() {
         { label: 'Refer & Earn', icon: Gift, route: null, mockToast: 'Code copied!', action: async () => {
             triggerHaptic('medium');
             await Clipboard.setStringAsync('BRING50');
-            showToast('Code copied!');
+            showToast({ type: 'success', message: 'Code copied!' });
         }},
         { label: 'Help & Support', icon: HelpCircle, route: null, mockToast: 'Opening chat...' },
         { label: 'About BringBite', icon: Info, route: null, mockToast: 'BringBite User App v1.0.0' },
@@ -102,7 +95,7 @@ export default function ProfileScreen() {
       return;
     }
     if (mockToast) {
-      showToast(mockToast);
+      showToast({ type: 'info', message: mockToast });
     } else if (route) {
       router.push(route as any);
     }
@@ -110,7 +103,7 @@ export default function ProfileScreen() {
 
   return (
     <View style={styles.container}>
-      <StatusBar style="light" />
+      <StatusBar style="light" backgroundColor="transparent" translucent={true} />
 
       {/* Guest Banner Notice */}
       {!isLoggedIn && (

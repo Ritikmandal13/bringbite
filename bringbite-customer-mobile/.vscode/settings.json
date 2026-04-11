@@ -1,0 +1,12 @@
+{
+  "java.project.importHint": "whenEmpty",
+  "java.import.exclusions": [
+    "**/node_modules/**",
+    "**/.metadata/**",
+    "**/archetype/**",
+    "**/META-INF/maven/**"
+  ],
+  "java.configuration.updateBuildConfiguration": "automatic",
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "typescript.enablePromptUseWorkspaceTsdk": true
+}

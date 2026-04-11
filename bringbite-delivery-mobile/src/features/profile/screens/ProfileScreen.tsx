@@ -1,427 +1,275 @@
-import React, { useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import React from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, SafeAreaView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { logout } from '../../../store/slices/authSlice';
-import { fetchStats } from '../../../store/slices/riderSlice';
 import Colors from '../../../constants/Colors';
 
 const ProfileScreen = () => {
   const navigation = useNavigation();
   const dispatch = useAppDispatch();
   const { user } = useAppSelector((state) => state.auth);
-  const { stats, performanceStats } = useAppSelector((state) => state.rider);
-
-  useEffect(() => {
-    dispatch(fetchStats());
-  }, []);
 
   const handleLogout = () => {
-    Alert.alert(
-      'Logout',
-      'Are you sure you want to logout?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Logout',
-          style: 'destructive',
-          onPress: () => {
-            dispatch(logout());
-          }
-        }
-      ]
-    );
+    dispatch(logout());
   };
 
-  const menuItems = [
-    { label: 'Bank Account & Payouts', icon: 'card-outline', color: Colors.success },
-    { label: 'Performance & Goals', icon: 'stats-chart-outline', color: Colors.warning },
-    { label: 'Identity & Documents', icon: 'document-text-outline', color: '#2563EB' },
-    { label: 'Notification Settings', icon: 'notifications-outline', color: '#F59E0B' },
-    { label: 'Security & Password', icon: 'shield-checkmark-outline', color: '#A855F7' },
-    { label: 'Support & Help Center', icon: 'help-circle-outline', color: Colors.textSecondary }
-  ];
-
-  const getInitials = (name: string) => {
-    return name.split(' ').map(n => n[0]).join('').toUpperCase();
-  };
+  const SectionItem = ({ icon, label, onPress, color = Colors.text, showArrow = true, isRed = false }: any) => (
+    <TouchableOpacity style={styles.sectionItem} onPress={onPress}>
+      <View style={styles.sectionItemLeft}>
+        <Ionicons name={icon} size={22} color={isRed ? '#DC2626' : '#334155'} />
+        <Text style={[styles.sectionItemLabel, { color: isRed ? '#DC2626' : color }]}>{label}</Text>
+      </View>
+      {showArrow && <Ionicons name="chevron-forward" size={20} color="#94A3B8" />}
+    </TouchableOpacity>
+  );
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <View style={styles.profileHeader}>
-        <View style={styles.avatarContainer}>
-          <View style={styles.avatar}>
-            {user?.avatar ? (
-              <Text>Image</Text>
-            ) : (
-              <Text style={styles.avatarText}>{getInitials(user?.fullName || 'U')}</Text>
-            )}
-          </View>
-          <TouchableOpacity style={styles.cameraButton}>
-            <Ionicons name="camera" size={14} color="#fff" />
+    <SafeAreaView style={styles.container}>
+      {/* Safe Area Header */}
+      <View style={styles.header}>
+        <View style={styles.navRow}>
+          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+            <Ionicons name="arrow-back" size={24} color="#0F172A" />
           </TouchableOpacity>
-          <View style={styles.verifiedBadge}>
-            <Ionicons name="shield-checkmark" size={10} color="#fff" />
-            <Text style={styles.verifiedText}>{user?.isVerified ? 'Verified' : 'Pending'}</Text>
-          </View>
+          <Text style={styles.headerTitle}>Profile</Text>
+          <View style={{ width: 40 }} />
         </View>
 
-        <Text style={styles.profileName}>{user?.fullName}</Text>
-        <Text style={styles.profileId}>ID: {user?.id.substring(0, 8).toUpperCase()}</Text>
-
-        <View style={styles.profileStats}>
-          <View style={styles.profileStat}>
-            <Text style={styles.profileStatValue}>
-              {performanceStats?.overview?.totalDeliveries ?? stats.totalDeliveries}
-            </Text>
-            <Text style={styles.profileStatLabel}>Orders</Text>
+        <TouchableOpacity onPress={() => (navigation as any).navigate('ProfileDetails')} style={styles.profileHeaderContent}>
+          <View>
+             <View style={styles.nameRow}>
+                <Text style={styles.userName} numberOfLines={1}>{user?.fullName || 'User'}</Text>
+                <Ionicons name="chevron-forward" size={18} color="#0F172A" />
+             </View>
+             <Text style={styles.userId}>{user?.id || 'DEL000000'}</Text>
           </View>
-          <View style={styles.profileStatDivider} />
-          <View style={styles.profileStat}>
-            <Text style={styles.profileStatValue}>
-              {performanceStats?.overview?.rating > 0
-                ? performanceStats.overview.rating.toFixed(1)
-                : (stats.rating > 0 ? stats.rating.toFixed(1) : '—')}
-            </Text>
-            <Text style={styles.profileStatLabel}>Rating</Text>
-          </View>
-          <View style={styles.profileStatDivider} />
-          <View style={styles.profileStat}>
-            <Text style={[
-              styles.profileStatValue,
-              { color: user?.isAvailable ? Colors.success : Colors.textSecondary }
-            ]}>
-              {user?.isAvailable ? 'Online' : 'Offline'}
-            </Text>
-            <Text style={styles.profileStatLabel}>Status</Text>
-          </View>
-        </View>
-      </View>
-
-      <View style={styles.vehicleCard}>
-        <View style={styles.vehicleHeader}>
-          <Text style={styles.vehicleTitle}>Vehicle Information</Text>
-          <TouchableOpacity>
-            <Text style={styles.vehicleEdit}>Edit</Text>
-          </TouchableOpacity>
-        </View>
-        <View style={styles.vehicleContent}>
-          <View style={styles.vehicleIcon}>
-            <Ionicons name="bicycle" size={24} color={Colors.primary} />
-          </View>
-          <View style={styles.vehicleInfo}>
-            <Text style={styles.vehicleName}>{user?.vehicleType || 'Not Set'}</Text>
-            <Text style={styles.vehicleNumber}>{user?.vehicleNumber || 'No Number'}</Text>
-          </View>
-          <View style={[
-            styles.vehicleStatus,
-            { backgroundColor: user?.isVerified ? `${Colors.success}15` : '#FEF3C7' }
-          ]}>
-            <Text style={[
-              styles.vehicleStatusText,
-              { color: user?.isVerified ? Colors.success : '#D97706' }
-            ]}>
-              {user?.isVerified ? 'Verified' : 'Pending'}
-            </Text>
-          </View>
-        </View>
-      </View>
-
-      <View style={styles.menuCard}>
-        {menuItems.map((item, idx) => (
-          <TouchableOpacity
-            key={item.label}
-            style={[styles.menuItem, idx !== menuItems.length - 1 && styles.menuItemBorder]}
-          >
-            <View style={styles.menuItemLeft}>
-              <View style={styles.menuItemIcon}>
-                <Ionicons name={item.icon as any} size={20} color={Colors.textSecondary} />
+          
+          <View style={styles.avatarWrapper}>
+            <View style={styles.avatarCircle}>
+              {user?.avatar ? (
+                <Image source={{ uri: user.avatar }} style={styles.avatarImage} />
+              ) : (
+                <Ionicons name="person" size={30} color="#CBD5E1" />
+              )}
+              <View style={styles.badge}>
+                <Ionicons name="briefcase" size={10} color="#fff" />
               </View>
-              <Text style={styles.menuItemLabel}>{item.label}</Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color={Colors.textSecondary} />
-          </TouchableOpacity>
-        ))}
+          </View>
+        </TouchableOpacity>
       </View>
 
-      <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
-        <Ionicons name="log-out-outline" size={18} color="#DC2626" />
-        <Text style={styles.logoutText}>Logout Account</Text>
-      </TouchableOpacity>
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        {/* Trips History Card */}
+        <TouchableOpacity style={styles.mainCard}>
+          <Ionicons name="bicycle-outline" size={32} color="#334155" />
+          <Text style={styles.mainCardText}>Trips history</Text>
+        </TouchableOpacity>
 
-      <Text style={styles.version}>BringBite Partner v2.4.0</Text>
-    </ScrollView>
+        {/* Referral Card */}
+        <TouchableOpacity style={styles.referralCard}>
+          <View style={styles.referralLeft}>
+            <Text style={styles.referralTitle}>₹2000 referral bonus</Text>
+            <Text style={styles.referralSubtitle}>Refer your friend and earn</Text>
+          </View>
+          <Text style={styles.rupeeIcon}>₹</Text>
+        </TouchableOpacity>
+
+        {/* Support Section */}
+        <Text style={styles.sectionHeading}>Support</Text>
+        <View style={styles.cardList}>
+          <SectionItem icon="ticket-outline" label="Support tickets" />
+        </View>
+
+        {/* Partner Options Section */}
+        <Text style={styles.sectionHeading}>Partner options</Text>
+        <View style={styles.cardList}>
+          <SectionItem icon="notifications-outline" label="Order alert sound" />
+        </View>
+
+        {/* Logout Section */}
+        <View style={[styles.cardList, { marginTop: 10 }]}>
+           <SectionItem icon="log-out-outline" label="Log out" onPress={handleLogout} isRed />
+        </View>
+
+        <Text style={styles.version}>BringBite v1.0.0</Text>
+      </ScrollView>
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: '#F3F4F6',
   },
-  content: {
-    padding: 20,
-    paddingTop: 60,
-    gap: 20,
-  },
-  profileHeader: {
+  header: {
     backgroundColor: '#fff',
-    borderRadius: 24,
-    padding: 24,
+    paddingHorizontal: 15,
+    paddingTop: Platform.OS === 'android' ? 45 : 10,
+    paddingBottom: 25,
+  },
+  navRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
+    justifyContent: 'space-between',
+    marginBottom: 20,
   },
-  avatarContainer: {
-    position: 'relative',
-    marginBottom: 16,
+  backButton: {
+    padding: 5,
+    marginLeft: -5,
   },
-  avatar: {
-    width: 96,
-    height: 96,
-    backgroundColor: Colors.primary,
-    borderRadius: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 4,
-    borderColor: '#fff',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  avatarText: {
-    fontSize: 32,
+  headerTitle: {
+    fontSize: 18,
     fontWeight: '800',
-    color: '#fff',
-    letterSpacing: -1,
+    color: '#0F172A',
   },
-  cameraButton: {
+  profileHeaderContent: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 5,
+  },
+  nameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 4,
+  },
+  userName: {
+    fontSize: 24,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  userId: {
+    fontSize: 14,
+    color: '#64748B',
+    fontWeight: '600',
+  },
+  avatarWrapper: {
+    position: 'relative',
+  },
+  avatarCircle: {
+    width: 65,
+    height: 65,
+    borderRadius: 33,
+    backgroundColor: '#E2E8F0',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    overflow: 'hidden'
+  },
+  avatarImage: {
+    width: '100%',
+    height: '100%',
+  },
+  badge: {
     position: 'absolute',
     bottom: 0,
     right: 0,
-    width: 32,
-    height: 32,
-    backgroundColor: Colors.primary,
-    borderRadius: 12,
-    alignItems: 'center',
+    backgroundColor: '#334155',
+    width: 22,
+    height: 22,
+    borderRadius: 11,
     justifyContent: 'center',
+    alignItems: 'center',
     borderWidth: 2,
     borderColor: '#fff',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
   },
-  verifiedBadge: {
-    position: 'absolute',
-    top: -12,
-    right: -12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: Colors.success,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 20,
-    borderWidth: 2,
-    borderColor: '#fff',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  verifiedText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#fff',
-  },
-  profileName: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: Colors.text,
-    marginBottom: 4,
-  },
-  profileId: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: Colors.textSecondary,
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-    marginBottom: 24,
-  },
-  profileStats: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 32,
-    paddingTop: 24,
-    borderTopWidth: 1,
-    borderTopColor: Colors.lightGray,
-    width: '100%',
-    justifyContent: 'center',
-  },
-  profileStat: {
-    alignItems: 'center',
-  },
-  profileStatValue: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: Colors.text,
-    marginBottom: 4,
-  },
-  profileStatLabel: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: Colors.textSecondary,
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-  },
-  profileStatDivider: {
-    width: 1,
-    height: 32,
-    backgroundColor: Colors.lightGray,
-  },
-  vehicleCard: {
-    backgroundColor: '#fff',
-    borderRadius: 20,
-    padding: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  vehicleHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  vehicleTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: Colors.text,
-  },
-  vehicleEdit: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: Colors.primary,
-    textTransform: 'uppercase',
-    letterSpacing: 1.5,
-  },
-  vehicleContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 16,
-    backgroundColor: Colors.lightGray,
-    padding: 16,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-  },
-  vehicleIcon: {
-    width: 48,
-    height: 48,
-    backgroundColor: `${Colors.primary}15`,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  vehicleInfo: {
-    flex: 1,
-  },
-  vehicleName: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: Colors.text,
-    marginBottom: 4,
-  },
-  vehicleNumber: {
-    fontSize: 12,
-    color: Colors.textSecondary,
-    fontFamily: 'monospace',
-  },
-  vehicleStatus: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
-  },
-  vehicleStatusText: {
-    fontSize: 10,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-  },
-  menuCard: {
-    backgroundColor: '#fff',
-    borderRadius: 20,
-    overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  menuItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  scrollContent: {
     padding: 20,
   },
-  menuItemBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.lightGray,
-  },
-  menuItemLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 16,
-    flex: 1,
-  },
-  menuItemIcon: {
-    width: 40,
-    height: 40,
-    backgroundColor: Colors.lightGray,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  menuItemLabel: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: Colors.text,
-  },
-  logoutButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
+  mainCard: {
     backgroundColor: '#fff',
     borderRadius: 16,
-    paddingVertical: 16,
-    borderWidth: 2,
-    borderColor: '#FEE2E2',
+    padding: 25,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 15,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 5,
+    elevation: 2,
   },
-  logoutText: {
+  mainCardText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#DC2626',
+    color: '#0F172A',
+    marginTop: 10,
+  },
+  referralCard: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 20,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 25,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 5,
+    elevation: 2,
+  },
+  referralLeft: {
+    flex: 1,
+  },
+  referralTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#4B3621', // Dark brownish as in screenshot
+    marginBottom: 4,
+  },
+  referralSubtitle: {
+    fontSize: 14,
+    color: '#94A3B8',
+    fontWeight: '600',
+  },
+  rupeeIcon: {
+    fontSize: 40,
+    color: '#EAB308',
+    fontWeight: '300',
+  },
+  sectionHeading: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#0F172A',
+    marginBottom: 12,
+  },
+  cardList: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    overflow: 'hidden',
+    marginBottom: 25,
+  },
+  sectionItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 18,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F1F5F9',
+  },
+  sectionItemLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 15,
+  },
+  sectionItemLabel: {
+    fontSize: 15,
+    fontWeight: '600',
   },
   version: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: Colors.textSecondary,
     textAlign: 'center',
-    textTransform: 'uppercase',
-    letterSpacing: 2,
-    paddingTop: 16,
-  },
+    color: '#94A3B8',
+    fontSize: 12,
+    marginTop: 10,
+    marginBottom: 40,
+  }
 });
 
 export default ProfileScreen;

@@ -8,7 +8,7 @@ interface RestaurantInfoCardProps {
 
 export const RestaurantInfoCard: React.FC<RestaurantInfoCardProps> = ({ restaurant }) => {
     return (
-        <View style={{ backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingBottom: 16, marginTop: -20, zIndex: 2 }}>
+        <View style={{ backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingBottom: 4, marginTop: -20, zIndex: 2 }}>
             <View style={{ padding: 20 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                     <View style={{ flex: 1 }}>

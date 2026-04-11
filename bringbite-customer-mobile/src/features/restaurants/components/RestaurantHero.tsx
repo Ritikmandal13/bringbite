@@ -27,21 +27,31 @@ export const RestaurantHero: React.FC<RestaurantHeroProps> = ({
     HERO_HEIGHT
 }) => {
     return (
-        <Animated.View style={{ 
+        <View style={{ 
             height: HERO_HEIGHT, 
             backgroundColor: restaurant.bgColor || '#000000', 
-            transform: [{ translateY: imageTranslateY }, { scale: imageScale }],
             overflow: 'hidden'
         }}>
-            <Image 
+            <Animated.Image 
                 source={typeof restaurant.bannerImage === 'string' ? { uri: restaurant.bannerImage } : restaurant.bannerImage} 
-                style={{ width: '100%', height: '100%' }} 
+                style={{ 
+                    width: '100%', 
+                    height: '125%', // Increased height to cover parallax gaps
+                    position: 'absolute',
+                    top: '-12.5%', // Center the oversized image
+                    transform: [{ translateY: imageTranslateY }, { scale: imageScale }],
+                }} 
                 resizeMode="cover" 
             />
-            <LinearGradient 
-                colors={['rgba(0,0,0,0.3)', 'transparent']} 
-                style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 80 }} 
-            />
+            <Animated.View style={{ 
+                position: 'absolute', top: 0, left: 0, right: 0, height: 80,
+                transform: [{ translateY: imageTranslateY }]
+            }}>
+                <LinearGradient 
+                    colors={['rgba(0,0,0,0.5)', 'transparent']} 
+                    style={{ flex: 1 }} 
+                />
+            </Animated.View>
 
             <View style={{
                 position: 'absolute', 
@@ -61,7 +71,7 @@ export const RestaurantHero: React.FC<RestaurantHeroProps> = ({
                     </TouchableOpacity>
                 </View>
             </View>
-        </Animated.View>
+        </View>
     );
 };
 

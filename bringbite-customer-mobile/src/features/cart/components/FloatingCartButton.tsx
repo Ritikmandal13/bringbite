@@ -22,7 +22,7 @@ const safelyNavigateToRestaurant = (router: any, id: string | number) => {
   if (globalNavLock) return;
   globalNavLock = true;
   router.push(`/restaurant/${id}` as any);
-  setTimeout(() => { globalNavLock = false; }, 800);
+  setTimeout(() => { globalNavLock = false; }, 250);
 };const FloatingCartButton = () => {
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     
@@ -116,8 +116,11 @@ const safelyNavigateToRestaurant = (router: any, id: string | number) => {
         setShowDeleteModal(true);
     };
 
-    const hideOnRoutes = ['/cart', '/(main)/cart', '/auth', '/user-setup', '/addresses'];
-    const isHidden = cart.length === 0 || hideOnRoutes.includes(pathname) || isBannerVisible || isChecking;
+    const isHomeScreen = ['/', '/index', '/(tabs)', '/(tabs)/index', '/(main)/(tabs)', '/(main)/(tabs)/index'].includes(pathname);
+    const isRestaurantMenu = pathname.startsWith('/restaurant') || pathname.startsWith('/(main)/restaurant');
+    const shouldShow = isHomeScreen || isRestaurantMenu;
+    
+    const isHidden = cart.length === 0 || !shouldShow || isBannerVisible || isChecking;
 
     const restaurantName = currentRestaurantName || "Restaurant";
     const restaurantImage = cart[0]?.image || 'https://via.placeholder.com/46'; // Fallback
@@ -172,7 +175,7 @@ const safelyNavigateToRestaurant = (router: any, id: string | number) => {
                         
                         <View style={{ flexDirection: 'row', gap: 12, marginTop: 28, width: '100%' }}>
                             <TouchableOpacity 
-                                onPress={() => setShowDeleteModal(false)}
+                                onPress={() => { triggerHaptic('light'); setShowDeleteModal(false); }}
                                 activeOpacity={0.8}
                                 style={{ flex: 1, height: 46, borderRadius: 100, backgroundColor: '#F5F5F7', alignItems: 'center', justifyContent: 'center' }}
                             >
@@ -180,6 +183,7 @@ const safelyNavigateToRestaurant = (router: any, id: string | number) => {
                             </TouchableOpacity>
                             <TouchableOpacity 
                                 onPress={() => {
+                                    triggerHaptic('heavy');
                                     setShowDeleteModal(false);
                                     dispatch(clearCart());
                                 }}

@@ -1,5 +1,5 @@
 import React, { useRef, useEffect } from 'react';
-import { View, Text, TouchableOpacity, Modal, ScrollView, Image, Dimensions, PanResponder, Animated as RNAnimated } from 'react-native';
+import { View, Text, TouchableOpacity, Modal, ScrollView, Image, Dimensions, PanResponder, Animated as RNAnimated, StyleSheet } from 'react-native';
 import { X, Minus, Plus, Zap, Clock } from 'lucide-react-native';
 import { useSelector, useDispatch } from 'react-redux';
 import { updateQty, setIsCartOpen } from '~/src/store/slices/cartSlice';
@@ -55,7 +55,7 @@ const CartBottomSheet = () => {
 
     const handleQty = (item: any, delta: number) => {
         triggerHaptic('light');
-        dispatch(updateQty({ itemId: item.id, delta }));
+        dispatch(updateQty({ itemId: item.id, delta, note: item.note }));
     };
 
     const slideAnim = useRef(new RNAnimated.Value(SCREEN_HEIGHT)).current;
@@ -116,12 +116,15 @@ const CartBottomSheet = () => {
     const isHidden = !isCartOpen || pathname === '/cart';
 
     return (
-        <View style={{ 
-            ...StyleSheet.absoluteFillObject, 
-            zIndex: 9999, 
-            justifyContent: 'flex-end',
-            display: isHidden ? 'none' : 'flex'
-        }}>
+        <View 
+            style={{ 
+                ...StyleSheet.absoluteFillObject, 
+                zIndex: 9999, 
+                justifyContent: 'flex-end',
+                opacity: isHidden ? 0 : 1
+            }}
+            pointerEvents={isHidden ? 'none' : 'auto'}
+        >
             {/* Backdrop */}
             <RNAnimated.View style={{
                 ...StyleSheet.absoluteFillObject,
@@ -165,8 +168,8 @@ const CartBottomSheet = () => {
 
                 {/* Items */}
                 <ScrollView style={{ paddingHorizontal: 20 }} showsVerticalScrollIndicator={false}>
-                    {cart.map((item) => (
-                        <View key={item.id} style={{
+                    {cart.map((item, index) => (
+                        <View key={`${item.id}_${item.note || ''}_${index}`} style={{
                             flexDirection: 'row', alignItems: 'center', marginBottom: 16,
                         }}>
                             <Image
@@ -233,5 +236,4 @@ const CartBottomSheet = () => {
     );
 };
 
-import { StyleSheet } from 'react-native';
 export default CartBottomSheet;

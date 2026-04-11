@@ -53,7 +53,7 @@ export default function SaveAddressScreen() {
       } else if (params.redirect) {
          router.navigate(params.redirect as any);
       } else {
-         router.navigate('/(tabs)');
+         router.navigate('/(tabs)' as any);
       }
     }, 200);
   };
@@ -107,11 +107,12 @@ export default function SaveAddressScreen() {
            <Text style={{ flex: 1, textAlign: 'center', fontSize: 18, fontWeight: '800', color: THEME.navy, marginRight: 40 }}>Save Delivery Address</Text>
         </View>
 
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
           <ScrollView 
             style={{ flex: 1 }}
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{ padding: 20, paddingBottom: 40 }}
+            keyboardShouldPersistTaps="handled"
           >
             
             {/* Header: Delivering to Card */}
@@ -180,7 +181,7 @@ export default function SaveAddressScreen() {
         </KeyboardAvoidingView>
 
         {/* Footer: Confirm Button */}
-        <View style={{ padding: 20, borderTopWidth: 1, borderTopColor: '#F2F2F2', paddingBottom: Math.max(insets.bottom, 20) }}>
+        <View style={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: Math.max(insets.bottom + 12, 24), borderTopWidth: 1, borderTopColor: '#F2F2F2' }}>
             <TouchableOpacity
                 activeOpacity={1}
                 onPressIn={() => Animated.spring(btnScaleAnim, { toValue: 0.97, useNativeDriver: true }).start()}

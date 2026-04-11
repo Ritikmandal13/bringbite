@@ -10,6 +10,8 @@ interface SearchBarProps {
   onClear: () => void;
   onSubmit: (text: string) => void;
   placeholder?: string;
+  editable?: boolean;
+  onPress?: () => void;
 }
 
 // Internal AutoTicker for the SearchBar placeholder
@@ -61,6 +63,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   onMicPress,
   onClear,
   onSubmit,
+  editable = true,
+  onPress
 }) => {
   const [isFocused, setIsFocused] = useState(false);
 
@@ -73,7 +77,11 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         </View>
 
         {/* Middle: Text Input & Animated Placeholder */}
-        <View style={styles.inputWrapper}>
+        <TouchableOpacity 
+           style={styles.inputWrapper} 
+           activeOpacity={onPress ? 0.7 : 1} 
+           onPress={onPress}
+        >
           {!value && !isFocused && (
             <View style={styles.tickerContainer} pointerEvents="none">
               <Text style={styles.tickerPrefix}>Search for </Text>
@@ -82,19 +90,22 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               </View>
             </View>
           )}
-          <TextInput
-            style={styles.input}
-            value={value}
-            onChangeText={onChangeText}
-            onFocus={() => setIsFocused(true)}
-            onBlur={() => setIsFocused(false)}
-            placeholder=""
-            placeholderTextColor="transparent"
-            returnKeyType="search"
-            onSubmitEditing={() => onSubmit(value)}
-            selectionColor="#FF6B00"
-          />
-        </View>
+          <View style={{ flex: 1 }} pointerEvents={editable ? "auto" : "none"}>
+              <TextInput
+                style={styles.input}
+                value={value}
+                onChangeText={onChangeText}
+                onFocus={() => setIsFocused(true)}
+                onBlur={() => setIsFocused(false)}
+                placeholder=""
+                placeholderTextColor="transparent"
+                returnKeyType="search"
+                onSubmitEditing={() => onSubmit(value)}
+                selectionColor="#FF6B00"
+                editable={editable}
+              />
+          </View>
+        </TouchableOpacity>
 
         {/* Right Side: Mic or Clear Icon */}
         <TouchableOpacity

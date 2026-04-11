@@ -1,28 +1,34 @@
 import React, { useState, useRef } from "react";
 import { 
   View, Text, TextInput, TouchableOpacity, StyleSheet, Platform, 
-  KeyboardAvoidingView, ScrollView, Alert, TouchableWithoutFeedback, Keyboard, Pressable
+  KeyboardAvoidingView, ScrollView, TouchableWithoutFeedback, Keyboard, Pressable
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ChevronLeft, Lock, Pencil, Check } from "lucide-react-native";
+import { ChevronLeft, Lock, Pencil, Check, X } from "lucide-react-native";
 import { useRouter } from "expo-router";
 import { useSelector, useDispatch } from "react-redux";
 import { RootState } from "~/src/store/store";
 import { login } from "~/src/store/slices/userSlice";
 import { StatusBar } from "expo-status-bar";
 import triggerHaptic from "~/src/utils/haptics";
+import { useAppUI } from "~/src/context/AppUIProvider";
 
 export default function EditProfileScreen() {
   const router = useRouter();
   const dispatch = useDispatch();
   const { user } = useSelector((state: RootState) => state.user);
+  const { showAlert, showToast } = useAppUI();
   
   // Field States
   const [name, setName] = useState(user?.name || '');
   const [email, setEmail] = useState(user?.email || '');
 
-  // Focus States
-  const [activeInput, setActiveInput] = useState<string | null>(null);
+  // Edit mode per field — locked by default
+  const [editingField, setEditingField] = useState<string | null>(null);
+
+  // Validation errors
+  const [nameError, setNameError] = useState('');
+  const [emailError, setEmailError] = useState('');
 
   const nameRef = useRef<TextInput>(null);
   const emailRef = useRef<TextInput>(null);
@@ -33,8 +39,100 @@ export default function EditProfileScreen() {
   const hasChanged = name.trim() !== (user?.name || '') || email.trim() !== (user?.email || '');
 
   const validateEmail = (e: string) => {
+    if (!e) return true; // email is optional
     const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     return regex.test(e);
+  };
+
+  const validateName = (n: string) => {
+    const trimmed = n.trim();
+    if (trimmed.length === 0) return 'Name is required';
+    if (trimmed.length < 2) return 'Name must be at least 2 characters';
+    if (trimmed.length > 50) return 'Name must be under 50 characters';
+    if (!/^[a-zA-Z\s.'-]+$/.test(trimmed)) return 'Name can only contain letters, spaces, and hyphens';
+    return '';
+  };
+
+  const handlePencilPress = (field: 'name' | 'email') => {
+    triggerHaptic('light');
+    
+    const fieldLabel = field === 'name' ? 'Full Name' : 'Email Address';
+    
+    showAlert({
+      title: `Edit ${fieldLabel}?`,
+      message: `Are you sure you want to change your ${fieldLabel.toLowerCase()}?`,
+      buttons: [
+        { text: 'Cancel', style: 'cancel' },
+        { 
+          text: 'Edit', 
+          style: 'default',
+          onPress: () => {
+            setEditingField(field);
+            setTimeout(() => {
+              if (field === 'name') nameRef.current?.focus();
+              else emailRef.current?.focus();
+            }, 100);
+          }
+        }
+      ]
+    });
+  };
+
+  const handleFieldConfirm = (field: 'name' | 'email') => {
+    triggerHaptic('light');
+    
+    if (field === 'name') {
+      const error = validateName(name);
+      if (error) {
+        setNameError(error);
+        return;
+      }
+      setNameError('');
+    }
+    
+    if (field === 'email') {
+      const trimmedEmail = email.trim();
+      if (trimmedEmail && !validateEmail(trimmedEmail)) {
+        setEmailError('Please enter a valid email address');
+        return;
+      }
+      setEmailError('');
+    }
+
+    Keyboard.dismiss();
+    setEditingField(null);
+  };
+
+  const handleFieldCancel = (field: 'name' | 'email') => {
+    triggerHaptic('light');
+    // Revert to original value
+    if (field === 'name') {
+      setName(user?.name || '');
+      setNameError('');
+    } else {
+      setEmail(user?.email || '');
+      setEmailError('');
+    }
+    Keyboard.dismiss();
+    setEditingField(null);
+  };
+
+  const handleNameChange = (text: string) => {
+    setName(text);
+    if (nameError) {
+      const error = validateName(text);
+      setNameError(error);
+    }
+  };
+
+  const handleEmailChange = (text: string) => {
+    setEmail(text);
+    if (emailError) {
+      const trimmed = text.trim();
+      if (!trimmed || validateEmail(trimmed)) {
+        setEmailError('');
+      }
+    }
   };
 
   const handleSave = () => {
@@ -43,13 +141,15 @@ export default function EditProfileScreen() {
     const trimmedName = name.trim();
     const trimmedEmail = email.trim();
 
-    if (trimmedName.length < 2) {
-      Alert.alert('Invalid Name', 'Name must be at least 2 characters long.');
+    // Run validation
+    const nameErr = validateName(trimmedName);
+    if (nameErr) {
+      setNameError(nameErr);
       return;
     }
 
     if (trimmedEmail && !validateEmail(trimmedEmail)) {
-      Alert.alert('Invalid Email', 'Please enter a valid email address.');
+      setEmailError('Please enter a valid email address');
       return;
     }
 
@@ -63,9 +163,7 @@ export default function EditProfileScreen() {
       email: trimmedEmail 
     }));
 
-    if (Platform.OS === 'android') {
-      import('react-native').then(rn => rn.ToastAndroid.show('Profile updated!', rn.ToastAndroid.SHORT));
-    }
+    showToast({ type: 'success', message: 'Profile updated!' });
     
     router.back();
   };
@@ -73,7 +171,7 @@ export default function EditProfileScreen() {
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
       <SafeAreaView style={styles.container} edges={['top']}>
-        <StatusBar style="dark" />
+        <StatusBar style="dark" backgroundColor="transparent" translucent={true} />
         
         {/* Header */}
         <View style={styles.header}>
@@ -89,15 +187,7 @@ export default function EditProfileScreen() {
           
           <Text style={styles.headerTitle}>Edit Profile</Text>
           
-          <TouchableOpacity 
-            onPress={handleSave} 
-            disabled={!hasChanged}
-            style={{ paddingHorizontal: 4 }}
-          >
-            <Text style={[styles.headerSaveText, !hasChanged && styles.headerSaveDisabled]}>
-              Save
-            </Text>
-          </TouchableOpacity>
+          <View style={{ width: 40 }} />
         </View>
 
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
@@ -106,62 +196,90 @@ export default function EditProfileScreen() {
             {/* Name Field */}
             <View style={styles.formGroup}>
               <Text style={styles.label}>FULL NAME</Text>
-              <Pressable 
-                onPress={() => { setActiveInput('name'); setTimeout(() => nameRef.current?.focus(), 50); }}
-                style={[styles.inputContainer, activeInput === 'name' && styles.inputFocused]}
+              <View 
+                style={[
+                  styles.inputContainer, 
+                  editingField === 'name' && styles.inputFocused,
+                  !!nameError && styles.inputError,
+                ]}
               >
                 <TextInput
                   ref={nameRef}
                   style={styles.input}
                   value={name}
-                  onChangeText={setName}
-                  onFocus={() => setActiveInput('name')}
-                  onBlur={() => setActiveInput(null)}
+                  onChangeText={handleNameChange}
+                  onFocus={() => setEditingField('name')}
                   placeholder="Your Name"
                   placeholderTextColor="#A0A0A0"
                   autoCapitalize="words"
-                  editable={activeInput === 'name'}
-                  pointerEvents={activeInput === 'name' ? 'auto' : 'none'}
+                  editable={editingField === 'name'}
+                  pointerEvents={editingField === 'name' ? 'auto' : 'none'}
                 />
-                {activeInput === 'name' ? (
-                  <TouchableOpacity onPress={() => Keyboard.dismiss()} hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
-                    <Check size={20} color="#FF6B00" strokeWidth={3} />
-                  </TouchableOpacity>
+                {editingField === 'name' ? (
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <TouchableOpacity onPress={() => handleFieldCancel('name')} hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
+                      <View style={styles.fieldActionBtn}>
+                        <X size={14} color="#9CA3AF" strokeWidth={3} />
+                      </View>
+                    </TouchableOpacity>
+                    <TouchableOpacity onPress={() => handleFieldConfirm('name')} hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
+                      <View style={[styles.fieldActionBtn, styles.fieldConfirmBtn]}>
+                        <Check size={14} color="#FFFFFF" strokeWidth={3} />
+                      </View>
+                    </TouchableOpacity>
+                  </View>
                 ) : (
-                  <Pencil size={18} color="#9CA3AF" />
+                  <TouchableOpacity onPress={() => handlePencilPress('name')} hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
+                    <Pencil size={18} color="#9CA3AF" />
+                  </TouchableOpacity>
                 )}
-              </Pressable>
+              </View>
+              {!!nameError && <Text style={styles.errorText}>{nameError}</Text>}
             </View>
 
             {/* Email Field */}
             <View style={styles.formGroup}>
               <Text style={styles.label}>EMAIL ADDRESS</Text>
-              <Pressable 
-                onPress={() => { setActiveInput('email'); setTimeout(() => emailRef.current?.focus(), 50); }}
-                style={[styles.inputContainer, activeInput === 'email' && styles.inputFocused]}
+              <View 
+                style={[
+                  styles.inputContainer, 
+                  editingField === 'email' && styles.inputFocused,
+                  !!emailError && styles.inputError,
+                ]}
               >
                 <TextInput
                   ref={emailRef}
                   style={styles.input}
                   value={email}
-                  onChangeText={setEmail}
-                  onFocus={() => setActiveInput('email')}
-                  onBlur={() => setActiveInput(null)}
+                  onChangeText={handleEmailChange}
+                  onFocus={() => setEditingField('email')}
                   placeholder="email@example.com"
                   placeholderTextColor="#A0A0A0"
                   keyboardType="email-address"
                   autoCapitalize="none"
-                  editable={activeInput === 'email'}
-                  pointerEvents={activeInput === 'email' ? 'auto' : 'none'}
+                  editable={editingField === 'email'}
+                  pointerEvents={editingField === 'email' ? 'auto' : 'none'}
                 />
-                {activeInput === 'email' ? (
-                  <TouchableOpacity onPress={() => Keyboard.dismiss()} hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
-                    <Check size={20} color="#FF6B00" strokeWidth={3} />
-                  </TouchableOpacity>
+                {editingField === 'email' ? (
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <TouchableOpacity onPress={() => handleFieldCancel('email')} hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
+                      <View style={styles.fieldActionBtn}>
+                        <X size={14} color="#9CA3AF" strokeWidth={3} />
+                      </View>
+                    </TouchableOpacity>
+                    <TouchableOpacity onPress={() => handleFieldConfirm('email')} hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
+                      <View style={[styles.fieldActionBtn, styles.fieldConfirmBtn]}>
+                        <Check size={14} color="#FFFFFF" strokeWidth={3} />
+                      </View>
+                    </TouchableOpacity>
+                  </View>
                 ) : (
-                  <Pencil size={18} color="#9CA3AF" />
+                  <TouchableOpacity onPress={() => handlePencilPress('email')} hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
+                    <Pencil size={18} color="#9CA3AF" />
+                  </TouchableOpacity>
                 )}
-              </Pressable>
+              </View>
+              {!!emailError && <Text style={styles.errorText}>{emailError}</Text>}
             </View>
 
             {/* Phone Field (Disabled) */}
@@ -179,15 +297,15 @@ export default function EditProfileScreen() {
               <Text style={styles.helperText}>Phone number cannot be changed</Text>
             </View>
 
-            {/* Pin Save Button directly underneath with max 32px gap */}
+            {/* Save Button */}
             <View style={{ marginTop: 8 }}>
               <TouchableOpacity 
                 onPress={handleSave}
-                disabled={!hasChanged}
+                disabled={!hasChanged || !!nameError || !!emailError}
                 activeOpacity={0.9}
-                style={[styles.saveButton, !hasChanged && styles.saveButtonDisabled]}
+                style={[styles.saveButton, (!hasChanged || !!nameError || !!emailError) && styles.saveButtonDisabled]}
               >
-                <Text style={[styles.saveButtonText, !hasChanged && styles.saveButtonTextDisabled]}>
+                <Text style={[styles.saveButtonText, (!hasChanged || !!nameError || !!emailError) && styles.saveButtonTextDisabled]}>
                   Save Changes
                 </Text>
               </TouchableOpacity>
@@ -234,7 +352,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   headerSaveDisabled: {
-    color: '#D1D5DB', // Gray
+    color: '#D1D5DB',
   },
   scrollContent: {
     padding: 24,
@@ -270,6 +388,14 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
     elevation: 3,
   },
+  inputError: {
+    borderColor: '#EF4444',
+    shadowColor: '#EF4444',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.15,
+    shadowRadius: 6,
+    elevation: 3,
+  },
   inputDisabled: {
     backgroundColor: '#F9FAFB',
     borderColor: '#F3F4F6',
@@ -292,6 +418,24 @@ const styles = StyleSheet.create({
     marginTop: 8,
     marginLeft: 4,
     fontWeight: '500',
+  },
+  errorText: {
+    fontSize: 12,
+    color: '#EF4444',
+    marginTop: 6,
+    marginLeft: 4,
+    fontWeight: '600',
+  },
+  fieldActionBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#F3F4F6',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  fieldConfirmBtn: {
+    backgroundColor: '#FF6B00',
   },
   saveButton: {
     height: 56,

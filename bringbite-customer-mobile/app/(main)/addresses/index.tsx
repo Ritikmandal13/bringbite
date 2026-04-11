@@ -1,5 +1,5 @@
 import React, { useRef, useEffect, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Alert, Animated, Platform, Modal, TouchableWithoutFeedback } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Animated, Platform, Modal, TouchableWithoutFeedback } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { ChevronLeft, MapPin, Home, Briefcase, Trash2, Plus, ArrowLeft } from 'lucide-react-native';
@@ -7,6 +7,7 @@ import { useRouter } from 'expo-router';
 import { useSelector, useDispatch } from 'react-redux';
 import { setLocation, removeSavedAddress } from '~/src/store/slices/locationSlice';
 import triggerHaptic from '~/src/utils/haptics';
+import { useAppUI } from '~/src/context/AppUIProvider';
 
 const THEME = { orange: '#FF6B00', navy: '#1C1C2E', gray: '#888888', bg: '#FFFFFF' };
 
@@ -16,6 +17,7 @@ export default function AddressesScreen() {
     const insets = useSafeAreaInsets();
     const { savedAddresses, lat, lng } = useSelector((state: any) => state.location);
     const [addressToDelete, setAddressToDelete] = useState<string | null>(null);
+    const { showToast } = useAppUI();
 
     const fadeAnim = useRef(new Animated.Value(0)).current;
 
@@ -32,7 +34,7 @@ export default function AddressesScreen() {
             title: addr.title,
             subtitle: addr.subtitle
         }));
-        Alert.alert("Location Updated", `Delivering to ${addr.title} now.`);
+        showToast({ type: 'success', message: `Delivering to ${addr.title} now!` });
         router.back();
     };
 

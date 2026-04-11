@@ -7,7 +7,6 @@ import { Provider } from "react-redux";
 import { store } from "~/src/store/store";
 import InitWrapper from "./InitWrapper";
 import { View } from "react-native";
-import "../global.css";
 import FloatingCartButton from "~/src/features/cart/components/FloatingCartButton";
 import CartBottomSheet from "~/src/features/cart/components/CartBottomSheet";
 import CartConflictSheet from "~/src/features/cart/components/CartConflictSheet";
@@ -47,36 +46,7 @@ export default function RootLayout() {
                   gestureEnabled: true,
                   fullScreenGestureEnabled: true,
                 }}
-              >
-                <Stack.Screen name="(main)/(tabs)" />
-                <Stack.Screen
-                  name="(auth)/location-permission"
-                  options={{
-                    presentation: 'modal',
-                    animation: 'slide_from_bottom',
-                    gestureDirection: 'vertical'
-                  }}
-                />
-                <Stack.Screen name="(main)/search/manual" />
-                <Stack.Screen name="(main)/search/map" />
-                <Stack.Screen
-                  name="(main)/addresses/save"
-                  options={{
-                    presentation: 'modal',
-                    animation: 'slide_from_bottom',
-                    gestureDirection: 'vertical'
-                  }}
-                />
-                <Stack.Screen name="(main)/profile/index" />
-                <Stack.Screen
-                  name="(auth)/auth"
-                  options={{
-                    animation: 'fade'
-                  }}
-                />
-                <Stack.Screen name="(main)/restaurant/[id]" />
-                <Stack.Screen name="(main)/cart/index" />
-              </Stack>
+              />
             </ThemeProvider>
 
             <FloatingCartButton />

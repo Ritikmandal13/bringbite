@@ -1,9 +1,10 @@
 import { View, Text, TextInput, ScrollView, TouchableOpacity, FlatList, Image, Dimensions } from "react-native";
-import { Search as SearchIcon, SlidersHorizontal, ChevronRight, ArrowLeft, TrendingUp, Clock, Star, X, MapPin } from "lucide-react-native";
+import { Search as SearchIcon, SlidersHorizontal, ChevronRight, ArrowLeft, TrendingUp, Clock, Star, X, MapPin, Mic } from "lucide-react-native";
 import { restaurants, menuItems } from "~/src/data/mockData";
 import { useState, useRef, useEffect } from "react";
 import { RestaurantCard } from "~/src/features/restaurants/components/Cards";
 import { useRouter, useLocalSearchParams } from "expo-router";
+import { VoiceSearchModal } from "~/src/features/search/components/SearchContents/VoiceSearchModal";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import triggerHaptic from "~/src/utils/haptics";
 
@@ -31,12 +32,13 @@ const safelyNavigateToRestaurant = (router: any, id: string | number) => {
   if (globalNavLock) return;
   globalNavLock = true;
   router.push(`/restaurant/${id}` as any);
-  setTimeout(() => { globalNavLock = false; }, 800);
+  setTimeout(() => { globalNavLock = false; }, 250);
 };
 
 export default function SearchScreen() {
-  const { query: initialQuery } = useLocalSearchParams();
+  const { query: initialQuery, startVoice } = useLocalSearchParams();
   const [searchQuery, setSearchQuery] = useState(typeof initialQuery === 'string' ? initialQuery : "");
+  const [isVoiceModalVisible, setIsVoiceModalVisible] = useState(startVoice === 'true');
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const inputRef = useRef<TextInput>(null);
@@ -95,11 +97,7 @@ export default function SearchScreen() {
         <TouchableOpacity
           onPress={() => {
             triggerHaptic('light');
-            if (searchQuery.length > 0) {
-              setSearchQuery('');
-            } else {
-              router.back();
-            }
+            router.back();
           }}
           style={{
             width: 40, height: 40, borderRadius: 12,
@@ -121,21 +119,34 @@ export default function SearchScreen() {
             placeholderTextColor="#999999"
             value={searchQuery}
             onChangeText={setSearchQuery}
-            autoFocus={true}
+            autoFocus={startVoice !== 'true'}
             style={{
               flex: 1, fontSize: 14, fontWeight: '600',
               color: '#1C1C2E', marginLeft: 10, paddingVertical: 0
             }}
           />
-          {searchQuery.length > 0 && (
+          {searchQuery.length > 0 ? (
             <TouchableOpacity onPress={clearSearch} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
               <View style={{ backgroundColor: '#CCC', borderRadius: 100, padding: 2 }}>
                 <X size={10} color="#FFF" strokeWidth={3} />
               </View>
             </TouchableOpacity>
+          ) : (
+            <TouchableOpacity onPress={() => setIsVoiceModalVisible(true)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+              <Mic size={18} color="#999999" strokeWidth={2} />
+            </TouchableOpacity>
           )}
         </View>
       </View>
+
+      <VoiceSearchModal
+        visible={isVoiceModalVisible}
+        onClose={() => setIsVoiceModalVisible(false)}
+        autoStart={startVoice === 'true'}
+        onResult={(text) => {
+            setSearchQuery(text);
+        }}
+      />
 
       <ScrollView
         showsVerticalScrollIndicator={false}

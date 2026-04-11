@@ -14,32 +14,7 @@ const CARD_GAP = 12;
 const CARD_WIDTH = (SCREEN_WIDTH - 32 - CARD_GAP) / 2;
 const FULL_CARD_WIDTH = SCREEN_WIDTH - 32;
 
-// Shared animated value for sync across all skeletons
-const globalShimmer = useSharedValue(0);
-
-// Global start to sync all instances
-if (typeof document === 'undefined') {
-    // Basic way to start the animation once
-    globalShimmer.value = withRepeat(
-        withSequence(
-            withTiming(1, { duration: 800 }),
-            withTiming(0, { duration: 800 })
-        ),
-        -1, // infinite
-        false // yoyo is false since we sequence it manually for more control if needed, wait withRepeat has reverse
-    );
-}
-
-const triggerShimmerIfStopped = () => {
-    'worklet';
-    if (globalShimmer.value === 0) {
-        globalShimmer.value = withRepeat(
-            withTiming(1, { duration: 800 }),
-            -1,
-            true
-        );
-    }
-};
+// Global start logic removed from module level as it violates Rules of Hooks (useSharedValue is a hook)
 
 interface SkeletonBoxProps {
   width?: number | string;
@@ -49,16 +24,24 @@ interface SkeletonBoxProps {
 }
 
 export const SkeletonBox: React.FC<SkeletonBoxProps> = ({ width, height, borderRadius = 4, style }) => {
+  const shimmerValue = useSharedValue(0);
+
   useEffect(() => {
-    // Ensure it's running when component mounts
-    triggerShimmerIfStopped();
+    shimmerValue.value = withRepeat(
+        withSequence(
+            withTiming(1, { duration: 800 }),
+            withTiming(0, { duration: 800 })
+        ),
+        -1, // infinite
+        true
+    );
   }, []);
 
   const animatedStyle = useAnimatedStyle(() => {
     const backgroundColor = interpolateColor(
-      globalShimmer.value,
+      shimmerValue.value,
       [0, 1],
-      ['#F0F0F0', '#E0E0E0']
+      ['#F0F0F0', '#E5E5E5'] // Slightly darker for better visibility
     );
     return { backgroundColor };
   });
@@ -204,25 +187,56 @@ export const SearchSkeleton = () => (
     </View>
 );
 
-export const HomeScreenSkeleton = () => (
+export const HomeScreenSkeleton = ({ topInset = 0 }: { topInset?: number }) => (
     <View style={{ flex: 1, backgroundColor: '#FAF9F7' }}>
-        <View style={{ padding: 16 }}>
-            {/* Header Hero */}
-            <SkeletonBox width="60%" height={24} style={{ marginBottom: 12, marginTop: 40 }} />
-            <SkeletonBox width="100%" height={50} borderRadius={16} style={{ marginBottom: 20 }} />
-            
-            {/* Categories */}
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 20 }}>
-                 {[1,2,3,4].map(i => <SkeletonBox key={i} width={70} height={90} borderRadius={16} />)}
+        {/* Hero Gradient Header */}
+        <View style={{ backgroundColor: '#E8500A', paddingTop: topInset + 12, paddingHorizontal: 16, paddingBottom: 20, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 }}>
+            {/* Location Row */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <SkeletonBox width={32} height={32} borderRadius={16} style={{ marginRight: 10, backgroundColor: 'rgba(255,255,255,0.15)' }} />
+                    <View>
+                        <SkeletonBox width={80} height={14} borderRadius={7} style={{ marginBottom: 4, backgroundColor: 'rgba(255,255,255,0.2)' }} />
+                        <SkeletonBox width={180} height={10} borderRadius={5} style={{ backgroundColor: 'rgba(255,255,255,0.12)' }} />
+                    </View>
+                </View>
+                <SkeletonBox width={36} height={36} borderRadius={18} style={{ backgroundColor: 'rgba(255,255,255,0.15)' }} />
             </View>
+            {/* Search Bar */}
+            <SkeletonBox width="100%" height={48} borderRadius={14} style={{ backgroundColor: 'rgba(255,255,255,0.15)' }} />
+        </View>
 
-            {/* Popular Grid */}
-            <SkeletonBox width="40%" height={24} style={{ marginBottom: 16 }} />
+        {/* Banners placeholder */}
+        <View style={{ padding: 16 }}>
+            <SkeletonBox width="100%" height={160} borderRadius={20} style={{ marginBottom: 16 }} />
+        </View>
+
+        {/* Category Pills */}
+        <View style={{ paddingHorizontal: 16, marginBottom: 20 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
+                {[1, 2, 3, 4, 5].map(i => (
+                    <View key={i} style={{ alignItems: 'center' }}>
+                        <SkeletonBox width={64} height={64} borderRadius={20} style={{ marginBottom: 8 }} />
+                        <SkeletonBox width={52} height={10} borderRadius={5} />
+                    </View>
+                ))}
+            </ScrollView>
+        </View>
+
+        {/* Popular Restaurants Section */}
+        <View style={{ paddingHorizontal: 16, backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 20 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 16 }}>
+                <SkeletonBox width={3} height={14} borderRadius={2} style={{ marginRight: 8 }} />
+                <View>
+                    <SkeletonBox width={70} height={10} borderRadius={5} style={{ marginBottom: 4 }} />
+                    <SkeletonBox width={160} height={18} borderRadius={9} />
+                </View>
+            </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-                 <RestaurantCardSkeleton compact={true} />
-                 <RestaurantCardSkeleton compact={true} />
-                 <RestaurantCardSkeleton compact={true} />
-                 <RestaurantCardSkeleton compact={true} />
+                <RestaurantCardSkeleton compact={true} />
+                <RestaurantCardSkeleton compact={true} />
+                <RestaurantCardSkeleton compact={true} />
+                <RestaurantCardSkeleton compact={true} />
             </View>
         </View>
     </View>

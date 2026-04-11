@@ -9,19 +9,25 @@ import EarningsScreen from '../features/earnings/screens/EarningsScreen';
 import StatsScreen from '../features/stats/screens/StatsScreen';
 import ProfileScreen from '../features/profile/screens/ProfileScreen';
 
+import { useAppSelector } from '../store/hooks';
+import VerificationBanner from '../components/VerificationBanner';
+
 const Tab = createBottomTabNavigator();
 
 const TabNavigator = () => {
+  const { user } = useAppSelector((state) => state.auth);
+
   return (
-    <Tab.Navigator
-      screenOptions={{
-        headerShown: false,
-        tabBarShowLabel: false,
-        tabBarStyle: styles.tabBar,
-        tabBarActiveTintColor: Colors.primary,
-        tabBarInactiveTintColor: Colors.textSecondary,
-      }}
-    >
+    <View style={{ flex: 1 }}>
+      <Tab.Navigator
+        screenOptions={{
+          headerShown: false,
+          tabBarShowLabel: false,
+          tabBarStyle: styles.tabBar,
+          tabBarActiveTintColor: Colors.primary,
+          tabBarInactiveTintColor: Colors.textSecondary,
+        }}
+      >
       <Tab.Screen 
         name="HomeTab" 
         component={HomeScreen} 
@@ -77,7 +83,10 @@ const TabNavigator = () => {
           ),
         }}
       />
-    </Tab.Navigator>
+      </Tab.Navigator>
+      
+      {!user?.isVerified && <VerificationBanner />}
+    </View>
   );
 };
 

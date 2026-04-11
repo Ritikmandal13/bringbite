@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, memo } from 'react';
 import { 
     View, Text, TextInput, TouchableOpacity, ScrollView, 
     ActivityIndicator, ImageBackground, KeyboardAvoidingView,
@@ -22,6 +22,10 @@ const customHeroBg = require('~/assets/images/login-Page.png');
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
+// Memoize forms to prevent parent re-renders from slowing down keystrokes
+const MemoizedPhoneInput = memo(PhoneInputForm);
+const MemoizedOTPVerification = memo(OTPVerificationForm);
+
 export default function AuthScreen() {
     const router = useRouter();
     const useDispatchHook = useDispatch();
@@ -36,7 +40,6 @@ export default function AuthScreen() {
     const [isLoading, setIsLoading] = useState(false);
     const [timer, setTimer] = useState(30);
     const [isInputFocused, setIsInputFocused] = useState(false);
-    const [keyboardHeight, setKeyboardHeight] = useState(0);
     const otpInputs = useRef<Array<TextInput | null>>([]);
 
     // Animations
@@ -50,21 +53,6 @@ export default function AuthScreen() {
     useEffect(() => {
         // Mount animations (Fade in background)
         Animated.timing(heroFadeAnim, { toValue: 1, duration: 600, useNativeDriver: true }).start();
-
-        // Keyboard listeners for perfect bottom sheet tracking
-        const showSub = Keyboard.addListener(
-            Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow',
-            (e) => setKeyboardHeight(e.endCoordinates.height)
-        );
-        const hideSub = Keyboard.addListener(
-            Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide',
-            () => setKeyboardHeight(0)
-        );
-
-        return () => {
-            showSub.remove();
-            hideSub.remove();
-        };
     }, []);
 
     useEffect(() => {
@@ -77,8 +65,8 @@ export default function AuthScreen() {
         return () => clearInterval(interval);
     }, [step, timer]);
 
-    const handleOpenForm = async () => {
-        await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const handleOpenForm = () => {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         setStep('phone');
         setShowLoginSheet(true);
     };
@@ -105,9 +93,9 @@ export default function AuthScreen() {
         }
     };
 
-    const handleSendOTP = async () => {
+    const handleSendOTP = () => {
         if (phone.length !== 10) return;
-        await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
         setIsLoading(true);
 
         setTimeout(() => {
@@ -115,21 +103,20 @@ export default function AuthScreen() {
             setStep('otp');
             setTimer(30);
             setOtp(['', '', '', '', '', '']);
-        }, 1500);
+        }, 300); // Fast simulation
     };
 
-    const handleVerifyOTP = async (providedOtpString?: string) => {
+    const handleVerifyOTP = (providedOtpString?: string) => {
         const otpString = providedOtpString || otp.join('');
         if (otpString.length !== 6) return;
-        await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         setIsLoading(true);
 
         setTimeout(() => {
             setIsLoading(false);
             setShowLoginSheet(false);
             
-            // TODO: Connect to OTP verify API
-            const isNewUser = true; // mock — assume new user for now
+            const isNewUser = true; // mock
 
             if (isNewUser) {
                 router.push({ pathname: '/user-setup', params: { phone } });
@@ -141,11 +128,11 @@ export default function AuthScreen() {
                     router.replace('/(tabs)' as any);
                 }
             }
-        }, 1500);
+        }, 300); // Fast simulation
     };
 
-    const handleResendOTP = async () => {
-        await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const handleResendOTP = () => {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         setTimer(30);
     };
 
@@ -159,7 +146,7 @@ export default function AuthScreen() {
         }
 
         if (newOtp.join('').length === 6) {
-            import('react-native').then(rn => rn.Keyboard.dismiss());
+            Keyboard.dismiss();
             handleVerifyOTP(newOtp.join(''));
         }
     };
@@ -185,64 +172,10 @@ export default function AuthScreen() {
         outputRange: ['#AAAAAA', '#FFFFFF']
     });
 
-    const renderModalContent = () => (
-        <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-            {/* Dark Overlay Wrapper */}
-            <TouchableWithoutFeedback onPress={() => setShowLoginSheet(false)}>
-                <View style={{ position: 'absolute', top: 0, left: 0, bottom: 0, right: 0, backgroundColor: 'rgba(0,0,0,0.5)' }} />
-            </TouchableWithoutFeedback>
-
-            {/* White Bottom Sheet Content */}
-            <View style={{
-                backgroundColor: '#FFFFFF',
-                borderTopLeftRadius: 28,
-                borderTopRightRadius: 28,
-                paddingHorizontal: 24,
-                paddingTop: 16,
-                paddingBottom: insets.bottom + 16,
-                maxHeight: SCREEN_HEIGHT * 0.45
-            }}>
-                {/* Drag Handle */}
-                <View style={{ width: 40, height: 5, backgroundColor: '#DDDDDD', borderRadius: 2.5, alignSelf: 'center', marginBottom: 16 }} />
-
-                {step === 'phone' ? (
-                    <PhoneInputForm 
-                        phone={phone}
-                        onPhoneChange={handlePhoneChange}
-                        onSendOTP={handleSendOTP}
-                        isLoading={isLoading}
-                        isInputFocused={isInputFocused}
-                        onFocus={handleFocus}
-                        onBlur={handleBlur}
-                        borderColor={borderColor}
-                        glowOpacity={glowOpacity}
-                        btnEnableAnim={btnEnableAnim}
-                        btnScaleAnim={btnScaleAnim}
-                        btnTextColor={btnTextColor}
-                    />
-                ) : (
-                    <OTPVerificationForm 
-                        phone={phone}
-                        otp={otp}
-                        onOtpChange={handleOtpChange}
-                        onOtpKeyPress={handleOtpKeyPress}
-                        onVerifyOTP={handleVerifyOTP}
-                        onResendOTP={handleResendOTP}
-                        onChangePhone={() => setStep('phone')}
-                        isLoading={isLoading}
-                        timer={timer}
-                        otpInputs={otpInputs}
-                    />
-                )}
-            </View>
-        </View>
-    );
-
     return (
         <View style={{ flex: 1, backgroundColor: '#000000' }}>
             <StatusBar style="light" translucent backgroundColor="transparent" />
             
-            {/* FULL SCREEN HERO IMAGE */}
             <Animated.View style={{ flex: 1, opacity: heroFadeAnim }}>
                 <ImageBackground 
                     source={customHeroBg}
@@ -257,14 +190,12 @@ export default function AuthScreen() {
                 />
                 
                 <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-                    {/* Bottom gradient fade for button visibility */}
                     <LinearGradient
                         colors={['transparent', 'rgba(0,0,0,0.85)', 'rgba(0,0,0,1)']}
                         locations={[0.0, 0.4, 1]}
                         style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 260 }}
                     />
                     
-                    {/* BACK BUTTON */}
                     <TouchableOpacity 
                         onPress={() => router.back()}
                         style={{ 
@@ -274,7 +205,7 @@ export default function AuthScreen() {
                             zIndex: 100,
                             width: 38,
                             height: 38,
-                            borderRadius: 12, // Modern squircle
+                            borderRadius: 12,
                             backgroundColor: 'rgba(255, 255, 255, 0.15)',
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -285,15 +216,14 @@ export default function AuthScreen() {
                         <ArrowLeft size={22} color="#FFFFFF" strokeWidth={2.5} />
                     </TouchableOpacity>
 
-                    {/* ALWAYS VISIBLE BOTTOM BUTTON */}
                     <View style={{ 
                         paddingHorizontal: 28, 
-                        paddingBottom: Math.max(insets.bottom, 32)
+                        paddingBottom: Math.max(insets.bottom, 20) + 48
                     }}>
-                        <Text style={{ color: '#FFFFFF', fontSize: 28, fontWeight: '900', marginBottom: 8, textShadowColor: 'rgba(0,0,0,0.5)', textShadowOffset: {width: 0, height: 2}, textShadowRadius: 4 }}>
+                        <Text style={{ color: '#FFFFFF', fontSize: 28, fontWeight: '900', marginBottom: 8 }}>
                             Hungry?
                         </Text>
-                        <Text style={{ color: '#E5E7EB', fontSize: 16, fontWeight: '500', marginBottom: 24, textShadowColor: 'rgba(0,0,0,0.5)', textShadowOffset: {width: 0, height: 1}, textShadowRadius: 2 }}>
+                        <Text style={{ color: '#E5E7EB', fontSize: 16, fontWeight: '500', marginBottom: 24 }}>
                             Get your favorite food delivered in 30 minutes.
                         </Text>
                         
@@ -306,10 +236,6 @@ export default function AuthScreen() {
                                 borderRadius: 14,
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                shadowColor: '#FF6B00',
-                                shadowOffset: { width: 0, height: 4 },
-                                shadowOpacity: 0.3,
-                                shadowRadius: 8,
                                 elevation: 8
                             }}
                         >
@@ -319,13 +245,66 @@ export default function AuthScreen() {
                 </View>
             </Animated.View>
 
-            {/* CUSTOM BOTTOM SHEET (Replaces Modal to fix Android Keyboard bugs) */}
             {showLoginSheet && (
-                <View style={[StyleSheet.absoluteFillObject, { zIndex: 9999 }]}>
-                    <Animated.View style={{ flex: 1, paddingBottom: keyboardHeight }}>
-                        {renderModalContent()}
-                    </Animated.View>
-                </View>
+                <KeyboardAvoidingView 
+                    behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                    style={[StyleSheet.absoluteFillObject, { zIndex: 9999 }]}
+                >
+                    <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+                        <TouchableWithoutFeedback onPress={() => {
+                            Keyboard.dismiss();
+                            setShowLoginSheet(false);
+                        }}>
+                            <View style={[StyleSheet.absoluteFillObject, { backgroundColor: 'rgba(0,0,0,0.4)' }]} />
+                        </TouchableWithoutFeedback>
+
+                        <View style={{
+                            backgroundColor: '#FFFFFF',
+                            borderTopLeftRadius: 28,
+                            borderTopRightRadius: 28,
+                            paddingHorizontal: 24,
+                            paddingTop: 16,
+                            paddingBottom: insets.bottom + 16,
+                            elevation: 25,
+                            shadowColor: '#000',
+                            shadowOffset: { width: 0, height: -4 },
+                            shadowOpacity: 0.1,
+                            shadowRadius: 10,
+                        }}>
+                            <View style={{ width: 40, height: 5, backgroundColor: '#DDDDDD', borderRadius: 2.5, alignSelf: 'center', marginBottom: 16 }} />
+
+                            {step === 'phone' ? (
+                                <MemoizedPhoneInput 
+                                    phone={phone}
+                                    onPhoneChange={handlePhoneChange}
+                                    onSendOTP={handleSendOTP}
+                                    isLoading={isLoading}
+                                    isInputFocused={isInputFocused}
+                                    onFocus={handleFocus}
+                                    onBlur={handleBlur}
+                                    borderColor={borderColor}
+                                    glowOpacity={glowOpacity}
+                                    btnEnableAnim={btnEnableAnim}
+                                    btnScaleAnim={btnScaleAnim}
+                                    btnTextColor={btnTextColor}
+                                />
+                            ) : (
+                                <MemoizedOTPVerification 
+                                    phone={phone}
+                                    otp={otp}
+                                    onOtpChange={handleOtpChange}
+                                    onOtpKeyPress={handleOtpKeyPress}
+                                    onVerifyOTP={handleVerifyOTP}
+                                    onResendOTP={handleResendOTP}
+                                    onChangePhone={() => setStep('phone')}
+                                    isLoading={isLoading}
+                                    timer={timer}
+                                    otpInputs={otpInputs}
+                                />
+                            )}
+                        </View>
+                    </View>
+                </KeyboardAvoidingView>
             )}
         </View>
     );

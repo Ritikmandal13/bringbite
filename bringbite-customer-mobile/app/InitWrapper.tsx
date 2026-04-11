@@ -7,7 +7,9 @@ import { useDispatch, useSelector } from "react-redux";
 import { RootState, AppDispatch } from "~/src/store/store";
 import { setLocation, loadSavedAddresses, setSplashAnimationCompleteState } from "~/src/store/slices/locationSlice";
 import { restoreCart } from "~/src/store/slices/cartSlice";
+import { setUser } from "~/src/store/slices/userSlice";
 import AnimatedSplash from "~/src/features/home/components/AnimatedSplash";
+import { AppUIProvider } from "~/src/context/AppUIProvider";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -24,16 +26,25 @@ export default function InitWrapper({ children }: { children: ReactNode }) {
       }, 3500);
 
       try {
-        const savedLocationStr = await AsyncStorage.getItem("bringbite_location");
+        const [savedLocationStr, savedAddressesStr, savedUserStr] = await Promise.all([
+          AsyncStorage.getItem("bringbite_location"),
+          AsyncStorage.getItem("bringbite_saved_addresses"),
+          AsyncStorage.getItem("bringbite_user")
+        ]);
+
+        if (savedAddressesStr) {
+          dispatch(loadSavedAddresses(JSON.parse(savedAddressesStr)));
+        }
+
         if (savedLocationStr) {
           const parsedLoc = JSON.parse(savedLocationStr);
           dispatch(setLocation(parsedLoc));
         }
-        
-        const savedAddressesStr = await AsyncStorage.getItem("bringbite_saved_addresses");
-        if (savedAddressesStr) {
-          dispatch(loadSavedAddresses(JSON.parse(savedAddressesStr)));
+
+        if (savedUserStr) {
+          dispatch(setUser(JSON.parse(savedUserStr)));
         }
+
         dispatch(restoreCart());
       } catch (e) {
         console.warn("Init error:", e);
@@ -67,9 +78,11 @@ export default function InitWrapper({ children }: { children: ReactNode }) {
           This is critical for React Native 0.81 + New Architecture 
           to ensure hooks remain stable from the first render. 
       */}
-      <View style={{ flex: 1, opacity: isReady ? 1 : 0 }}>
-        {children}
-      </View>
+      <AppUIProvider>
+        <View style={{ flex: 1, opacity: isReady ? 1 : 0 }}>
+          {children}
+        </View>
+      </AppUIProvider>
 
       {!isSplashAnimationComplete && (
         <AnimatedSplash onAnimationFinish={() => {
