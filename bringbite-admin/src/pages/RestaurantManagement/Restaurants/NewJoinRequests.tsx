@@ -42,7 +42,12 @@ const mapRestaurantToJoinRequest = (restaurant: any): JoinRequest => ({
   zone: restaurant.city || 'N/A',
   businessModel: 'Commission Base',
   status: restaurant.status === 'PENDING' ? 'pending' : 'rejected',
-  address: restaurant.address || 'N/A',
+  address: [
+    restaurant.shopNo,
+    restaurant.floor,
+    restaurant.address,
+    restaurant.landmark ? `near ${restaurant.landmark}` : null
+  ].filter(Boolean).join(', ') || 'N/A',
   cuisines: ['Indian', 'Chinese'], // Default cuisines
   deliveryTime: '09:00 - 21:00',
   openDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
