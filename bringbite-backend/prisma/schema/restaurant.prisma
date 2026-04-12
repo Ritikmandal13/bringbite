@@ -52,6 +52,7 @@ model restaurants {
   tiffin_subscriptions   tiffin_subscriptions[]
   restaurant_commissions restaurant_commissions[]
   commission_transactions commission_transactions[]
+  restaurant_zones       restaurant_zones[]
 
   @@index([email])
   @@index([phone])
