@@ -7,6 +7,10 @@ const router = Router();
 // All routes require authentication
 router.use(authenticate);
 
+// Combined settings (used by frontend SettingsPage)
+router.get('/', settingsController.getAllSettings);
+router.put('/', settingsController.updateAllSettings);
+
 // Profile
 router.get('/profile', settingsController.getProfile);
 router.put('/profile', settingsController.updateProfile);

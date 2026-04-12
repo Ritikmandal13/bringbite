@@ -12,6 +12,7 @@ export interface Restaurant {
   type: string;
   phone?: string;
   menuItems?: MenuItem[];
+  menu_items?: MenuItem[]; // backend returns snake_case
 }
 
 export interface MenuItem {
@@ -24,8 +25,10 @@ export interface MenuItem {
   veg: boolean;
   popular: boolean;
   isTiffin: boolean;
-  category: Category;
+  category: Category;       // camelCase (old)
+  categories?: Category;    // snake_case (backend actual)
   customizations?: MenuCustomization[];
+  menu_customizations?: MenuCustomization[]; // backend actual
 }
 
 export interface Category {

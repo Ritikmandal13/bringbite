@@ -2,16 +2,11 @@ import { Request, Response, NextFunction } from 'express';
 import prisma from '../../../config/database';
 
 export class CategoriesController {
-  // Get all active categories
   async getAll(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const categories = await prisma.category.findMany({
-        where: {
-          isActive: true
-        },
-        orderBy: {
-          sortOrder: 'asc'
-        },
+      const categories = await prisma.categories.findMany({
+        where: { isActive: true },
+        orderBy: { sortOrder: 'asc' },
         select: {
           id: true,
           name: true,
@@ -22,36 +17,27 @@ export class CategoriesController {
         }
       });
 
-      res.json({
-        success: true,
-        data: categories
-      });
+      res.json({ success: true, data: categories });
     } catch (error) {
       next(error);
     }
   }
 
-  // Get category with restaurants that have items in this category
   async getById(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const { slug } = req.params;
 
-      const category = await prisma.category.findFirst({
-        where: {
-          slug: slug as string,
-          isActive: true
-        },
+      const category = await prisma.categories.findFirst({
+        where: { slug: slug as string, isActive: true },
         include: {
-          menuItems: {
+          menu_items: {
             where: {
               available: true,
-              restaurant: {
-                isActive: true,
-                status: 'APPROVED'
-              }
+              status: 'APPROVED',
+              restaurants: { isActive: true, status: 'APPROVED' }
             },
             include: {
-              restaurant: {
+              restaurants: {
                 select: {
                   id: true,
                   businessName: true,
@@ -70,10 +56,7 @@ export class CategoriesController {
         return;
       }
 
-      res.json({
-        success: true,
-        data: category
-      });
+      res.json({ success: true, data: category });
     } catch (error) {
       next(error);
     }

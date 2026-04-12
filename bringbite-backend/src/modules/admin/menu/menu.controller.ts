@@ -56,6 +56,7 @@ export class AdminMenuController {
           veg: veg !== undefined ? veg : true,
           popular: popular || false,
           available: available !== undefined ? available : true,
+          status: 'APPROVED', // Admin-added items are auto-approved
           updatedAt: new Date(),
           menu_customizations: customizations?.length
             ? {

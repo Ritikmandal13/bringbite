@@ -4,6 +4,7 @@ import Button from '../../../shared/Button';
 
 interface Order {
     id: string;
+    orderNumber?: string;
     status: string;
     time: string;
     orderTime: string;
@@ -58,7 +59,7 @@ const OrderCard = ({ order, index, onStatusChange }: OrderCardProps) => {
                 <div className="flex items-start justify-between gap-4 relative z-10 mb-4">
                     <div className="flex items-center gap-3 flex-wrap">
                         <h3 className="font-semibold text-slate-900 text-xl md:text-2xl tracking-tight uppercase">
-                            #{order.id}
+                            #{order.orderNumber || order.id}
                         </h3>
                         <span className={`px-3 py-1.5 rounded-xl text-[9px] font-semibold uppercase tracking-widest ${statusConfig.color}`}>
                             {statusConfig.label}
