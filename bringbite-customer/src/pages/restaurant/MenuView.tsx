@@ -54,15 +54,16 @@ const MenuView = () => {
                 // Transform API menu items to match existing MenuItem type
                 const transformedMenu: Record<string, MenuItem[]> = {};
                 
-                restaurantData.menuItems?.forEach((item: APIMenuItem) => {
-                    const categoryName = item.category.name;
+                const items = restaurantData.menuItems || (restaurantData as any).menu_items || [];
+                items.forEach((item: APIMenuItem) => {
+                    const categoryName = item.category?.name || (item as any).categories?.name || 'Other';
                     
                     if (!transformedMenu[categoryName]) {
                         transformedMenu[categoryName] = [];
                     }
                     
                     transformedMenu[categoryName].push({
-                        id: item.id, // Keep UUID string as-is
+                        id: item.id,
                         name: item.name,
                         description: item.description,
                         price: item.price,
@@ -70,7 +71,7 @@ const MenuView = () => {
                         image: item.image || '/images/placeholder-food.jpg',
                         isVeg: item.veg,
                         isBestseller: item.popular,
-                        customizable: (item.customizations?.length || 0) > 0,
+                        customizable: (item.customizations?.length || (item as any).menu_customizations?.length || 0) > 0,
                     });
                 });
                 

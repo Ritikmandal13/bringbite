@@ -2,18 +2,12 @@ import { Request, Response, NextFunction } from 'express';
 import prisma from '../../../config/database';
 
 export class RestaurantsController {
-  // Get all restaurants with their menu items
   async getAll(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const { category, veg } = req.query;
 
-      const where: any = {
-        isActive: true,
-        status: 'APPROVED'
-      };
-
-      const restaurants = await (prisma.restaurants as any).findMany({
-        where,
+      const restaurants = await prisma.restaurants.findMany({
+        where: { isActive: true, status: 'APPROVED' },
         select: {
           id: true,
           businessName: true,
@@ -24,42 +18,32 @@ export class RestaurantsController {
           latitude: true,
           longitude: true,
           type: true,
-          menuItems: {
+          menu_items: {
             where: {
               available: true,
               status: 'APPROVED',
-              ...(category && { category: { slug: category as string } }),
+              ...(category && { categories: { slug: category as string } }),
               ...(veg === 'true' && { veg: true })
             },
-            include: {
-              category: true
-            },
+            include: { categories: true },
             take: 10
           }
         }
       });
 
-      // Return all restaurants, even without menu items
-      res.json({
-        success: true,
-        data: restaurants
-      });
+      res.json({ success: true, data: restaurants });
     } catch (error) {
       next(error);
     }
   }
 
-  // Get single restaurant with full menu
   async getById(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const { id } = req.params;
+      const idStr = Array.isArray(id) ? id[0] : id;
 
-      const restaurant = await (prisma.restaurants as any).findFirst({
-        where: {
-          id: id as string,
-          isActive: true,
-          status: 'APPROVED'
-        },
+      const restaurant = await prisma.restaurants.findFirst({
+        where: { id: idStr, isActive: true, status: 'APPROVED' },
         select: {
           id: true,
           businessName: true,
@@ -71,20 +55,13 @@ export class RestaurantsController {
           longitude: true,
           type: true,
           phone: true,
-          menuItems: {
-            where: {
-              available: true,
-              status: 'APPROVED'
-            },
+          menu_items: {
+            where: { available: true, status: 'APPROVED' },
             include: {
-              category: true,
-              customizations: true
+              categories: true,
+              menu_customizations: true
             },
-            orderBy: {
-              category: {
-                sortOrder: 'asc'
-              }
-            }
+            orderBy: { categories: { sortOrder: 'asc' } }
           }
         }
       });
@@ -94,45 +71,30 @@ export class RestaurantsController {
         return;
       }
 
-      res.json({
-        success: true,
-        data: restaurant
-      });
+      res.json({ success: true, data: restaurant });
     } catch (error) {
       next(error);
     }
   }
 
-  // Get menu items by category
   async getMenuByCategory(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const { id } = req.params;
+      const idStr = Array.isArray(id) ? id[0] : id;
       const { categorySlug } = req.query;
 
-      const menuItems = await (prisma.menu_items as any).findMany({
+      const menuItems = await prisma.menu_items.findMany({
         where: {
-          restaurantId: id as string,
+          restaurantId: idStr,
           available: true,
-          status: 'APPROVED' as any,
-          ...(categorySlug && {
-            category: {
-              slug: categorySlug as string
-            }
-          })
+          status: 'APPROVED',
+          ...(categorySlug && { categories: { slug: categorySlug as string } })
         },
-        include: {
-          category: true,
-          customizations: true
-        },
-        orderBy: {
-          popular: 'desc'
-        }
+        include: { categories: true, menu_customizations: true },
+        orderBy: { popular: 'desc' }
       });
 
-      res.json({
-        success: true,
-        data: menuItems
-      });
+      res.json({ success: true, data: menuItems });
     } catch (error) {
       next(error);
     }
@@ -140,4 +102,3 @@ export class RestaurantsController {
 }
 
 export default new RestaurantsController();
-

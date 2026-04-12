@@ -3,6 +3,98 @@ import prisma from '../../../config/database';
 import { AppError } from '../../../middlewares/error.middleware';
 
 export class SettingsController {
+  // Get all settings combined
+  async getAllSettings(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const restaurantId = req.user?.id;
+      if (!restaurantId) throw new AppError('Authentication required', 401);
+
+      const restaurant = await prisma.restaurants.findUnique({
+        where: { id: restaurantId },
+        select: {
+          email: true,
+          businessName: true,
+          ownerName: true,
+          phone: true,
+          address: true,
+          city: true,
+          state: true,
+          pincode: true,
+          fssaiNumber: true,
+          bankName: true,
+          accountNumber: true,
+          ifscCode: true,
+          accountHolderName: true,
+          isActive: true,
+        },
+      });
+
+      if (!restaurant) throw new AppError('Restaurant not found', 404);
+
+      res.status(200).json({
+        success: true,
+        data: {
+          restaurantName: restaurant.businessName,
+          email: restaurant.email,
+          phone: restaurant.phone,
+          address: restaurant.address,
+          city: restaurant.city,
+          state: restaurant.state,
+          pincode: restaurant.pincode,
+          fssaiLicense: restaurant.fssaiNumber || '',
+          bankAccountNumber: restaurant.accountNumber || '',
+          bankIfsc: restaurant.ifscCode || '',
+          bankName: restaurant.bankName || '',
+          accountHolderName: restaurant.accountHolderName || '',
+          acceptingOrders: restaurant.isActive,
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // Update all settings combined
+  async updateAllSettings(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const restaurantId = req.user?.id;
+      if (!restaurantId) throw new AppError('Authentication required', 401);
+
+      const {
+        restaurantName, email, phone, address, city, state, pincode,
+        fssaiLicense, bankAccountNumber, bankIfsc, bankName, accountHolderName,
+        acceptingOrders,
+      } = req.body;
+
+      const updated = await prisma.restaurants.update({
+        where: { id: restaurantId },
+        data: {
+          businessName: restaurantName,
+          email,
+          phone,
+          address,
+          city,
+          state,
+          pincode,
+          fssaiNumber: fssaiLicense,
+          accountNumber: bankAccountNumber,
+          ifscCode: bankIfsc,
+          bankName,
+          accountHolderName,
+          isActive: acceptingOrders,
+        },
+      });
+
+      res.status(200).json({
+        success: true,
+        message: 'Settings updated successfully',
+        data: updated,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   // Get bank details
   async getBankDetails(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {

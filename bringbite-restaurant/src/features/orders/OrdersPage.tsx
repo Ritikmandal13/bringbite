@@ -9,6 +9,7 @@ import api from '../../services/api';
 
 interface Order {
     id: string;
+    orderNumber: string;
     status: string;
     time: string;
     orderTime: string;
@@ -108,7 +109,8 @@ const OrderManagement = () => {
             }
             
             const backendOrders = response.data.data.map((order: any) => ({
-                id: order.orderNumber || order.id,
+                id: order.id,  // Use actual UUID for API calls
+                orderNumber: order.orderNumber || order.id,  // Display number
                 status: order.status.toLowerCase(),
                 time: getTimeAgo(order.orderTime),
                 orderTime: new Date(order.orderTime).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
@@ -151,8 +153,12 @@ const OrderManagement = () => {
 
     const handleStatusChange = async (orderId: string, newStatus: string) => {
         try {
-            // Update in backend
-            await api.patch(`/restaurant/orders/${orderId}/status`, { status: newStatus.toUpperCase() });
+            if (newStatus === 'accepted') {
+                // Use dedicated accept endpoint
+                await api.patch(`/restaurant/orders/${orderId}/accept`);
+            } else {
+                await api.patch(`/restaurant/orders/${orderId}/status`, { status: newStatus.toUpperCase() });
+            }
             
             // Update local state
             setOrderList(prev => prev.map(order =>
