@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+/// <reference types="vite/client" />
+
 import { Search, FileText, Eye, Check, X } from 'lucide-react';
 
 const DeliveryWithdrawal = () => {
@@ -12,81 +14,66 @@ const DeliveryWithdrawal = () => {
         setShowViewModal(true);
     };
 
-    const requests = [
-        {
-            id: 1,
-            amount: 1250.00,
-            deliveryBoy: 'Ajay Deliver',
-            deliveryId: 'DELD00001',
-            requestTime: '23 Mar 2026, 02:31 pm',
-            status: 'Pending'
-        }
-    ];
+    const [requests, setRequests] = useState<any[]>([]);
+    const [loading, setLoading] = useState(false);
 
-    const approvedRequests = [
-        {
-            id: 1,
-            amount: 60.00,
-            deliveryBoy: 'Ajay Deliver',
-            deliveryId: 'DELD00001',
-            requestTime: '09 Feb 2026, 03:50 pm',
-            status: 'Approved'
-        },
-        {
-            id: 2,
-            amount: 5.00,
-            deliveryBoy: 'Ajay Deliver',
-            deliveryId: 'DELD00001',
-            requestTime: '29 Jan 2026, 01:01 am',
-            status: 'Approved'
-        }
-    ];
+    useEffect(() => {
+        fetchRequests();
+    }, [activeTab, searchQuery]);
 
-    const rejectedRequests = [
-        {
-            id: 1,
-            amount: 50.00,
-            deliveryBoy: 'Ajay Deliver',
-            deliveryId: 'DELD00001',
-            requestTime: '09 Feb 2026, 03:51 pm',
-            status: 'Rejected'
-        },
-        {
-            id: 2,
-            amount: 6.00,
-            deliveryBoy: 'Ajay Deliver',
-            deliveryId: 'DELD00001',
-            requestTime: '29 Jan 2026, 01:02 am',
-            status: 'Rejected'
-        },
-        {
-            id: 3,
-            amount: 5.00,
-            deliveryBoy: 'Ajay Deliver',
-            deliveryId: 'DELD00001',
-            requestTime: '29 Jan 2026, 12:44 am',
-            status: 'Rejected'
-        },
-        {
-            id: 4,
-            amount: 10.00,
-            deliveryBoy: 'Ajay Deliver',
-            deliveryId: 'DELD00001',
-            requestTime: '29 Jan 2026, 12:31 am',
-            status: 'Rejected'
-        }
-    ];
+    const fetchRequests = async () => {
+        setLoading(true);
+        try {
+            const token = localStorage.getItem('adminToken');
+            const apiUrl = (import.meta as any).env?.VITE_API_URL || 'http://localhost:5000';
+            
+            // Map UI tab to backend status enum
+            const statusMap: any = {
+                'Pending': 'PENDING',
+                'Approved': 'APPROVED',
+                'Rejected': 'REJECTED'
+            };
 
-    const getCurrentRequests = () => {
-        if (activeTab === 'Pending') return requests;
-        if (activeTab === 'Approved') return approvedRequests;
-        return rejectedRequests;
+            const response = await fetch(`${apiUrl}/api/admin/delivery/payout-requests?status=${statusMap[activeTab]}&search=${searchQuery}`, {
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            });
+            const result = await response.json();
+            if (result.success) {
+                setRequests(result.data);
+            }
+        } catch (error) {
+            console.error('Failed to fetch requests:', error);
+        } finally {
+            setLoading(false);
+        }
     };
 
-    const filteredRequests = getCurrentRequests().filter(item =>
-        item.deliveryBoy.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.deliveryId.toLowerCase().includes(searchQuery.toLowerCase())
-    );
+    const handleUpdateStatus = async (id: string, newStatus: string) => {
+        if (!confirm(`Are you sure you want to ${newStatus.toLowerCase()} this request?`)) return;
+
+        try {
+            const token = localStorage.getItem('adminToken');
+            const apiUrl = (import.meta as any).env?.VITE_API_URL || 'http://localhost:5000';
+            const response = await fetch(`${apiUrl}/api/admin/delivery/payout-requests/${id}/status`, {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify({ status: newStatus })
+            });
+            const result = await response.json();
+            if (result.success) {
+                fetchRequests();
+            }
+        } catch (error) {
+            console.error('Failed to update status:', error);
+        }
+    };
+
+    const filteredRequests = requests;
 
     return (
         <div className="p-6">
@@ -114,27 +101,31 @@ const DeliveryWithdrawal = () => {
 
                             <div>
                                 <label className="block text-xs font-semibold text-slate-500 uppercase mb-1">Delivery Boy</label>
-                                <p className="text-sm text-slate-900">{selectedRequest.deliveryBoy}</p>
+                                <p className="text-sm text-slate-900">{selectedRequest.delivery_partners?.fullName}</p>
                             </div>
 
                             <div>
                                 <label className="block text-xs font-semibold text-slate-500 uppercase mb-1">Delivery ID</label>
-                                <p className="text-sm text-slate-900">{selectedRequest.deliveryId}</p>
+                                <p className="text-sm text-slate-900 font-mono text-xs">{selectedRequest.deliveryPartnerId}</p>
                             </div>
 
                             <div>
                                 <label className="block text-xs font-semibold text-slate-500 uppercase mb-1">Phone</label>
-                                <p className="text-sm text-slate-900">+91 7610416911</p>
+                                <p className="text-sm text-slate-900">{selectedRequest.delivery_partners?.phone}</p>
                             </div>
 
                             <div>
                                 <label className="block text-xs font-semibold text-slate-500 uppercase mb-1">Request Time</label>
-                                <p className="text-sm text-slate-900">{selectedRequest.requestTime}</p>
+                                <p className="text-sm text-slate-900">{new Date(selectedRequest.requestedAt).toLocaleString()}</p>
                             </div>
 
                             <div>
                                 <label className="block text-xs font-semibold text-slate-500 uppercase mb-1">Status</label>
-                                <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-700">
+                                <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${
+                                    selectedRequest.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-700' : 
+                                    selectedRequest.status === 'REJECTED' ? 'bg-rose-100 text-rose-700' : 
+                                    'bg-amber-100 text-amber-700'
+                                }`}>
                                     {selectedRequest.status}
                                 </span>
                             </div>
@@ -190,7 +181,7 @@ const DeliveryWithdrawal = () => {
                 <div className="p-6">
                     <div className="flex items-center justify-between mb-4">
                         <h3 className="text-lg font-semibold text-slate-900">
-                            Withdrawal Requests <span className="text-slate-400 font-normal ml-2">{getCurrentRequests().length}</span>
+                            Withdrawal Requests <span className="text-slate-400 font-normal ml-2">{requests.length}</span>
                         </h3>
                         <div className="relative">
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
@@ -233,7 +224,7 @@ const DeliveryWithdrawal = () => {
                                 </tr>
                             </thead>
                             <tbody>
-                                {filteredRequests.map((item, index) => (
+                                {requests.map((item, index) => (
                                     <tr key={item.id} className="border-b border-slate-100 hover:bg-slate-50 transition-colors">
                                         <td className="py-4 px-6 text-sm text-slate-900">
                                             {index + 1}
@@ -242,19 +233,26 @@ const DeliveryWithdrawal = () => {
                                             ₹{item.amount.toFixed(2)}
                                         </td>
                                         <td className="py-4 px-6 text-sm text-slate-900">
-                                            {item.deliveryBoy}
+                                            {item.delivery_partners?.fullName}
                                         </td>
-                                        <td className="py-4 px-6 text-sm text-slate-900">
-                                            {item.deliveryId}
+                                        <td className="py-4 px-6 text-sm text-slate-900 font-mono text-xs">
+                                            {item.deliveryPartnerId?.slice(0, 8)}
                                         </td>
                                         <td className="py-4 px-6 text-sm text-slate-600">
-                                            {item.requestTime}
+                                            {new Date(item.requestedAt).toLocaleString('en-IN', {
+                                                day: '2-digit',
+                                                month: 'short',
+                                                year: 'numeric',
+                                                hour: '2-digit',
+                                                minute: '2-digit',
+                                                hour12: true
+                                            })}
                                         </td>
                                         <td className="py-4 px-6">
                                             <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${
-                                                item.status === 'Approved' 
+                                                item.status === 'APPROVED' 
                                                     ? 'bg-emerald-100 text-emerald-700'
-                                                    : item.status === 'Rejected'
+                                                    : item.status === 'REJECTED'
                                                     ? 'bg-red-100 text-red-700'
                                                     : 'bg-amber-100 text-amber-700'
                                             }`}>
@@ -273,12 +271,14 @@ const DeliveryWithdrawal = () => {
                                                 {activeTab === 'Pending' && (
                                                     <>
                                                         <button
+                                                            onClick={() => handleUpdateStatus(item.id, 'APPROVED')}
                                                             className="p-1.5 hover:bg-emerald-50 rounded-lg transition-colors"
                                                             title="Approve"
                                                         >
                                                             <Check size={16} className="text-emerald-600" />
                                                         </button>
                                                         <button
+                                                            onClick={() => handleUpdateStatus(item.id, 'REJECTED')}
                                                             className="p-1.5 hover:bg-red-50 rounded-lg transition-colors"
                                                             title="Reject"
                                                         >

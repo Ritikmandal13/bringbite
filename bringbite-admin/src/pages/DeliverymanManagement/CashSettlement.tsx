@@ -1,26 +1,40 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+/// <reference types="vite/client" />
+
 import { Search, FileText } from 'lucide-react';
 
 const CashSettlement = () => {
     const [searchQuery, setSearchQuery] = useState('');
 
-    const transactions = [
-        {
-            id: 1,
-            date: '09 Feb 2026, 05:03 pm',
-            delivery: 'Ajay Deliver',
-            deliveryId: 'DELD00001',
-            amount: 100.00,
-            status: 'Completed',
-            razorpayId: 'pay_d34312cgh'
-        }
-    ];
+    const [transactions, setTransactions] = useState<any[]>([]);
+    const [loading, setLoading] = useState(false);
 
-    const filteredTransactions = transactions.filter(item =>
-        item.delivery.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.deliveryId.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.razorpayId.toLowerCase().includes(searchQuery.toLowerCase())
-    );
+    useEffect(() => {
+        fetchTransactions();
+    }, [searchQuery]);
+
+    const fetchTransactions = async () => {
+        setLoading(true);
+        try {
+            const token = localStorage.getItem('adminToken');
+            const apiUrl = (import.meta as any).env?.VITE_API_URL || 'http://localhost:5000';
+            const response = await fetch(`${apiUrl}/api/admin/delivery/cash-settlements?search=${searchQuery}`, {
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            });
+            const result = await response.json();
+            if (result.success) {
+                setTransactions(result.data);
+            }
+        } catch (error) {
+            console.error('Failed to fetch settlements:', error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const filteredTransactions = transactions;
 
     return (
         <div className="p-6">
@@ -85,30 +99,39 @@ const CashSettlement = () => {
                                 </tr>
                             </thead>
                             <tbody>
-                                {filteredTransactions.map((item, index) => (
+                                {transactions.map((item, index) => (
                                     <tr key={item.id} className="border-b border-slate-100 hover:bg-slate-50 transition-colors">
                                         <td className="py-4 px-6 text-sm text-slate-900">
                                             {index + 1}
                                         </td>
                                         <td className="py-4 px-6 text-sm text-slate-900">
-                                            {item.date}
+                                            {new Date(item.createdAt).toLocaleString('en-IN', {
+                                                day: '2-digit',
+                                                month: 'short',
+                                                year: 'numeric',
+                                                hour: '2-digit',
+                                                minute: '2-digit',
+                                                hour12: true
+                                            })}
                                         </td>
                                         <td className="py-4 px-6 text-sm text-slate-900">
-                                            {item.delivery}
+                                            {item.delivery_partner?.fullName}
                                         </td>
-                                        <td className="py-4 px-6 text-sm text-slate-900">
-                                            {item.deliveryId}
+                                        <td className="py-4 px-6 text-sm text-slate-900 font-mono text-xs">
+                                            {item.deliveryPartnerId?.slice(0, 8)}
                                         </td>
                                         <td className="py-4 px-6 text-sm font-medium text-slate-900">
                                             ₹{item.amount.toFixed(2)}
                                         </td>
                                         <td className="py-4 px-6">
-                                            <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-700">
+                                            <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${
+                                                item.status === 'Completed' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
+                                            }`}>
                                                 {item.status}
                                             </span>
                                         </td>
                                         <td className="py-4 px-6 text-sm text-slate-600">
-                                            {item.razorpayId}
+                                            {item.razorpayId || 'Manual'}
                                         </td>
                                     </tr>
                                 ))}

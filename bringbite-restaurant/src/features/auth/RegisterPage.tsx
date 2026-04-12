@@ -95,18 +95,24 @@ const RestaurantRegistrationView = () => {
                 phone: step1Data.ownerPhone,
                 type: step1Data.partnerType.toUpperCase() as 'RESTAURANT' | 'TIFFIN',
                 // Location from Step 1
-                address: `${step1Data.shopNo ? step1Data.shopNo + ', ' : ''}${step1Data.area}${step1Data.floor ? ', ' + step1Data.floor : ''}${step1Data.landmark ? ', near ' + step1Data.landmark : ''}`,
+                address: step1Data.area,
                 city: step1Data.city,
                 state: step1Data.state,
                 pincode: step1Data.pinCode,
+                shopNo: step1Data.shopNo,
+                floor: step1Data.floor,
+                landmark: step1Data.landmark,
                 // Documents from Step 2
-                fssaiNumber: step2Data.fssaiNumber,
-                gstNumber: step2Data.gstRegistered === 'yes' ? step2Data.gstNumber : undefined,
                 panNumber: step2Data.panNumber,
+                panName: step2Data.panName,
+                fssaiNumber: step2Data.fssaiNumber,
+                fssaiExpiry: step2Data.fssaiExpiry,
+                gstNumber: step2Data.gstRegistered === 'yes' ? step2Data.gstNumber : undefined,
                 // Bank from Step 2
-                bankAccountNumber: step2Data.accountNumber,
-                bankIfsc: step2Data.ifsc,
+                accountNumber: step2Data.accountNumber,
+                ifscCode: step2Data.ifsc,
                 accountHolderName: step2Data.accountHolder,
+                accountType: step2Data.accountType,
             };
 
             const response = await authService.register(apiData);

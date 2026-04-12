@@ -1,136 +1,40 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+/// <reference types="vite/client" />
+
 import { Search, Wallet } from 'lucide-react';
 
 const DeliveryBoyWallet = () => {
     const [searchQuery, setSearchQuery] = useState('');
 
-    const wallets = [
-        {
-            id: 1,
-            name: 'Kalu ram',
-            deliveryId: 'DELD00136',
-            remainingCashLimit: 20000.00,
-            pocketBalance: 0.00,
-            cashCollected: 0.00,
-            totalEarning: 0.00,
-            bonus: 0.00,
-            totalWithdrawal: 0.00,
-            cashInHand: 0.00
-        },
-        {
-            id: 2,
-            name: 'Raushan',
-            deliveryId: 'DELD00132',
-            remainingCashLimit: 20000.00,
-            pocketBalance: 0.00,
-            cashCollected: 0.00,
-            totalEarning: 0.00,
-            bonus: 0.00,
-            totalWithdrawal: 0.00,
-            cashInHand: 0.00
-        },
-        {
-            id: 3,
-            name: 'Delivery Partner',
-            deliveryId: 'DELD00131',
-            remainingCashLimit: 20000.00,
-            pocketBalance: 0.00,
-            cashCollected: 0.00,
-            totalEarning: 0.00,
-            bonus: 0.00,
-            totalWithdrawal: 0.00,
-            cashInHand: 0.00
-        },
-        {
-            id: 4,
-            name: 'Pradip',
-            deliveryId: 'DELD00088',
-            remainingCashLimit: 17440.00,
-            pocketBalance: 60.00,
-            cashCollected: 2560.00,
-            totalEarning: 60.00,
-            bonus: 0.00,
-            totalWithdrawal: 0.00,
-            cashInHand: 2560.00
-        },
-        {
-            id: 5,
-            name: 'Aman',
-            deliveryId: 'DELD00085',
-            remainingCashLimit: 20000.00,
-            pocketBalance: 0.00,
-            cashCollected: 0.00,
-            totalEarning: 0.00,
-            bonus: 0.00,
-            totalWithdrawal: 0.00,
-            cashInHand: 0.00
-        },
-        {
-            id: 6,
-            name: 'Pranav',
-            deliveryId: 'DELD00069',
-            remainingCashLimit: 20000.00,
-            pocketBalance: 100.00,
-            cashCollected: 0.00,
-            totalEarning: 100.00,
-            bonus: 100.00,
-            totalWithdrawal: 0.00,
-            cashInHand: 0.00
-        },
-        {
-            id: 7,
-            name: 'Hu',
-            deliveryId: 'DELD00068',
-            remainingCashLimit: 20000.00,
-            pocketBalance: 0.00,
-            cashCollected: 0.00,
-            totalEarning: 0.00,
-            bonus: 0.00,
-            totalWithdrawal: 0.00,
-            cashInHand: 0.00
-        },
-        {
-            id: 8,
-            name: 'Vishal',
-            deliveryId: 'DELD00064',
-            remainingCashLimit: 19559.00,
-            pocketBalance: 30.00,
-            cashCollected: 441.00,
-            totalEarning: 30.00,
-            bonus: 0.00,
-            totalWithdrawal: 0.00,
-            cashInHand: 441.00
-        },
-        {
-            id: 9,
-            name: 'Sahin',
-            deliveryId: 'DELD00051',
-            remainingCashLimit: 16142.00,
-            pocketBalance: 159.50,
-            cashCollected: 3858.00,
-            totalEarning: 359.50,
-            bonus: 0.00,
-            totalWithdrawal: 0.00,
-            cashInHand: 3858.00
-        },
-        {
-            id: 10,
-            name: 'Vijay Bhai Ramesh Bhai solanki',
-            deliveryId: 'DELD00042',
-            remainingCashLimit: 20000.00,
-            pocketBalance: 0.00,
-            cashCollected: 0.00,
-            totalEarning: 0.00,
-            bonus: 0.00,
-            totalWithdrawal: 0.00,
-            cashInHand: 0.00
-        }
-    ];
+    const [wallets, setWallets] = useState<any[]>([]);
+    const [loading, setLoading] = useState(false);
 
-    const filteredWallets = wallets.filter(item =>
-        item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.deliveryId.toLowerCase().includes(searchQuery.toLowerCase())
-    );
+    useEffect(() => {
+        fetchWallets();
+    }, [searchQuery]);
+
+    const fetchWallets = async () => {
+        setLoading(true);
+        try {
+            const token = localStorage.getItem('adminToken');
+            const apiUrl = (import.meta as any).env?.VITE_API_URL || 'http://localhost:5000';
+            const response = await fetch(`${apiUrl}/api/admin/delivery/wallets?search=${searchQuery}`, {
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            });
+            const result = await response.json();
+            if (result.success) {
+                setWallets(result.data);
+            }
+        } catch (error) {
+            console.error('Failed to fetch wallets:', error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const filteredWallets = wallets;
 
     return (
         <div className="p-6">
