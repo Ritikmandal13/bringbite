@@ -1,93 +1,153 @@
-import React from 'react';
-import { StyleSheet, Text, View, Switch } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { View, Text, StyleSheet, Animated, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import Colors from '../../../constants/Colors';
+import * as Haptics from 'expo-haptics';
 
-interface Props {
+interface OnlineStatusCardProps {
   isOnline: boolean;
   onToggle: () => void;
   isLoading?: boolean;
+  locationName: string;
 }
 
-const OnlineStatusCard = ({ isOnline, onToggle, isLoading }: Props) => {
-  return (
-    <View style={[styles.container, isOnline ? styles.onlineBorder : styles.offlineBorder]}>
-      <View style={styles.content}>
-        <View style={[styles.iconBox, { backgroundColor: isOnline ? '#F0FDF4' : '#FFF1F2' }]}>
-          {isOnline ? (
-            <Ionicons name="wifi" size={24} color={Colors.light.success} />
-          ) : (
-            <Ionicons name="wifi-outline" size={24} color={Colors.light.danger} />
-          )}
-        </View>
-        
-        <View style={styles.info}>
-          <Text style={styles.statusTitle}>
-            {isOnline ? "You're Online" : "You're Offline"}
-          </Text>
-          <View style={styles.locationContainer}>
-             <Ionicons name="location-outline" size={12} color={Colors.light.subtext} />
-             <Text style={styles.locationText}>Noida, Sector 62</Text>
-          </View>
-        </View>
+const BRAND = {
+  orange: '#E8500A',
+  green: '#4CAF50',
+  navy: '#1C1C2E',
+};
 
-        <Switch 
-          value={isOnline}
-          onValueChange={onToggle}
-          trackColor={{ false: '#CBD5E1', true: Colors.light.success }}
-          thumbColor="#fff"
-          disabled={isLoading}
-        />
+const OnlineStatusCard: React.FC<OnlineStatusCardProps> = ({
+  isOnline,
+  onToggle,
+  isLoading,
+  locationName,
+}) => {
+  const bgAnim = useRef(new Animated.Value(isOnline ? 1 : 0)).current;
+
+  useEffect(() => {
+    Animated.timing(bgAnim, {
+      toValue: isOnline ? 1 : 0,
+      duration: 300,
+      useNativeDriver: false, // color interpolation cannot use native driver
+    }).start();
+  }, [isOnline]);
+
+  const handlePress = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    onToggle();
+  };
+
+  const backgroundColor = bgAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['#FFF0F2', '#F0FDF4'], // Subtle red/pink to subtle green
+  });
+
+  return (
+    <Animated.View style={[styles.card, { backgroundColor }]}>
+      {/* Left: Icon */}
+      <View style={styles.iconContainer}>
+        {isLoading ? (
+          <ActivityIndicator color={isOnline ? BRAND.green : BRAND.orange} size="small" />
+        ) : (
+          <Ionicons
+            name={isOnline ? 'wifi' : 'wifi-outline'}
+            size={24}
+            color={isOnline ? BRAND.green : '#EF4444'}
+          />
+        )}
       </View>
-    </View>
+
+      {/* Center: Text */}
+      <View style={styles.textContainer}>
+        <Text style={[styles.statusText, { color: isOnline ? BRAND.green : '#EF4444' }]}>
+          {isOnline ? "You're Online" : "You're Offline"}
+        </Text>
+        <Text style={styles.locationText} numberOfLines={1}>
+          {locationName || 'Unknown area'}
+        </Text>
+      </View>
+
+      {/* Right: Toggle */}
+      <TouchableOpacity 
+        style={[styles.toggleContainer, isOnline ? styles.toggleOn : styles.toggleOff]} 
+        onPress={handlePress}
+        activeOpacity={0.8}
+        disabled={isLoading}
+      >
+        <View style={[styles.toggleThumb, isOnline ? styles.thumbOn : styles.thumbOff]} />
+      </TouchableOpacity>
+    </Animated.View>
   );
 };
 
-export default OnlineStatusCard;
-
 const styles = StyleSheet.create({
-  container: {
-    backgroundColor: '#fff',
-    borderRadius: 24,
+  card: {
+    flexDirection: 'row',
+    alignItems: 'center',
     padding: 16,
-    borderWidth: 1.5,
-    marginBottom: 20,
+    borderRadius: 16,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.05,
     shadowRadius: 10,
-    elevation: 2
+    elevation: 3,
   },
-  onlineBorder: { borderColor: Colors.light.success + '40' },
-  offlineBorder: { borderColor: Colors.light.danger + '40' },
-  content: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  iconBox: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
+  iconContainer: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#fff',
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 15
+    marginRight: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 1,
   },
-  info: {
-    flex: 1
+  textContainer: {
+    flex: 1,
+    justifyContent: 'center',
   },
-  statusTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#1E293B'
-  },
-  locationContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 4
+  statusText: {
+    fontSize: 18,
+    fontWeight: '800',
+    marginBottom: 2,
   },
   locationText: {
     fontSize: 12,
     color: '#64748B',
-    marginLeft: 4
-  }
+    fontWeight: '500',
+  },
+  toggleContainer: {
+    width: 52,
+    height: 30,
+    borderRadius: 15,
+    padding: 2,
+    justifyContent: 'center',
+  },
+  toggleOn: {
+    backgroundColor: BRAND.green,
+    alignItems: 'flex-end',
+  },
+  toggleOff: {
+    backgroundColor: '#CBD5E1',
+    alignItems: 'flex-start',
+  },
+  toggleThumb: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: '#fff',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  thumbOn: {},
+  thumbOff: {},
 });
+
+export default OnlineStatusCard;

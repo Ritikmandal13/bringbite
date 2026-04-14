@@ -1,44 +1,96 @@
-import React, { memo } from 'react';
+import React, { memo, useRef, useEffect } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, Animated } from 'react-native';
 import { Check } from 'lucide-react-native';
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { phoneSchema, PhoneFormData } from '~/src/validation/schemas';
 
 interface PhoneInputFormProps {
-    phone: string;
     onPhoneChange: (val: string) => void;
     onSendOTP: () => void;
     isLoading: boolean;
-    isInputFocused: boolean;
-    onFocus: () => void;
-    onBlur: () => void;
-    borderColor: any;
-    glowOpacity: any;
-    btnEnableAnim: any;
-    btnScaleAnim: any;
-    btnTextColor: any;
 }
 
 export const PhoneInputForm = memo<PhoneInputFormProps>(({
-    phone,
     onPhoneChange,
     onSendOTP,
     isLoading,
-    isInputFocused,
-    onFocus,
-    onBlur,
-    borderColor,
-    glowOpacity,
-    btnEnableAnim,
-    btnScaleAnim,
-    btnTextColor
 }) => {
+    const { control, formState: { errors, isValid, touchedFields }, watch } = useForm<PhoneFormData>({
+        resolver: zodResolver(phoneSchema),
+        mode: 'onChange',
+        defaultValues: { phone: '' },
+    });
+
+    const phoneValue = watch('phone');
+
+    // Animations
+    const focusAnim = useRef(new Animated.Value(0)).current;
+    const glowOpacity = useRef(new Animated.Value(0)).current;
+    const btnEnableAnim = useRef(new Animated.Value(0)).current;
+    const btnScaleAnim = useRef(new Animated.Value(1)).current;
+    const errorFadeAnim = useRef(new Animated.Value(0)).current;
+
+    const hasError = !!errors.phone && (phoneValue.length > 0 || touchedFields.phone);
+    const isFieldValid = isValid;
+
+    // Drive border color based on error/valid/focus state
+    const borderColor = focusAnim.interpolate({
+        inputRange: [0, 1],
+        outputRange: [
+            hasError ? '#EF4444' : isFieldValid ? '#10B981' : '#E0E0E0',
+            hasError ? '#EF4444' : isFieldValid ? '#10B981' : '#FF6B00',
+        ],
+    });
+
+    const glowColor = hasError ? '#EF4444' : isFieldValid ? '#10B981' : '#FF6B00';
+
+    // Btn enable transition
+    useEffect(() => {
+        Animated.timing(btnEnableAnim, {
+            toValue: isValid ? 1 : 0,
+            duration: 300,
+            useNativeDriver: false,
+        }).start();
+    }, [isValid]);
+
+    // Error fade animation
+    useEffect(() => {
+        Animated.timing(errorFadeAnim, {
+            toValue: hasError ? 1 : 0,
+            duration: 200,
+            useNativeDriver: true,
+        }).start();
+    }, [hasError]);
+
+    // Sync phone value to parent
+    useEffect(() => {
+        onPhoneChange(phoneValue);
+    }, [phoneValue]);
+
+    const btnTextColor = btnEnableAnim.interpolate({
+        inputRange: [0, 1],
+        outputRange: ['#AAAAAA', '#FFFFFF'],
+    });
+
+    const handleFocus = () => {
+        Animated.timing(focusAnim, { toValue: 1, duration: 250, useNativeDriver: false }).start();
+        Animated.timing(glowOpacity, { toValue: 0.2, duration: 250, useNativeDriver: false }).start();
+    };
+
+    const handleBlur = () => {
+        Animated.timing(focusAnim, { toValue: 0, duration: 250, useNativeDriver: false }).start();
+        Animated.timing(glowOpacity, { toValue: hasError ? 0.15 : 0, duration: 250, useNativeDriver: false }).start();
+    };
+
     const handlePressIn = () => {
-        if (phone.length === 10 && !isLoading) {
+        if (isValid && !isLoading) {
             Animated.spring(btnScaleAnim, { toValue: 0.97, useNativeDriver: true }).start();
         }
     };
 
     const handlePressOut = () => {
-        if (phone.length === 10 && !isLoading) {
+        if (isValid && !isLoading) {
             Animated.spring(btnScaleAnim, { toValue: 1, friction: 4, useNativeDriver: true }).start();
         }
     };
@@ -61,12 +113,12 @@ export const PhoneInputForm = memo<PhoneInputFormProps>(({
                 flexDirection: 'row',
                 alignItems: 'center',
                 backgroundColor: '#FFFFFF',
-                shadowColor: '#FF6B00',
+                shadowColor: glowColor,
                 shadowOffset: { width: 0, height: 0 },
                 shadowOpacity: glowOpacity as any,
                 shadowRadius: 6,
-                marginBottom: 12,
-                elevation: isInputFocused ? 4 : 0
+                marginBottom: 4,
+                elevation: hasError ? 3 : isFieldValid ? 2 : 0,
             }}>
                 <View style={{ 
                     paddingHorizontal: 16, 
@@ -77,31 +129,53 @@ export const PhoneInputForm = memo<PhoneInputFormProps>(({
                 }}>
                     <Text style={{ fontSize: 16, fontWeight: '700', color: '#1A1A1A' }}>🇮🇳 +91</Text>
                 </View>
-                <TextInput 
-                    style={{
-                        flex: 1,
-                        height: '100%',
-                        paddingHorizontal: 16,
-                        fontSize: 16,
-                        fontWeight: '600',
-                        color: '#1A1A1A',
-                        letterSpacing: 1.5
-                    }}
-                    placeholder="00000 00000"
-                    placeholderTextColor="#D1D5DB"
-                    keyboardType="phone-pad"
-                    maxLength={10}
-                    value={phone}
-                    onChangeText={onPhoneChange}
-                    onFocus={onFocus}
-                    onBlur={onBlur}
+                <Controller
+                    control={control}
+                    name="phone"
+                    render={({ field: { onChange, onBlur: fieldBlur, value } }) => (
+                        <TextInput 
+                            style={{
+                                flex: 1,
+                                height: '100%',
+                                paddingHorizontal: 16,
+                                fontSize: 16,
+                                fontWeight: '600',
+                                color: '#1A1A1A',
+                                letterSpacing: 1.5
+                            }}
+                            placeholder="00000 00000"
+                            placeholderTextColor="#D1D5DB"
+                            keyboardType="phone-pad"
+                            maxLength={10}
+                            value={value}
+                            onChangeText={(val) => {
+                                const cleaned = val.replace(/[^0-9]/g, '');
+                                onChange(cleaned);
+                            }}
+                            onFocus={handleFocus}
+                            onBlur={() => { fieldBlur(); handleBlur(); }}
+                        />
+                    )}
                 />
-                {phone.length === 10 && (
+                {isFieldValid && (
                     <View style={{ paddingRight: 16 }}>
                         <Check size={20} color="#10B981" strokeWidth={3} />
                     </View>
                 )}
             </Animated.View>
+
+            {/* Error Message */}
+            <Animated.Text style={{
+                opacity: errorFadeAnim,
+                fontSize: 12,
+                color: '#EF4444',
+                fontWeight: '600',
+                marginBottom: 8,
+                marginLeft: 4,
+                minHeight: 16,
+            }}>
+                {errors.phone?.message || ''}
+            </Animated.Text>
 
             {/* Get OTP Button */}
             <TouchableOpacity 
@@ -109,7 +183,7 @@ export const PhoneInputForm = memo<PhoneInputFormProps>(({
                 onPressIn={handlePressIn} 
                 onPressOut={handlePressOut} 
                 onPress={onSendOTP}
-                disabled={phone.length !== 10 || isLoading}
+                disabled={!isValid || isLoading}
                 style={{ marginBottom: 16 }}
             >
                 <Animated.View style={{ 
@@ -131,7 +205,7 @@ export const PhoneInputForm = memo<PhoneInputFormProps>(({
                             <ActivityIndicator size="small" color="#FFFFFF" />
                         ) : (
                             <Animated.Text style={{ 
-                                fontWeight: phone.length === 10 ? '700' : '600', 
+                                fontWeight: isValid ? '700' : '600', 
                                 fontSize: 16, 
                                 color: btnTextColor as any
                             }}>

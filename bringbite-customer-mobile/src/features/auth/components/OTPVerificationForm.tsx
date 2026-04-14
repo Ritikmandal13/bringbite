@@ -1,5 +1,8 @@
-import React, { memo } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ActivityIndicator } from 'react-native';
+import React, { memo, useRef, useEffect } from 'react';
+import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, Animated } from 'react-native';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { otpSchema, OTPFormData } from '~/src/validation/schemas';
 
 interface OTPVerificationFormProps {
     phone: string;
@@ -26,6 +29,54 @@ export const OTPVerificationForm = memo<OTPVerificationFormProps>(({
     timer,
     otpInputs
 }) => {
+    const combinedOtp = otp.join('');
+
+    // react-hook-form for validation state tracking
+    const { setValue, formState: { errors, isValid }, trigger } = useForm<OTPFormData>({
+        resolver: zodResolver(otpSchema),
+        mode: 'onChange',
+        defaultValues: { otp: '' },
+    });
+
+    // Track whether user has started typing OTP
+    const hasTouched = useRef(false);
+    const errorFadeAnim = useRef(new Animated.Value(0)).current;
+
+    // Sync OTP array with react-hook-form
+    useEffect(() => {
+        const combined = otp.join('');
+        if (combined.length > 0) hasTouched.current = true;
+        setValue('otp', combined, { shouldValidate: true });
+        trigger('otp');
+    }, [otp]);
+
+    const hasError = hasTouched.current && !!errors.otp && combinedOtp.length > 0 && combinedOtp.length < 6;
+
+    // Error fade animation
+    useEffect(() => {
+        Animated.timing(errorFadeAnim, {
+            toValue: hasError ? 1 : 0,
+            duration: 200,
+            useNativeDriver: true,
+        }).start();
+    }, [hasError]);
+
+    // Per-digit border color logic
+    const getDigitBorderColor = (digit: string, index: number) => {
+        if (digit) {
+            return isValid ? '#10B981' : '#FF6B00';
+        }
+        if (hasError && hasTouched.current) {
+            return '#EF4444';
+        }
+        return '#E0E0E0';
+    };
+
+    const getDigitBgColor = (digit: string) => {
+        if (digit) return '#FFF3E0';
+        return '#FFFFFF';
+    };
+
     return (
         <View>
             <View style={{ marginBottom: 16 }}>
@@ -46,7 +97,7 @@ export const OTPVerificationForm = memo<OTPVerificationFormProps>(({
                 </View>
             </View>
 
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 16 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
                 {otp.map((digit, index) => (
                     <TextInput
                         key={index}
@@ -54,10 +105,10 @@ export const OTPVerificationForm = memo<OTPVerificationFormProps>(({
                         style={{
                             width: 48,
                             height: 56,
-                            backgroundColor: digit ? '#FFF3E0' : '#FFFFFF',
+                            backgroundColor: getDigitBgColor(digit),
                             borderRadius: 12,
                             borderWidth: 1.5,
-                            borderColor: '#FF6B00',
+                            borderColor: getDigitBorderColor(digit, index),
                             textAlign: 'center',
                             fontSize: 24,
                             fontWeight: '700',
@@ -66,24 +117,40 @@ export const OTPVerificationForm = memo<OTPVerificationFormProps>(({
                         keyboardType="numeric"
                         maxLength={1}
                         value={digit}
-                        onChangeText={(val) => onOtpChange(val, index)}
+                        onChangeText={(val) => {
+                            const cleaned = val.replace(/[^0-9]/g, '');
+                            onOtpChange(cleaned, index);
+                        }}
                         onKeyPress={(e) => onOtpKeyPress(e, index)}
                         cursorColor="#FF6B00"
                     />
                 ))}
             </View>
 
+            {/* Error Message */}
+            <Animated.Text style={{
+                opacity: errorFadeAnim,
+                fontSize: 12,
+                color: '#EF4444',
+                fontWeight: '600',
+                marginBottom: 12,
+                marginLeft: 4,
+                minHeight: 16,
+            }}>
+                {errors.otp?.message || ''}
+            </Animated.Text>
+
             <TouchableOpacity 
                 activeOpacity={0.9}
                 onPress={onVerifyOTP}
-                disabled={isLoading || otp.join('').length !== 6}
+                disabled={isLoading || !isValid}
             >
                 <View style={{ 
                     width: '100%', 
                     height: 56, 
                     borderRadius: 14, 
                     overflow: 'hidden',
-                    backgroundColor: otp.join('').length === 6 ? '#FF6B00' : '#E8E8E8'
+                    backgroundColor: isValid ? '#FF6B00' : '#E8E8E8'
                 }}>
                     <View style={{ flex: 1, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' }}>
                         {isLoading ? (
@@ -92,7 +159,7 @@ export const OTPVerificationForm = memo<OTPVerificationFormProps>(({
                             <Text style={{ 
                                 fontWeight: '700', 
                                 fontSize: 16, 
-                                color: otp.join('').length === 6 ? '#FFFFFF' : '#AAAAAA' 
+                                color: isValid ? '#FFFFFF' : '#AAAAAA' 
                             }}>
                                 Verify OTP
                             </Text>

@@ -145,7 +145,11 @@ const RegistrationScreen = ({ route }: any) => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <KeyboardAvoidingView 
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      style={styles.container}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
+    >
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
           <Ionicons name="arrow-back" size={24} color="#333" />
@@ -154,11 +158,13 @@ const RegistrationScreen = ({ route }: any) => {
         <View style={{ width: 24 }} />
       </View>
 
-      <KeyboardAvoidingView 
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      <ScrollView 
         style={{ flex: 1 }}
+        contentContainerStyle={styles.scrollContainer} 
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets={true}
       >
-        <ScrollView contentContainerStyle={styles.scrollContainer} showsVerticalScrollIndicator={false}>
           
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Basic Details</Text>
@@ -356,7 +362,6 @@ const RegistrationScreen = ({ route }: any) => {
 
           </View>
         </ScrollView>
-      </KeyboardAvoidingView>
       
       {/* Footer Continue Button */}
       <View style={styles.footer}>
@@ -364,7 +369,7 @@ const RegistrationScreen = ({ route }: any) => {
           <Text style={styles.continueText}>Continue</Text>
         </TouchableOpacity>
       </View>
-    </SafeAreaView>
+    </KeyboardAvoidingView>
   );
 };
 
@@ -394,7 +399,7 @@ const styles = StyleSheet.create({
   },
   scrollContainer: {
     padding: 20,
-    paddingBottom: 40,
+    paddingBottom: 120, // Increased to clear the fixed footer at the bottom
   },
   sectionHeader: {
     marginBottom: 25,

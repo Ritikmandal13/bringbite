@@ -9,22 +9,47 @@ import { useDispatch } from 'react-redux';
 import { login } from '~/src/store/slices/userSlice';
 import { StatusBar } from 'expo-status-bar';
 import triggerHaptic from '~/src/utils/haptics';
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { userSetupSchema, UserSetupFormData } from '~/src/validation/schemas';
 
 export default function UserSetupScreen() {
     const router = useRouter();
     const dispatch = useDispatch();
     const { phone } = useLocalSearchParams();
 
+    // react-hook-form with STRICT validation
+    const { 
+        control, 
+        handleSubmit, 
+        formState: { errors, isValid, touchedFields, dirtyFields }, 
+        watch 
+    } = useForm<UserSetupFormData>({
+        resolver: zodResolver(userSetupSchema),
+        mode: 'onChange', // CRITICAL: Validates on every keystroke
+        reValidateMode: 'onChange',
+        defaultValues: { 
+            name: '', 
+            email: '' 
+        },
+    });
+
+    const nameValue = watch('name');
+    const emailValue = watch('email');
+
     // States
-    const [name, setName] = useState('');
-    const [email, setEmail] = useState('');
-    const [error, setError] = useState('');
-    const [emailError, setEmailError] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     
     // Focus States
     const [isFocused, setIsFocused] = useState(false);
     const [isEmailFocused, setIsEmailFocused] = useState(false);
+
+    // Warning states for blocked input
+    const [nameWarning, setNameWarning] = useState('');
+
+    // Track if user has started typing (for showing errors only after interaction)
+    const hasNameInteraction = dirtyFields.name || (nameValue && nameValue.length > 0);
+    const hasEmailInteraction = dirtyFields.email || (emailValue && emailValue.length > 0);
 
     // Animations
     const logoScaleAnim = useRef(new Animated.Value(0.5)).current;
@@ -39,6 +64,10 @@ export default function UserSetupScreen() {
     const focusAnim = useRef(new Animated.Value(0)).current;
     const emailFocusAnim = useRef(new Animated.Value(0)).current;
     const btnEnableAnim = useRef(new Animated.Value(0)).current;
+
+    // Error fade animations
+    const nameErrorFade = useRef(new Animated.Value(0)).current;
+    const emailErrorFade = useRef(new Animated.Value(0)).current;
 
     useEffect(() => {
         // Mount Sequence
@@ -59,31 +88,39 @@ export default function UserSetupScreen() {
         ]).start();
     }, []);
 
-    // Track whether user has attempted submit (to avoid showing errors before they try)
-    const [hasAttempted, setHasAttempted] = useState(false);
-    const [nameBlurred, setNameBlurred] = useState(false);
-    const [emailBlurred, setEmailBlurred] = useState(false);
+    // Button enable animation driven by form validity
+    useEffect(() => {
+        Animated.timing(btnEnableAnim, { 
+            toValue: isValid ? 1 : 0, 
+            duration: 300, 
+            useNativeDriver: false 
+        }).start();
+    }, [isValid]);
 
-    // Validation helpers
-    const validateEmail = (e: string) => {
-        const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        return regex.test(e);
-    };
+    // Name error fade - only show after user has typed at least 1 character
+    const hasNameError = !!errors.name && hasNameInteraction;
+    useEffect(() => {
+        Animated.timing(nameErrorFade, {
+            toValue: hasNameError ? 1 : 0,
+            duration: 200,
+            useNativeDriver: true,
+        }).start();
+    }, [hasNameError]);
 
-    const validateName = (n: string): string => {
-        const trimmed = n.trim();
-        if (trimmed.length === 0) return 'Name is required';
-        if (trimmed.length < 2) return 'Name must be at least 2 characters';
-        if (!/^[a-zA-Z\s.\'-]+$/.test(trimmed)) return 'Name can only contain letters, spaces, and hyphens';
-        return '';
-    };
+    // Email error fade - only show after user has typed something
+    const hasEmailError = !!errors.email && hasEmailInteraction && emailValue.length > 0;
+    useEffect(() => {
+        Animated.timing(emailErrorFade, {
+            toValue: hasEmailError ? 1 : 0,
+            duration: 200,
+            useNativeDriver: true,
+        }).start();
+    }, [hasEmailError]);
 
-    const getEmailError = (e: string): string => {
-        const trimmed = e.trim();
-        if (!trimmed) return ''; // optional field
-        if (!validateEmail(trimmed)) return 'Please enter a valid email address';
-        return '';
-    };
+    // Name field - valid state (green border when valid and has interaction)
+    const isNameValid = !errors.name && hasNameInteraction && nameValue && nameValue.trim().length >= 2;
+    // Email field - valid state (green border when valid email provided, or empty is also valid)
+    const isEmailValid = !errors.email && hasEmailInteraction && (emailValue.length === 0 || (emailValue.length > 0 && !errors.email));
 
     // Name Animation Handlers
     const handleFocus = () => {
@@ -92,25 +129,7 @@ export default function UserSetupScreen() {
     };
     const handleBlur = () => {
         setIsFocused(false);
-        setNameBlurred(true);
         Animated.timing(focusAnim, { toValue: 0, duration: 250, useNativeDriver: false }).start();
-        // Validate on blur
-        const nameErr = validateName(name);
-        setError(nameErr);
-    };
-    const handleNameChange = (val: string) => {
-        setName(val);
-        const trimmed = val.trim();
-        Animated.timing(btnEnableAnim, { 
-            toValue: trimmed.length >= 2 ? 1 : 0, 
-            duration: 300, 
-            useNativeDriver: false 
-        }).start();
-        // Clear error as user types (if they've blurred or attempted)
-        if (nameBlurred || hasAttempted) {
-            const nameErr = validateName(val);
-            setError(nameErr);
-        }
     };
 
     // Email Animation Handlers
@@ -120,40 +139,11 @@ export default function UserSetupScreen() {
     };
     const handleEmailBlur = () => {
         setIsEmailFocused(false);
-        setEmailBlurred(true);
         Animated.timing(emailFocusAnim, { toValue: 0, duration: 250, useNativeDriver: false }).start();
-        // Validate on blur
-        const eErr = getEmailError(email);
-        setEmailError(eErr);
-    };
-    const handleEmailChange = (val: string) => {
-        setEmail(val);
-        // Clear error as user types (if they've blurred or attempted)
-        if (emailBlurred || hasAttempted) {
-            const eErr = getEmailError(val);
-            setEmailError(eErr);
-        }
     };
 
-    const handleSubmit = async () => {
-        setHasAttempted(true);
-        const trimmedName = name.trim();
-        const trimmedEmail = email.trim();
-
-        // Run all validations
-        const nameErr = validateName(trimmedName);
-        const eErr = getEmailError(trimmedEmail);
-
-        setError(nameErr);
-        setEmailError(eErr);
-
-        if (nameErr || eErr) {
-            triggerHaptic('error');
-            return;
-        }
-
+    const onSubmit = (data: UserSetupFormData) => {
         triggerHaptic('medium');
-
         setIsLoading(true);
         // Simulate API
         setTimeout(() => {
@@ -161,39 +151,41 @@ export default function UserSetupScreen() {
             // TODO: POST /user/setup API call with name + phone
             dispatch(login({ 
                 phone: '+91' + (phone || '9876543210'), 
-                name: trimmedName, 
-                email: trimmedEmail || '' 
+                name: data.name.trim(), 
+                email: data.email.trim() 
             }));
             triggerHaptic('success');
             router.replace('/(tabs)' as any);
         }, 1000);
     };
 
+    const onSubmitError = () => {
+        triggerHaptic('error');
+    };
 
-
-    // Border colors adapt to error state
-    const nameBorderBase = error ? '#EF4444' : '#E0E0E0';
-    const nameBorderFocus = error ? '#EF4444' : '#FF6B00';
+    // Border colors adapt to error/valid state
+    const nameBorderBase = hasNameError ? '#EF4444' : isNameValid ? '#10B981' : '#E0E0E0';
+    const nameBorderFocus = hasNameError ? '#EF4444' : isNameValid ? '#10B981' : '#FF6B00';
     const borderColor = focusAnim.interpolate({
         inputRange: [0, 1],
         outputRange: [nameBorderBase, nameBorderFocus]
     });
-    const nameGlowColor = error ? '#EF4444' : '#FF6B00';
+    const nameGlowColor = hasNameError ? '#EF4444' : isNameValid ? '#10B981' : '#FF6B00';
     const glowOpacity = focusAnim.interpolate({
         inputRange: [0, 1],
-        outputRange: [error ? 0.15 : 0, 0.2]
+        outputRange: [hasNameError ? 0.15 : 0, 0.2]
     });
 
-    const emailBorderBase = emailError ? '#EF4444' : '#E0E0E0';
-    const emailBorderFocus = emailError ? '#EF4444' : '#FF6B00';
+    const emailBorderBase = hasEmailError ? '#EF4444' : isEmailValid ? '#10B981' : '#E0E0E0';
+    const emailBorderFocus = hasEmailError ? '#EF4444' : isEmailValid ? '#10B981' : '#FF6B00';
     const emailBorderColor = emailFocusAnim.interpolate({
         inputRange: [0, 1],
         outputRange: [emailBorderBase, emailBorderFocus]
     });
-    const emailGlowColor = emailError ? '#EF4444' : '#FF6B00';
+    const emailGlowColor = hasEmailError ? '#EF4444' : isEmailValid ? '#10B981' : '#FF6B00';
     const emailGlowOpacity = emailFocusAnim.interpolate({
         inputRange: [0, 1],
-        outputRange: [emailError ? 0.15 : 0, 0.2]
+        outputRange: [hasEmailError ? 0.15 : 0, 0.2]
     });
 
     const btnTextColor = btnEnableAnim.interpolate({
@@ -246,25 +238,59 @@ export default function UserSetupScreen() {
                                         shadowOffset: { width: 0, height: 0 },
                                         shadowOpacity: glowOpacity as any,
                                         shadowRadius: 6,
-                                        elevation: isFocused ? 4 : (error ? 2 : 0)
+                                        elevation: isFocused ? 4 : (hasNameError ? 2 : 0)
                                     }
                                 ]}>
-                                    <TextInput
-                                        style={styles.input}
-                                        placeholder="Enter your full name"
-                                        placeholderTextColor="#A0A0A0"
-                                        value={name}
-                                        onChangeText={handleNameChange}
-                                        onFocus={handleFocus}
-                                        onBlur={handleBlur}
-                                        autoFocus={true}
-                                        autoCapitalize="words"
-                                        maxLength={30}
-                                        onSubmitEditing={() => {}}
+                                    <Controller
+                                        control={control}
+                                        name="name"
+                                        render={({ field: { onChange, onBlur: fieldBlur, value }, fieldState: { error } }) => (
+                                            <TextInput
+                                                style={styles.input}
+                                                placeholder="Enter your full name"
+                                                placeholderTextColor="#A0A0A0"
+                                                value={value}
+                                                onChangeText={(text) => {
+                                                    // Check if user tried to enter invalid characters
+                                                    const hasInvalidChars = /[^a-zA-Z\s]/.test(text);
+                                                    
+                                                    if (hasInvalidChars) {
+                                                        // Show persistent warning when invalid characters are attempted
+                                                        setNameWarning('Name can only contain letters and spaces');
+                                                        triggerHaptic('warning');
+                                                    } else {
+                                                        // Clear warning when input becomes valid
+                                                        setNameWarning('');
+                                                    }
+                                                    
+                                                    // STRICT: Only allow letters and spaces, block everything else
+                                                    const cleaned = text.replace(/[^a-zA-Z\s]/g, '');
+                                                    // Prevent consecutive spaces
+                                                    const noConsecutiveSpaces = cleaned.replace(/\s{2,}/g, ' ');
+                                                    // Prevent leading space
+                                                    const noLeadingSpace = noConsecutiveSpaces.startsWith(' ') 
+                                                        ? noConsecutiveSpaces.trimStart() 
+                                                        : noConsecutiveSpaces;
+                                                    onChange(noLeadingSpace);
+                                                }}
+                                                onFocus={handleFocus}
+                                                onBlur={() => { fieldBlur(); handleBlur(); }}
+                                                autoFocus={true}
+                                                autoCapitalize="words"
+                                                maxLength={30}
+                                                onSubmitEditing={() => {}}
+                                            />
+                                        )}
                                     />
                                 </Animated.View>
-                                {error ? (
-                                    <Text style={styles.errorText}>{error}</Text>
+                                {hasNameError ? (
+                                    <Animated.Text style={[styles.errorText, { opacity: nameErrorFade }]}>
+                                        {errors.name?.message}
+                                    </Animated.Text>
+                                ) : nameWarning ? (
+                                    <Text style={[styles.errorText, { opacity: 1 }]}>
+                                        {nameWarning}
+                                    </Text>
                                 ) : (
                                     <Text style={styles.hintText}>This will appear on your orders & profile</Text>
                                 )}
@@ -283,25 +309,40 @@ export default function UserSetupScreen() {
                                         shadowOffset: { width: 0, height: 0 },
                                         shadowOpacity: emailGlowOpacity as any,
                                         shadowRadius: 6,
-                                        elevation: isEmailFocused ? 4 : (emailError ? 2 : 0)
+                                        elevation: isEmailFocused ? 4 : (hasEmailError ? 2 : 0)
                                     }
                                 ]}>
-                                    <TextInput
-                                        style={styles.input}
-                                        placeholder="email@example.com"
-                                        placeholderTextColor="#A0A0A0"
-                                        value={email}
-                                        onChangeText={handleEmailChange}
-                                        onFocus={handleEmailFocus}
-                                        onBlur={handleEmailBlur}
-                                        keyboardType="email-address"
-                                        autoCapitalize="none"
-                                        autoCorrect={false}
-                                        onSubmitEditing={handleSubmit}
+                                    <Controller
+                                        control={control}
+                                        name="email"
+                                        render={({ field: { onChange, onBlur: fieldBlur, value }, fieldState: { error } }) => (
+                                            <TextInput
+                                                style={styles.input}
+                                                placeholder="email@example.com"
+                                                placeholderTextColor="#A0A0A0"
+                                                value={value}
+                                                onChangeText={(text) => {
+                                                    // Enforce max length client-side
+                                                    if (text.length > 254) {
+                                                        return; // Block input beyond 254 chars
+                                                    }
+                                                    onChange(text);
+                                                }}
+                                                onFocus={handleEmailFocus}
+                                                onBlur={() => { fieldBlur(); handleEmailBlur(); }}
+                                                keyboardType="email-address"
+                                                autoCapitalize="none"
+                                                autoCorrect={false}
+                                                maxLength={254}
+                                                onSubmitEditing={handleSubmit(onSubmit, onSubmitError)}
+                                            />
+                                        )}
                                     />
                                 </Animated.View>
-                                {emailError ? (
-                                    <Text style={styles.errorText}>{emailError}</Text>
+                                {hasEmailError ? (
+                                    <Animated.Text style={[styles.errorText, { opacity: emailErrorFade }]}>
+                                        {errors.email?.message}
+                                    </Animated.Text>
                                 ) : (
                                     <Text style={styles.hintText}>We'll send order updates here</Text>
                                 )}
@@ -316,9 +357,9 @@ export default function UserSetupScreen() {
                     <View style={{ paddingBottom: 32 }}>
                         <Animated.View style={[{ opacity: btnOpacAnim }]}>
                             <TouchableOpacity 
-                                onPress={handleSubmit}
+                                onPress={handleSubmit(onSubmit, onSubmitError)}
                                 activeOpacity={0.9}
-                                disabled={isLoading || name.trim().length < 2}
+                                disabled={isLoading || !isValid}
                             >
                                 <Animated.View style={[styles.buttonWrapper, { backgroundColor: btnBgColor as any }]}>
                                     <View style={styles.buttonContent}>

@@ -1,83 +1,165 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import Colors from '../../../constants/Colors';
+import type { TodayPerformanceStats } from '../../../data/mockData';
+
+// ─── Types ────────────────────────────────────────────────────────────────────
 
 interface TodayStatsCardProps {
-  stats: {
-    earnings: number;
-    deliveries: number;
-    hours: number;
-    rating: number;
-  };
+  stats: TodayPerformanceStats;
+  onViewDetails?: () => void;
 }
 
-const TodayStatsCard: React.FC<TodayStatsCardProps> = ({ stats }) => {
-  const statItems = [
-    { 
-      label: 'Earnings', 
-      value: `₹${stats.earnings}`, 
-      icon: 'cash', 
-      color: Colors.success,
-      bgColor: `${Colors.success}15`
+// ─── Brand Colors ─────────────────────────────────────────────────────────────
+
+const BRAND = {
+  orange: '#E8500A',
+  green: '#4CAF50',
+  navy: '#1C1C2E',
+};
+
+// ─── Stat Tile Sub-component ──────────────────────────────────────────────────
+
+interface StatTileProps {
+  label: string;
+  value: string;
+  icon: string;
+  color: string;
+  bgColor: string;
+}
+
+const StatTile: React.FC<StatTileProps> = ({ label, value, icon, color, bgColor }) => (
+  <View style={styles.statCard}>
+    <View style={[styles.iconCircle, { backgroundColor: bgColor }]}>
+      <Ionicons name={icon as any} size={22} color={color} />
+    </View>
+    <Text style={styles.statValue}>{value}</Text>
+    <Text style={styles.statLabel}>{label}</Text>
+  </View>
+);
+
+// ─── Component ────────────────────────────────────────────────────────────────
+
+const TodayStatsCard: React.FC<TodayStatsCardProps> = ({ stats, onViewDetails }) => {
+  const statItems: StatTileProps[] = [
+    {
+      label: 'EARNINGS',
+      value: `₹${stats.earnings}`,
+      icon: 'cash',
+      color: BRAND.green,
+      bgColor: 'rgba(76, 175, 80, 0.10)',
     },
-    { 
-      label: 'Deliveries', 
-      value: stats.deliveries.toString(), 
-      icon: 'cube', 
-      color: '#2563EB',
-      bgColor: '#2563EB15'
+    {
+      label: 'DELIVERIES',
+      value: stats.deliveries.toString(),
+      icon: 'cube',
+      color: '#3B82F6',
+      bgColor: 'rgba(59, 130, 246, 0.10)',
     },
-    { 
-      label: 'Hours', 
-      value: stats.hours.toString(), 
-      icon: 'time', 
-      color: Colors.warning,
-      bgColor: `${Colors.warning}15`
+    {
+      label: 'HOURS',
+      value: stats.hoursOnline > 0 ? stats.hoursOnline.toFixed(1) : '0',
+      icon: 'time',
+      color: BRAND.orange,
+      bgColor: 'rgba(232, 80, 10, 0.10)',
     },
-    { 
-      label: 'Rating', 
-      value: stats.rating > 0 ? stats.rating.toFixed(1) : '0.0', 
-      icon: 'star', 
+    {
+      label: 'RATING',
+      value: stats.rating > 0 ? stats.rating.toFixed(1) : '0.0',
+      icon: 'star',
       color: '#F59E0B',
-      bgColor: '#F59E0B15'
+      bgColor: 'rgba(245, 158, 11, 0.10)',
     },
   ];
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Today's Performance</Text>
+      {/* Header */}
+      <View style={styles.header}>
+        <View style={styles.headerLeft}>
+          <Text style={styles.title}>Today's Performance</Text>
+          <Text style={styles.dateText}>{formatTodayDate()}</Text>
+        </View>
+        <TouchableOpacity
+          onPress={onViewDetails}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          style={styles.viewDetailsBtn}
+        >
+          <Text style={styles.viewDetailsText}>View Details</Text>
+          <Ionicons name="chevron-forward" size={14} color={BRAND.orange} />
+        </TouchableOpacity>
+      </View>
+
+      {/* Divider */}
+      <View style={styles.divider} />
+
+      {/* 2x2 Grid */}
       <View style={styles.grid}>
         {statItems.map((item) => (
-          <View key={item.label} style={styles.statCard}>
-            <View style={[styles.iconContainer, { backgroundColor: item.bgColor }]}>
-              <Ionicons name={item.icon as any} size={22} color={item.color} />
-            </View>
-            <Text style={styles.statValue}>{item.value}</Text>
-            <Text style={styles.statLabel}>{item.label}</Text>
-          </View>
+          <StatTile key={item.label} {...item} />
         ))}
       </View>
     </View>
   );
 };
 
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function formatTodayDate(): string {
+  const now = new Date();
+  return now.toLocaleDateString('en-IN', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  });
+}
+
+// ─── Styles ───────────────────────────────────────────────────────────────────
+
 const styles = StyleSheet.create({
   container: {
     backgroundColor: '#fff',
-    borderRadius: 24,
+    borderRadius: 20,
     padding: 20,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.05,
-    shadowRadius: 8,
+    shadowRadius: 12,
     elevation: 3,
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  headerLeft: {
+    flex: 1,
   },
   title: {
     fontSize: 18,
     fontWeight: '800',
-    color: Colors.text,
-    marginBottom: 20,
+    color: '#1C1C2E',
+  },
+  dateText: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: '#94A3B8',
+    marginTop: 2,
+  },
+  viewDetailsBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+  },
+  viewDetailsText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#E8500A',
+  },
+  divider: {
+    height: 1,
+    backgroundColor: '#F1F5F9',
+    marginVertical: 16,
   },
   grid: {
     flexDirection: 'row',
@@ -85,33 +167,32 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   statCard: {
-    backgroundColor: Colors.lightGray,
+    backgroundColor: '#F8F9FA',
     borderRadius: 16,
-    padding: 16,
+    padding: 18,
     width: '48%',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: 10,
   },
-  iconContainer: {
+  iconCircle: {
     width: 48,
     height: 48,
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 12,
+    marginBottom: 14,
   },
   statValue: {
-    fontSize: 24,
+    fontSize: 26,
     fontWeight: '800',
-    color: Colors.text,
+    color: '#1C1C2E',
     marginBottom: 4,
   },
   statLabel: {
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: '700',
-    color: Colors.textSecondary,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    color: '#94A3B8',
+    letterSpacing: 1.2,
   },
 });
 

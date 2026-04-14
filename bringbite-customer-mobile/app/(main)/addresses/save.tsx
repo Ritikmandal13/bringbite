@@ -8,6 +8,9 @@ import { useDispatch } from 'react-redux';
 import { setLocation as setStoreLocation } from '~/src/store/slices/locationSlice';
 import triggerHaptic from '~/src/utils/haptics';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { addressSaveSchema, AddressSaveFormData } from '~/src/validation/schemas';
 
 const HOME_KEY = 'Home';
 const WORK_KEY = 'Work';
@@ -22,9 +25,20 @@ export default function SaveAddressScreen() {
   const insets = useSafeAreaInsets();
   
   const [selectedType, setSelectedType] = useState(HOME_KEY);
-  const [flatNumber, setFlatNumber] = useState('');
-  const [landmark, setLandmark] = useState('');
-  const [isInputFocused, setIsInputFocused] = useState(false);
+
+  // react-hook-form
+  const { control, watch, formState: { errors, touchedFields } } = useForm<AddressSaveFormData>({
+    resolver: zodResolver(addressSaveSchema),
+    mode: 'onChange',
+    defaultValues: { flatNumber: '', landmark: '' },
+  });
+
+  const flatNumberValue = watch('flatNumber');
+  const landmarkValue = watch('landmark');
+
+  // Focus states
+  const [isFlatFocused, setIsFlatFocused] = useState(false);
+  const [isLandmarkFocused, setIsLandmarkFocused] = useState(false);
 
   const fullAddress = params.fullAddress || "Address not provided";
   const title = params.title || "Selected Location";
@@ -34,8 +48,8 @@ export default function SaveAddressScreen() {
   const handleSaveAndContinue = () => {
     triggerHaptic('heavy');
     let displayTitle = selectedType;
-    let combinedSubtitle = flatNumber ? `${flatNumber}, ${fullAddress}` : fullAddress;
-    if (landmark) combinedSubtitle = `${landmark}, ${combinedSubtitle}`;
+    let combinedSubtitle = flatNumberValue ? `${flatNumberValue}, ${fullAddress}` : fullAddress;
+    if (landmarkValue) combinedSubtitle = `${landmarkValue}, ${combinedSubtitle}`;
 
     dispatch(setStoreLocation({
       address: combinedSubtitle,
@@ -58,7 +72,7 @@ export default function SaveAddressScreen() {
     }, 200);
   };
 
-  const AddressTypeItem = ({ type, icon: IconComponent }) => {
+  const AddressTypeItem = ({ type, icon: IconComponent }: { type: string; icon: any }) => {
     const isSelected = selectedType === type;
     return (
       <TouchableOpacity
@@ -85,6 +99,21 @@ export default function SaveAddressScreen() {
         <Text style={{ fontSize: 13, fontWeight: isSelected ? '800' : '600', color: isSelected ? THEME.orange : '#6B7280' }}>{type}</Text>
       </TouchableOpacity>
     );
+  };
+
+  // Determine border colors for inputs
+  const getFlatBorderColor = () => {
+    if (errors.flatNumber && touchedFields.flatNumber) return '#EF4444';
+    if (isFlatFocused) return THEME.orange;
+    if (touchedFields.flatNumber && !errors.flatNumber && flatNumberValue) return '#10B981';
+    return '#F2F2F2';
+  };
+
+  const getLandmarkBorderColor = () => {
+    if (errors.landmark && touchedFields.landmark) return '#EF4444';
+    if (isLandmarkFocused) return THEME.orange;
+    if (touchedFields.landmark && !errors.landmark && landmarkValue) return '#10B981';
+    return '#F2F2F2';
   };
 
   return (
@@ -146,35 +175,63 @@ export default function SaveAddressScreen() {
             <Text style={{ fontSize: 11, fontWeight: '800', color: THEME.orange, letterSpacing: 1.5, marginBottom: 12, textTransform: 'uppercase' }}>Building / Flat / Details</Text>
             
             {/* Flat details input */}
-            <View style={{ 
-                backgroundColor: '#F9FAFB', borderRadius: 16, 
-                borderWidth: 1, borderColor: isInputFocused ? THEME.orange : '#F2F2F2',
-                paddingHorizontal: 16, paddingVertical: 4, marginBottom: 16,
-                shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.02, shadowRadius: 4
-            }}>
-                <TextInput 
-                   style={{ height: 50, fontSize: 15, fontWeight: '600', color: THEME.navy }}
-                   placeholder="Building Name / Flat No. (Optional)"
-                   placeholderTextColor="#9CA3AF"
-                   value={flatNumber}
-                   onChangeText={setFlatNumber}
-                   onFocus={() => setIsInputFocused(true)}
-                   onBlur={() => setIsInputFocused(false)}
-                />
+            <View style={{ marginBottom: 16 }}>
+              <View style={{ 
+                  backgroundColor: '#F9FAFB', borderRadius: 16, 
+                  borderWidth: 1, borderColor: getFlatBorderColor(),
+                  paddingHorizontal: 16, paddingVertical: 4,
+                  shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.02, shadowRadius: 4
+              }}>
+                  <Controller
+                    control={control}
+                    name="flatNumber"
+                    render={({ field: { onChange, onBlur, value } }) => (
+                      <TextInput 
+                         style={{ height: 50, fontSize: 15, fontWeight: '600', color: THEME.navy }}
+                         placeholder="Building Name / Flat No. (Optional)"
+                         placeholderTextColor="#9CA3AF"
+                         value={value}
+                         onChangeText={onChange}
+                         onFocus={() => setIsFlatFocused(true)}
+                         onBlur={() => { onBlur(); setIsFlatFocused(false); }}
+                      />
+                    )}
+                  />
+              </View>
+              {errors.flatNumber && touchedFields.flatNumber && (
+                <Text style={{ fontSize: 12, color: '#EF4444', fontWeight: '600', marginTop: 4, marginLeft: 4 }}>
+                  {errors.flatNumber.message}
+                </Text>
+              )}
             </View>
 
-            <View style={{ 
-                backgroundColor: '#F9FAFB', borderRadius: 16, 
-                borderWidth: 1, borderColor: '#F2F2F2',
-                paddingHorizontal: 16, paddingVertical: 4, marginBottom: 16
-            }}>
-                <TextInput 
-                   style={{ height: 50, fontSize: 15, fontWeight: '600', color: THEME.navy }}
-                   placeholder="Nearby Landmark (Optional)"
-                   placeholderTextColor="#9CA3AF"
-                   value={landmark}
-                   onChangeText={setLandmark}
-                />
+            <View style={{ marginBottom: 16 }}>
+              <View style={{ 
+                  backgroundColor: '#F9FAFB', borderRadius: 16, 
+                  borderWidth: 1, borderColor: getLandmarkBorderColor(),
+                  paddingHorizontal: 16, paddingVertical: 4,
+              }}>
+                  <Controller
+                    control={control}
+                    name="landmark"
+                    render={({ field: { onChange, onBlur, value } }) => (
+                      <TextInput 
+                         style={{ height: 50, fontSize: 15, fontWeight: '600', color: THEME.navy }}
+                         placeholder="Nearby Landmark (Optional)"
+                         placeholderTextColor="#9CA3AF"
+                         value={value}
+                         onChangeText={onChange}
+                         onFocus={() => setIsLandmarkFocused(true)}
+                         onBlur={() => { onBlur(); setIsLandmarkFocused(false); }}
+                      />
+                    )}
+                  />
+              </View>
+              {errors.landmark && touchedFields.landmark && (
+                <Text style={{ fontSize: 12, color: '#EF4444', fontWeight: '600', marginTop: 4, marginLeft: 4 }}>
+                  {errors.landmark.message}
+                </Text>
+              )}
             </View>
 
           </ScrollView>

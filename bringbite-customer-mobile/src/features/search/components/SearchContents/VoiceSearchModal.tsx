@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { Mic, X, RotateCcw, CheckCircle2 } from 'lucide-react-native';
 import triggerHaptic from '~/src/utils/haptics';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // Safe dynamic import to prevent crash in Expo Go if module missing
 let ExpoSpeechRecognitionModule: any = null;
@@ -51,6 +52,7 @@ export const VoiceSearchModal: React.FC<VoiceSearchModalProps> = ({
   const [localVisible, setLocalVisible] = useState(visible);
   const [dots, setDots] = useState('');
   const [isSimulation, setIsSimulation] = useState(false);
+  const insets = useSafeAreaInsets();
   
   // Animations
   const modalY = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
@@ -313,14 +315,14 @@ export const VoiceSearchModal: React.FC<VoiceSearchModalProps> = ({
   ];
 
   return (
-    <Modal transparent visible={localVisible} animationType="none" onRequestClose={handeClosePress}>
+    <Modal transparent visible={localVisible} animationType="none" onRequestClose={handeClosePress} statusBarTranslucent>
       {localVisible && (
         <View style={styles.root}>
           <Animated.View style={[styles.backdrop, { opacity: backdropOpacity }]}>
              <TouchableOpacity activeOpacity={1} style={{ flex: 1 }} onPress={handeClosePress} />
           </Animated.View>
 
-          <Animated.View style={[styles.modalContainer, { transform: [{ translateY: modalY }] }]}>
+          <Animated.View style={[styles.modalContainer, { transform: [{ translateY: modalY }], paddingBottom: Math.max(insets.bottom, 24) }]}>
             <View style={styles.dragHandle} />
             
             <TouchableOpacity style={styles.closeButton} onPress={handeClosePress}>
@@ -442,8 +444,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF', 
     borderTopLeftRadius: 32, 
     borderTopRightRadius: 32, 
-    paddingBottom: Platform.OS === 'ios' ? 240 : 240,
-    marginBottom: -200,
     width: '100%',
     shadowColor: '#000', 
     shadowOffset: { width: 0, height: -8 }, 
