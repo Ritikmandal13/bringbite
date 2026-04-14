@@ -142,7 +142,7 @@ export default function SearchScreen() {
       <VoiceSearchModal
         visible={isVoiceModalVisible}
         onClose={() => setIsVoiceModalVisible(false)}
-        autoStart={startVoice === 'true'}
+        autoStart={true}
         onResult={(text) => {
             setSearchQuery(text);
         }}

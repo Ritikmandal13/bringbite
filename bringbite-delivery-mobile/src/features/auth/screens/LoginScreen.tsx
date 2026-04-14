@@ -68,6 +68,7 @@ const LoginScreen = () => {
         contentContainerStyle={[styles.scrollContainer, otpSent && styles.otpScrollContainer]} 
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets={true}
       >
         <View style={styles.header}>
           {!otpSent ? (

@@ -12,7 +12,11 @@
       "backgroundColor": "#ffffff"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "BringBite needs your location to show your position on the map and match you with nearby delivery orders.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "BringBite needs your location to track deliveries in the background."
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -22,8 +26,21 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.arjungupta12.bringbitedeliverymobile"
+      "package": "com.arjungupta12.bringbitedeliverymobile",
+      "config": {
+        "googleMaps": {
+          "apiKey": "AIzaSyD7K9OM2Nh7X368FiC2UdlHdrX1qioEgkY"
+        }
+      }
     },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "BringBite needs your location to track deliveries and match you with nearby orders."
+        }
+      ]
+    ],
     "web": {
       "favicon": "./assets/favicon.png"
     }

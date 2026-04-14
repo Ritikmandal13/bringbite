@@ -39,20 +39,36 @@ export default function AuthScreen() {
     const [otp, setOtp] = useState(['', '', '', '', '', '']);
     const [isLoading, setIsLoading] = useState(false);
     const [timer, setTimer] = useState(30);
-    const [isInputFocused, setIsInputFocused] = useState(false);
+    const [keyboardHeight, setKeyboardHeight] = useState(0);
     const otpInputs = useRef<Array<TextInput | null>>([]);
 
     // Animations
     const heroFadeAnim = useRef(new Animated.Value(0)).current;
-    
-    // Focus Animations
-    const focusAnim = useRef(new Animated.Value(0)).current;
-    const btnEnableAnim = useRef(new Animated.Value(0)).current;
-    const btnScaleAnim = useRef(new Animated.Value(1)).current;
 
     useEffect(() => {
         // Mount animations (Fade in background)
         Animated.timing(heroFadeAnim, { toValue: 1, duration: 600, useNativeDriver: true }).start();
+    }, []);
+
+    useEffect(() => {
+        // Keyboard listeners
+        const keyboardWillShow = Keyboard.addListener(
+            Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow',
+            (e) => {
+                setKeyboardHeight(e.endCoordinates.height);
+            }
+        );
+        const keyboardWillHide = Keyboard.addListener(
+            Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide',
+            () => {
+                setKeyboardHeight(0);
+            }
+        );
+
+        return () => {
+            keyboardWillShow.remove();
+            keyboardWillHide.remove();
+        };
     }, []);
 
     useEffect(() => {
@@ -71,26 +87,8 @@ export default function AuthScreen() {
         setShowLoginSheet(true);
     };
 
-    const handleFocus = () => {
-        setIsInputFocused(true);
-        Animated.timing(focusAnim, { toValue: 1, duration: 250, useNativeDriver: false }).start();
-    };
-
-    const handleBlur = () => {
-        setIsInputFocused(false);
-        Animated.timing(focusAnim, { toValue: 0, duration: 250, useNativeDriver: false }).start();
-    };
-
     const handlePhoneChange = (val: string) => {
-        const cleaned = val.replace(/[^0-9]/g, '');
-        setPhone(cleaned);
-        
-        // Button enable/disable transition
-        if (cleaned.length === 10) {
-            Animated.timing(btnEnableAnim, { toValue: 1, duration: 300, useNativeDriver: false }).start();
-        } else if (phone.length === 10 && cleaned.length < 10) {
-            Animated.timing(btnEnableAnim, { toValue: 0, duration: 300, useNativeDriver: false }).start();
-        }
+        setPhone(val);
     };
 
     const handleSendOTP = () => {
@@ -106,8 +104,8 @@ export default function AuthScreen() {
         }, 300); // Fast simulation
     };
 
-    const handleVerifyOTP = (providedOtpString?: string) => {
-        const otpString = providedOtpString || otp.join('');
+    const handleVerifyOTP = (providedOtpString?: string | any) => {
+        const otpString = typeof providedOtpString === 'string' ? providedOtpString : otp.join('');
         if (otpString.length !== 6) return;
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         setIsLoading(true);
@@ -147,7 +145,6 @@ export default function AuthScreen() {
 
         if (newOtp.join('').length === 6) {
             Keyboard.dismiss();
-            handleVerifyOTP(newOtp.join(''));
         }
     };
 
@@ -156,21 +153,6 @@ export default function AuthScreen() {
             otpInputs.current[index - 1]?.focus();
         }
     };
-
-    const borderColor = focusAnim.interpolate({
-        inputRange: [0, 1],
-        outputRange: ['#E0E0E0', '#FF6B00']
-    });
-
-    const glowOpacity = focusAnim.interpolate({
-        inputRange: [0, 1],
-        outputRange: [0, 0.2]
-    });
-
-    const btnTextColor = btnEnableAnim.interpolate({
-        inputRange: [0, 1],
-        outputRange: ['#AAAAAA', '#FFFFFF']
-    });
 
     return (
         <View style={{ flex: 1, backgroundColor: '#000000' }}>
@@ -246,65 +228,61 @@ export default function AuthScreen() {
             </Animated.View>
 
             {showLoginSheet && (
-                <KeyboardAvoidingView 
-                    behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-                    style={[StyleSheet.absoluteFillObject, { zIndex: 9999 }]}
-                >
-                    <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-                        <TouchableWithoutFeedback onPress={() => {
-                            Keyboard.dismiss();
-                            setShowLoginSheet(false);
-                        }}>
-                            <View style={[StyleSheet.absoluteFillObject, { backgroundColor: 'rgba(0,0,0,0.4)' }]} />
+                <View style={[StyleSheet.absoluteFillObject, { zIndex: 9999 }]}>
+                    <TouchableWithoutFeedback onPress={() => {
+                        Keyboard.dismiss();
+                        setShowLoginSheet(false);
+                    }}>
+                        <View style={[StyleSheet.absoluteFillObject, { backgroundColor: 'rgba(0,0,0,0.4)' }]} />
+                    </TouchableWithoutFeedback>
+
+                    <View style={{ 
+                        position: 'absolute', 
+                        bottom: 0, 
+                        left: 0, 
+                        right: 0,
+                        marginBottom: keyboardHeight 
+                    }}>
+                        <TouchableWithoutFeedback>
+                            <View style={{
+                                backgroundColor: '#FFFFFF',
+                                borderTopLeftRadius: 28,
+                                borderTopRightRadius: 28,
+                                paddingHorizontal: 24,
+                                paddingTop: 16,
+                                paddingBottom: Math.max(insets.bottom, 16),
+                                elevation: 25,
+                                shadowColor: '#000',
+                                shadowOffset: { width: 0, height: -4 },
+                                shadowOpacity: 0.1,
+                                shadowRadius: 10,
+                            }}>
+                                <View style={{ width: 40, height: 5, backgroundColor: '#DDDDDD', borderRadius: 2.5, alignSelf: 'center', marginBottom: 16 }} />
+
+                                {step === 'phone' ? (
+                                    <MemoizedPhoneInput 
+                                        onPhoneChange={handlePhoneChange}
+                                        onSendOTP={handleSendOTP}
+                                        isLoading={isLoading}
+                                    />
+                                ) : (
+                                    <MemoizedOTPVerification 
+                                        phone={phone}
+                                        otp={otp}
+                                        onOtpChange={handleOtpChange}
+                                        onOtpKeyPress={handleOtpKeyPress}
+                                        onVerifyOTP={handleVerifyOTP}
+                                        onResendOTP={handleResendOTP}
+                                        onChangePhone={() => setStep('phone')}
+                                        isLoading={isLoading}
+                                        timer={timer}
+                                        otpInputs={otpInputs}
+                                    />
+                                )}
+                            </View>
                         </TouchableWithoutFeedback>
-
-                        <View style={{
-                            backgroundColor: '#FFFFFF',
-                            borderTopLeftRadius: 28,
-                            borderTopRightRadius: 28,
-                            paddingHorizontal: 24,
-                            paddingTop: 16,
-                            paddingBottom: insets.bottom + 16,
-                            elevation: 25,
-                            shadowColor: '#000',
-                            shadowOffset: { width: 0, height: -4 },
-                            shadowOpacity: 0.1,
-                            shadowRadius: 10,
-                        }}>
-                            <View style={{ width: 40, height: 5, backgroundColor: '#DDDDDD', borderRadius: 2.5, alignSelf: 'center', marginBottom: 16 }} />
-
-                            {step === 'phone' ? (
-                                <MemoizedPhoneInput 
-                                    phone={phone}
-                                    onPhoneChange={handlePhoneChange}
-                                    onSendOTP={handleSendOTP}
-                                    isLoading={isLoading}
-                                    isInputFocused={isInputFocused}
-                                    onFocus={handleFocus}
-                                    onBlur={handleBlur}
-                                    borderColor={borderColor}
-                                    glowOpacity={glowOpacity}
-                                    btnEnableAnim={btnEnableAnim}
-                                    btnScaleAnim={btnScaleAnim}
-                                    btnTextColor={btnTextColor}
-                                />
-                            ) : (
-                                <MemoizedOTPVerification 
-                                    phone={phone}
-                                    otp={otp}
-                                    onOtpChange={handleOtpChange}
-                                    onOtpKeyPress={handleOtpKeyPress}
-                                    onVerifyOTP={handleVerifyOTP}
-                                    onResendOTP={handleResendOTP}
-                                    onChangePhone={() => setStep('phone')}
-                                    isLoading={isLoading}
-                                    timer={timer}
-                                    otpInputs={otpInputs}
-                                />
-                            )}
-                        </View>
                     </View>
-                </KeyboardAvoidingView>
+                </View>
             )}
         </View>
     );
