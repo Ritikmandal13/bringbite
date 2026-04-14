@@ -391,8 +391,6 @@ export const Hero = ({ section = 'all', onCategorySelect = null, onFiltersChange
                         {user ? (
                             <View style={styles.profileIconContainer}>
                                 <User size={22} color="#FFFFFF" strokeWidth={2.5} />
-                                {/* Online indicator */}
-                                <View style={styles.onlineIndicator} />
                             </View>
                         ) : (
                             <User size={22} color="#FFFFFF" strokeWidth={2.5} />
