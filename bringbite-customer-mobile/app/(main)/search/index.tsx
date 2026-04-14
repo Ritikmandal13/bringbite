@@ -37,16 +37,15 @@ const safelyNavigateToRestaurant = (router: any, id: string | number) => {
 
 export default function SearchScreen() {
   const { query: initialQuery, startVoice } = useLocalSearchParams();
-  const [searchQuery, setSearchQuery] = useState(typeof initialQuery === 'string' ? initialQuery : "");
+  const [searchQuery, setSearchQuery] = useState("");
   const [isVoiceModalVisible, setIsVoiceModalVisible] = useState(startVoice === 'true');
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const inputRef = useRef<TextInput>(null);
 
   useEffect(() => {
-    if (initialQuery) {
-        setSearchQuery(initialQuery as string);
-    }
+    const q = typeof initialQuery === 'string' ? initialQuery : "";
+    setSearchQuery(q);
   }, [initialQuery]);
 
   // Search logic for dishes + restaurants
@@ -80,9 +79,9 @@ export default function SearchScreen() {
     setSearchQuery(name);
   };
 
-  const clearSearch = () => {
+   const clearSearch = () => {
     triggerHaptic('light');
-    setSearchQuery('');
+    router.setParams({ query: undefined });
     inputRef.current?.focus();
   };
 
@@ -97,7 +96,12 @@ export default function SearchScreen() {
         <TouchableOpacity
           onPress={() => {
             triggerHaptic('light');
-            router.back();
+            if (searchQuery.length > 0) {
+              router.setParams({ query: undefined });
+              inputRef.current?.blur();
+            } else {
+              router.back();
+            }
           }}
           style={{
             width: 40, height: 40, borderRadius: 12,
@@ -144,7 +148,7 @@ export default function SearchScreen() {
         onClose={() => setIsVoiceModalVisible(false)}
         autoStart={true}
         onResult={(text) => {
-            setSearchQuery(text);
+            router.setParams({ query: text });
         }}
       />
 
