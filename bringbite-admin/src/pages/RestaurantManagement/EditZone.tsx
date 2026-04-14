@@ -1,13 +1,23 @@
-import { useState } from 'react';
-import { ArrowLeft, MapPin, Search, Pencil, X } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { ArrowLeft, MapPin, Loader2, X } from 'lucide-react';
+import { useAppDispatch } from '../../store/hooks';
+import { updateZone } from '../../store/slices/zoneSlice';
 
 interface Zone {
   id: string;
   name: string;
+  city: string;
+  state?: string;
   country: string;
+  description?: string;
   unit: string;
-  status: 'Active' | 'Inactive';
-  points: number;
+  deliveryCharge: number;
+  minOrderAmount: number;
+  estimatedDeliveryTime?: number;
+  priority: number;
+  isActive: boolean;
+  centerLat?: number;
+  centerLng?: number;
 }
 
 interface Props {
@@ -17,44 +27,98 @@ interface Props {
 }
 
 const COUNTRIES = ['India', 'USA', 'UK', 'UAE', 'Canada', 'Australia'];
-const UNITS = ['Kilometers (km)', 'Miles (mi)', 'Meters (m)'];
+const UNITS = ['kilometer', 'mile', 'meter'];
 
 export default function EditZone({ zone, onBack, onSave }: Props) {
-  const [country, setCountry] = useState(zone.country);
-  const [name, setName] = useState(zone.name);
-  const [unit, setUnit] = useState(zone.unit === 'kilometer' ? 'Kilometers (km)' : zone.unit);
-  const [mapSearch, setMapSearch] = useState('');
-  const [isDrawing, setIsDrawing] = useState(false);
-  const [points, setPoints] = useState(zone.points);
+  const dispatch = useAppDispatch();
+  const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
+  // Form state
+  const [formData, setFormData] = useState({
+    name: zone.name,
+    city: zone.city,
+    state: zone.state || '',
+    country: zone.country,
+    description: zone.description || '',
+    unit: zone.unit,
+    deliveryCharge: zone.deliveryCharge.toString(),
+    minOrderAmount: zone.minOrderAmount.toString(),
+    estimatedDeliveryTime: zone.estimatedDeliveryTime?.toString() || '',
+    priority: zone.priority.toString(),
+    isActive: zone.isActive,
+  });
+
+  const handleChange = (field: string, value: string | boolean) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+    // Clear error for this field
+    if (errors[field]) {
+      setErrors(prev => {
+        const newErrors = { ...prev };
+        delete newErrors[field];
+        return newErrors;
+      });
+    }
+  };
+
   const validate = () => {
-    const e: Record<string, string> = {};
-    if (!name.trim()) e.name = 'Zone name is required';
-    setErrors(e);
-    return Object.keys(e).length === 0;
+    const newErrors: Record<string, string> = {};
+    
+    if (!formData.name.trim()) {
+      newErrors.name = 'Zone name is required';
+    } else if (formData.name.length < 2 || formData.name.length > 100) {
+      newErrors.name = 'Zone name must be between 2-100 characters';
+    }
+
+    if (!formData.city.trim()) {
+      newErrors.city = 'City is required';
+    } else if (formData.city.length < 2 || formData.city.length > 100) {
+      newErrors.city = 'City must be between 2-100 characters';
+    }
+
+    if (formData.deliveryCharge && Number(formData.deliveryCharge) < 0) {
+      newErrors.deliveryCharge = 'Delivery charge must be positive';
+    }
+
+    if (formData.minOrderAmount && Number(formData.minOrderAmount) < 0) {
+      newErrors.minOrderAmount = 'Minimum order amount must be positive';
+    }
+
+    if (formData.estimatedDeliveryTime && Number(formData.estimatedDeliveryTime) < 1) {
+      newErrors.estimatedDeliveryTime = 'Estimated time must be at least 1 minute';
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!validate()) return;
-    onSave({
-      ...zone,
-      name: name.trim(),
-      country,
-      unit: unit.includes('km') ? 'kilometer' : unit.includes('mi') ? 'mile' : 'meter',
-      points,
-    });
-    onBack();
-  };
 
-  const handleStartDrawing = () => {
-    setIsDrawing(true);
-    setPoints(prev => prev + 1);
-  };
+    setLoading(true);
+    try {
+      const updateData = {
+        name: formData.name.trim(),
+        city: formData.city.trim(),
+        state: formData.state.trim() || undefined,
+        country: formData.country,
+        description: formData.description.trim() || undefined,
+        unit: formData.unit,
+        deliveryCharge: Number(formData.deliveryCharge),
+        minOrderAmount: Number(formData.minOrderAmount),
+        estimatedDeliveryTime: formData.estimatedDeliveryTime ? Number(formData.estimatedDeliveryTime) : undefined,
+        priority: Number(formData.priority),
+        isActive: formData.isActive,
+      };
 
-  const handleClear = () => {
-    setIsDrawing(false);
-    setPoints(0);
+      await dispatch(updateZone({ id: zone.id, data: updateData })).unwrap();
+      alert('Zone updated successfully!');
+      onBack();
+    } catch (err: any) {
+      alert(`Failed to update zone: ${err}`);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -70,7 +134,7 @@ export default function EditZone({ zone, onBack, onSave }: Props) {
           </div>
           <div>
             <h1 className="text-lg font-semibold text-slate-900">Edit Zone</h1>
-            <p className="text-xs text-slate-500">Update delivery zone for customer</p>
+            <p className="text-xs text-slate-500">Update delivery zone details</p>
           </div>
         </div>
       </div>
@@ -81,101 +145,163 @@ export default function EditZone({ zone, onBack, onSave }: Props) {
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
           <h2 className="text-base font-semibold text-slate-800 mb-5">Zone Details</h2>
 
-          {/* Country */}
-          <div className="mb-4">
-            <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-              Country <span className="text-rose-500">*</span>
-            </label>
-            <select
-              value={country}
-              onChange={e => setCountry(e.target.value)}
-              className="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 bg-white"
-            >
-              {COUNTRIES.map(c => <option key={c}>{c}</option>)}
-            </select>
-          </div>
-
           {/* Zone Name */}
           <div className="mb-4">
             <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-              Create Zone name <span className="text-rose-500">*</span>
+              Zone Name <span className="text-rose-500">*</span>
             </label>
             <input
-              value={name}
-              onChange={e => { setName(e.target.value); setErrors({}); }}
+              value={formData.name}
+              onChange={(e) => handleChange('name', e.target.value)}
               placeholder="Zone name"
               className={`w-full px-4 py-3 text-sm border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 ${errors.name ? 'border-rose-400 bg-rose-50' : 'border-slate-200'}`}
             />
             {errors.name && <p className="text-xs text-rose-500 mt-1">{errors.name}</p>}
           </div>
 
-          {/* Unit */}
-          <div>
+          {/* City */}
+          <div className="mb-4">
             <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-              Select Unit <span className="text-rose-500">*</span>
+              City <span className="text-rose-500">*</span>
             </label>
-            <select
-              value={unit}
-              onChange={e => setUnit(e.target.value)}
-              className="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 bg-white"
-            >
-              {UNITS.map(u => <option key={u}>{u}</option>)}
-            </select>
-          </div>
-        </div>
-
-        {/* Right — Draw Zone on Map */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base font-semibold text-slate-800">Draw Zone on Map</h2>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={handleStartDrawing}
-                className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold transition-colors"
-              >
-                <Pencil size={14} />
-                Start Drawing
-              </button>
-              <button
-                onClick={handleClear}
-                className="flex items-center gap-2 px-4 py-2 bg-slate-700 hover:bg-slate-800 text-white rounded-xl text-sm font-semibold transition-colors"
-              >
-                <X size={14} />
-                Clear
-              </button>
-            </div>
-          </div>
-
-          {/* Map Search */}
-          <div className="relative mb-3">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
-              type="text"
-              value={mapSearch}
-              onChange={e => setMapSearch(e.target.value)}
-              placeholder="Search location on map..."
-              className="w-full pl-9 pr-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 placeholder:text-slate-400"
+              value={formData.city}
+              onChange={(e) => handleChange('city', e.target.value)}
+              placeholder="City"
+              className={`w-full px-4 py-3 text-sm border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 ${errors.city ? 'border-rose-400 bg-rose-50' : 'border-slate-200'}`}
+            />
+            {errors.city && <p className="text-xs text-rose-500 mt-1">{errors.city}</p>}
+          </div>
+
+          {/* State */}
+          <div className="mb-4">
+            <label className="block text-xs font-semibold text-slate-600 mb-1.5">State</label>
+            <input
+              value={formData.state}
+              onChange={(e) => handleChange('state', e.target.value)}
+              placeholder="State"
+              className="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20"
             />
           </div>
 
-          <p className="text-xs text-slate-500 mb-3">
-            Points drawn: <span className="font-semibold text-slate-800">{points}</span>
-          </p>
+          {/* Country */}
+          <div className="mb-4">
+            <label className="block text-xs font-semibold text-slate-600 mb-1.5">Country</label>
+            <select
+              value={formData.country}
+              onChange={(e) => handleChange('country', e.target.value)}
+              className="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 bg-white"
+            >
+              {COUNTRIES.map(c => <option key={c}>{c}</option>)}
+            </select>
+          </div>
+
+          {/* Description */}
+          <div className="mb-4">
+            <label className="block text-xs font-semibold text-slate-600 mb-1.5">Description</label>
+            <textarea
+              value={formData.description}
+              onChange={(e) => handleChange('description', e.target.value)}
+              placeholder="Brief description..."
+              rows={3}
+              className="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 resize-none"
+            />
+          </div>
+
+          {/* Unit */}
+          <div className="mb-4">
+            <label className="block text-xs font-semibold text-slate-600 mb-1.5">Distance Unit</label>
+            <select
+              value={formData.unit}
+              onChange={(e) => handleChange('unit', e.target.value)}
+              className="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 bg-white"
+            >
+              {UNITS.map(u => <option key={u} value={u}>{u}</option>)}
+            </select>
+          </div>
+
+          {/* Active Status */}
+          <div>
+            <label className="flex items-center gap-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={formData.isActive}
+                onChange={(e) => handleChange('isActive', e.target.checked)}
+                className="w-5 h-5 rounded border-slate-300 text-blue-600 focus:ring-2 focus:ring-blue-500/20"
+              />
+              <span className="text-sm font-semibold text-slate-700">Zone is Active</span>
+            </label>
+          </div>
+        </div>
+
+        {/* Right — Delivery Settings */}
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+          <h2 className="text-base font-semibold text-slate-800 mb-5">Delivery Settings</h2>
+
+          {/* Delivery Charge */}
+          <div className="mb-4">
+            <label className="block text-xs font-semibold text-slate-600 mb-1.5">Delivery Charge (₹)</label>
+            <input
+              type="number"
+              value={formData.deliveryCharge}
+              onChange={(e) => handleChange('deliveryCharge', e.target.value)}
+              min="0"
+              className={`w-full px-4 py-3 text-sm border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 ${errors.deliveryCharge ? 'border-rose-400 bg-rose-50' : 'border-slate-200'}`}
+            />
+            {errors.deliveryCharge && <p className="text-xs text-rose-500 mt-1">{errors.deliveryCharge}</p>}
+          </div>
+
+          {/* Min Order Amount */}
+          <div className="mb-4">
+            <label className="block text-xs font-semibold text-slate-600 mb-1.5">Minimum Order Amount (₹)</label>
+            <input
+              type="number"
+              value={formData.minOrderAmount}
+              onChange={(e) => handleChange('minOrderAmount', e.target.value)}
+              min="0"
+              className={`w-full px-4 py-3 text-sm border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 ${errors.minOrderAmount ? 'border-rose-400 bg-rose-50' : 'border-slate-200'}`}
+            />
+            {errors.minOrderAmount && <p className="text-xs text-rose-500 mt-1">{errors.minOrderAmount}</p>}
+          </div>
+
+          {/* Estimated Delivery Time */}
+          <div className="mb-4">
+            <label className="block text-xs font-semibold text-slate-600 mb-1.5">Estimated Delivery Time (minutes)</label>
+            <input
+              type="number"
+              value={formData.estimatedDeliveryTime}
+              onChange={(e) => handleChange('estimatedDeliveryTime', e.target.value)}
+              min="1"
+              className={`w-full px-4 py-3 text-sm border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 ${errors.estimatedDeliveryTime ? 'border-rose-400 bg-rose-50' : 'border-slate-200'}`}
+            />
+            {errors.estimatedDeliveryTime && <p className="text-xs text-rose-500 mt-1">{errors.estimatedDeliveryTime}</p>}
+          </div>
+
+          {/* Priority */}
+          <div className="mb-4">
+            <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+              Priority
+              <span className="text-xs font-normal text-slate-400 ml-2">(Higher = More priority)</span>
+            </label>
+            <input
+              type="number"
+              value={formData.priority}
+              onChange={(e) => handleChange('priority', e.target.value)}
+              min="0"
+              className="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+            />
+          </div>
 
           {/* Map Placeholder */}
-          <div className={`w-full h-64 rounded-xl flex items-center justify-center transition-colors ${isDrawing ? 'bg-blue-50 border-2 border-blue-200 border-dashed' : 'bg-slate-100'}`}>
-            {isDrawing ? (
-              <div className="text-center">
-                <Pencil size={28} className="text-blue-400 mx-auto mb-2" />
-                <p className="text-sm text-blue-500 font-medium">Drawing mode active</p>
-                <p className="text-xs text-blue-400 mt-1">Click on map to add points</p>
-              </div>
-            ) : (
+          <div className="border-t border-slate-100 pt-4 mt-4">
+            <label className="block text-xs font-semibold text-slate-600 mb-2">Zone Boundaries</label>
+            <div className="w-full h-48 rounded-xl bg-slate-100 flex items-center justify-center">
               <div className="text-center">
                 <MapPin size={28} className="text-slate-300 mx-auto mb-2" />
-                <p className="text-sm text-slate-400">Click "Start Drawing" to draw zone</p>
+                <p className="text-sm text-slate-400">Google Maps integration</p>
+                <p className="text-xs text-slate-300">Coming soon...</p>
               </div>
-            )}
+            </div>
           </div>
         </div>
       </div>
@@ -184,16 +310,27 @@ export default function EditZone({ zone, onBack, onSave }: Props) {
       <div className="flex items-center justify-end gap-3 pt-2">
         <button
           onClick={onBack}
-          className="px-6 py-2.5 border border-slate-200 text-slate-600 rounded-xl text-sm font-semibold hover:bg-slate-50 transition-colors"
+          disabled={loading}
+          className="px-6 py-2.5 border border-slate-200 text-slate-600 rounded-xl text-sm font-semibold hover:bg-slate-50 transition-colors disabled:opacity-50"
         >
           Cancel
         </button>
         <button
           onClick={handleSave}
-          className="flex items-center gap-2 px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold transition-colors"
+          disabled={loading}
+          className="flex items-center gap-2 px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold transition-colors disabled:opacity-50"
         >
-          <MapPin size={15} />
-          Save Zone
+          {loading ? (
+            <>
+              <Loader2 size={15} className="animate-spin" />
+              Updating...
+            </>
+          ) : (
+            <>
+              <MapPin size={15} />
+              Update Zone
+            </>
+          )}
         </button>
       </div>
     </div>

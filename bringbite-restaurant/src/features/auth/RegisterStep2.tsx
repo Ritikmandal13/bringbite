@@ -1,18 +1,15 @@
 import { useState, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, ChevronLeft, Upload } from 'lucide-react';
+import { ArrowRight, ChevronLeft, Upload, FileText, CreditCard, Building2, CheckCircle2, AlertCircle } from 'lucide-react';
+import { step2Schema, validateSchema } from './schemas';
 
 export interface Step2Data {
-  // PAN
   panNumber: string;
   panName: string;
-  // GST
   gstRegistered: 'yes' | 'no';
   gstNumber: string;
-  // FSSAI
   fssaiNumber: string;
   fssaiExpiry: string;
-  // Bank
   accountNumber: string;
   reAccountNumber: string;
   ifsc: string;
@@ -27,237 +24,271 @@ interface Props {
   onBack: () => void;
 }
 
-function StepField({ 
-  value, 
-  onChange, 
-  placeholder, 
-  type = 'text', 
-  err 
-}: { 
-  value: string; 
-  onChange: (v: string) => void; 
-  placeholder: string; 
-  type?: string; 
-  err?: string;
+function Field({
+  label, value, onChange, onBlur, placeholder, type = 'text',
+  error, touched, icon: Icon, required = false, hint, maxLength, fieldRef
+}: {
+  label: string; value: string; onChange: (v: string) => void; onBlur?: () => void;
+  placeholder: string; type?: string; error?: string; touched?: boolean;
+  icon?: any; required?: boolean; hint?: string; maxLength?: number;
+  fieldRef?: React.RefObject<HTMLDivElement | null>;
 }) {
+  const isError = touched && !!error;
+  const isValid = touched && !error && value.trim().length > 0;
+
   return (
-    <div>
-      <input
-        type={type}
-        value={value}
-        onChange={e => onChange(e.target.value)}
-        placeholder={placeholder}
-        className={`w-full px-4 py-3 text-sm border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 placeholder:text-slate-400 ${err ? 'border-rose-400 bg-rose-50' : 'border-slate-200'}`}
-      />
-      {err && <p className="text-xs text-rose-500 mt-1">{err}</p>}
+    <div className="space-y-1" ref={fieldRef}>
+      <label className="flex items-center gap-1 text-xs font-semibold text-slate-600">
+        {label}{required && <span className="text-rose-500">*</span>}
+        {hint && <span className="text-slate-400 font-normal ml-1">{hint}</span>}
+      </label>
+      <div className="relative">
+        {Icon && <Icon size={15} className={`absolute left-3 top-1/2 -translate-y-1/2 transition-colors ${isError ? 'text-rose-400' : isValid ? 'text-green-500' : 'text-slate-400'}`} />}
+        <input
+          type={type} value={value}
+          onChange={e => onChange(e.target.value)}
+          onBlur={onBlur} placeholder={placeholder} maxLength={maxLength}
+          className={`w-full ${Icon ? 'pl-9' : 'pl-3'} ${isValid ? 'pr-8' : 'pr-3'} py-2.5 text-sm border rounded-xl
+            focus:outline-none focus:ring-2 transition-all placeholder:text-slate-300
+            ${isError ? 'border-rose-400 bg-rose-50/40 focus:ring-rose-200'
+              : isValid ? 'border-green-400 bg-green-50/30 focus:ring-green-200'
+              : 'border-slate-200 bg-white focus:ring-primary/20 focus:border-primary/40'}`}
+        />
+        {isValid && <CheckCircle2 size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-green-500" />}
+      </div>
+      {isError && (
+        <p className="flex items-center gap-1 text-xs text-rose-500 animate-in slide-in-from-top-1 duration-150">
+          <AlertCircle size={11} className="flex-shrink-0" /> {error}
+        </p>
+      )}
     </div>
   );
 }
 
 export default function RegisterStep2({ data, onChange, onNext, onBack }: Props) {
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const panFileRef = useRef<HTMLInputElement>(null);
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const panFileRef  = useRef<HTMLInputElement>(null);
   const fssaiFileRef = useRef<HTMLInputElement>(null);
 
-  const validate = () => {
-    const e: Record<string, string> = {};
-    if (!data.panNumber.trim()) e.panNumber = 'Required';
-    else if (!/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(data.panNumber.toUpperCase())) e.panNumber = 'Valid PAN required (e.g. ABCDE1234F)';
-    if (!data.panName.trim()) e.panName = 'Required';
-    if (!data.fssaiNumber.trim()) e.fssaiNumber = 'Required';
-    else if (!/^\d{14}$/.test(data.fssaiNumber)) e.fssaiNumber = 'FSSAI must be 14 digits';
-    if (!data.fssaiExpiry) e.fssaiExpiry = 'Required';
-    if (!data.accountNumber.trim()) e.accountNumber = 'Required';
-    if (data.accountNumber !== data.reAccountNumber) e.reAccountNumber = 'Account numbers do not match';
-    if (!data.ifsc.trim()) e.ifsc = 'Required';
-    else if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(data.ifsc.toUpperCase())) e.ifsc = 'Valid IFSC required';
-    if (!data.accountType.trim()) e.accountType = 'Required';
-    if (!data.accountHolder.trim()) e.accountHolder = 'Required';
-    
-    // GST validation if registered
-    if (data.gstRegistered === 'yes' && data.gstNumber.trim()) {
-      if (!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(data.gstNumber.toUpperCase())) {
-        e.gstNumber = 'Valid GST number required';
-      }
-    }
-    
-    setErrors(e);
-    return Object.keys(e).length === 0;
+  const fieldRefs: Record<string, React.RefObject<HTMLDivElement | null>> = {
+    panNumber:      useRef<HTMLDivElement>(null),
+    panName:        useRef<HTMLDivElement>(null),
+    gstNumber:      useRef<HTMLDivElement>(null),
+    fssaiNumber:    useRef<HTMLDivElement>(null),
+    fssaiExpiry:    useRef<HTMLDivElement>(null),
+    accountNumber:  useRef<HTMLDivElement>(null),
+    reAccountNumber:useRef<HTMLDivElement>(null),
+    ifsc:           useRef<HTMLDivElement>(null),
+    accountType:    useRef<HTMLDivElement>(null),
+    accountHolder:  useRef<HTMLDivElement>(null),
   };
 
-  const updateField = (field: keyof Step2Data, value: string | 'yes' | 'no') => {
-    onChange({ ...data, [field]: value });
-    if (errors[field]) {
-      setErrors(prev => ({ ...prev, [field]: '' }));
+  const update = (field: keyof Step2Data, value: string | 'yes' | 'no') => {
+    const updated = { ...data, [field]: value };
+    onChange(updated);
+    if (String(value).length > 0 || touched[field]) {
+      setTouched(prev => ({ ...prev, [field]: true }));
+      const result = validateSchema(step2Schema, updated);
+      setErrors(prev => ({ ...prev, [field]: result[field] ?? '' }));
     }
   };
+
+  const touch = (field: string) => {
+    setTouched(prev => ({ ...prev, [field]: true }));
+    const result = validateSchema(step2Schema, data);
+    setErrors(prev => ({ ...prev, [field]: result[field] ?? '' }));
+  };
+
+  const getErr = (field: string) => (touched[field] ? errors[field] ?? '' : '');
 
   const handleNext = () => {
-    if (validate()) {
-      onNext();
+    const allErrors = validateSchema(step2Schema, data);
+    const required = ['panNumber', 'panName', 'fssaiNumber', 'fssaiExpiry', 'accountNumber', 'reAccountNumber', 'ifsc', 'accountType', 'accountHolder'];
+    if (data.gstRegistered === 'yes' && data.gstNumber) required.push('gstNumber');
+
+    const newTouched: Record<string, boolean> = {};
+    required.forEach(f => { newTouched[f] = true; });
+    setTouched(prev => ({ ...prev, ...newTouched }));
+    setErrors(allErrors);
+
+    const errorFields = required.filter(f => allErrors[f]);
+    if (errorFields.length > 0) {
+      const order = ['panNumber', 'panName', 'gstNumber', 'fssaiNumber', 'fssaiExpiry', 'accountNumber', 'reAccountNumber', 'ifsc', 'accountType', 'accountHolder'];
+      setTimeout(() => {
+        for (const f of order) {
+          if (errorFields.includes(f) && fieldRefs[f]?.current) {
+            fieldRefs[f].current!.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            break;
+          }
+        }
+      }, 60);
+      return;
     }
+    onNext();
   };
 
   return (
     <motion.div
-      initial={{ opacity: 0, x: 20 }}
-      animate={{ opacity: 1, x: 0 }}
-      exit={{ opacity: 0, x: -20 }}
-      transition={{ duration: 0.25 }}
-      className="space-y-4"
+      initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.25 }}
+      className="space-y-5"
     >
-      {/* PAN Details */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-        <h2 className="text-sm font-semibold text-slate-800 mb-4">PAN details</h2>
-        <div className="grid grid-cols-2 gap-3 mb-3">
-          <StepField 
-            value={data.panNumber} 
-            onChange={v => updateField('panNumber', v.toUpperCase())} 
-            placeholder="PAN number*" 
-            err={errors.panNumber} 
+      {/* PAN */}
+      <div className="space-y-3">
+        <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">PAN Details</p>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="PAN Number" value={data.panNumber}
+            onChange={v => update('panNumber', v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10))}
+            onBlur={() => touch('panNumber')}
+            placeholder="ABCDE1234F" icon={FileText} required maxLength={10}
+            error={getErr('panNumber')} touched={touched.panNumber}
+            fieldRef={fieldRefs.panNumber}
           />
-          <StepField 
-            value={data.panName} 
-            onChange={v => updateField('panName', v)} 
-            placeholder="Name on PAN*" 
-            err={errors.panName} 
+          <Field label="Name on PAN" value={data.panName}
+            onChange={v => update('panName', v)} onBlur={() => touch('panName')}
+            placeholder="As on PAN card" required maxLength={60}
+            error={getErr('panName')} touched={touched.panName}
+            fieldRef={fieldRefs.panName}
           />
         </div>
-        <div>
-          <label className="block text-xs font-semibold text-slate-600 mb-1.5">PAN image <span className="text-slate-400 font-normal">(optional)</span></label>
-          <button
-            type="button"
-            onClick={() => panFileRef.current?.click()}
-            className="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl text-left text-slate-400 hover:bg-slate-50 transition-colors"
-          >
-            <Upload size={14} className="inline mr-2" />
-            Upload PAN image
-          </button>
-          <input ref={panFileRef} type="file" accept="image/*,.pdf" className="hidden" />
-        </div>
+        <button type="button" onClick={() => panFileRef.current?.click()}
+          className="w-full px-4 py-2.5 text-xs border border-dashed border-slate-300 rounded-xl text-slate-400 hover:bg-slate-50 hover:border-slate-400 transition-colors flex items-center gap-2"
+        >
+          <Upload size={13} /> Upload PAN image <span className="text-slate-300">(optional)</span>
+        </button>
+        <input ref={panFileRef} type="file" accept="image/*,.pdf" className="hidden" />
       </div>
 
-      {/* GST Details */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-        <h2 className="text-sm font-semibold text-slate-800 mb-4">GST details</h2>
-        <div className="flex items-center gap-4 mb-3">
-          <span className="text-sm text-slate-600">GST registered?</span>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => updateField('gstRegistered', 'yes')}
-              className={`px-4 py-1.5 rounded-full text-sm font-semibold transition-colors ${data.gstRegistered === 'yes' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}`}
-            >
-              Yes
-            </button>
-            <button
-              type="button"
-              onClick={() => updateField('gstRegistered', 'no')}
-              className={`px-4 py-1.5 rounded-full text-sm font-semibold transition-colors ${data.gstRegistered === 'no' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}`}
-            >
-              No
-            </button>
+      {/* GST */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">GST Details</p>
+          <div className="flex items-center gap-1 bg-slate-100 rounded-lg p-0.5">
+            {(['yes', 'no'] as const).map(opt => (
+              <button key={opt} type="button" onClick={() => update('gstRegistered', opt)}
+                className={`px-3 py-1 rounded-md text-xs font-semibold transition-all ${data.gstRegistered === opt ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500'}`}
+              >
+                {opt === 'yes' ? 'Registered' : 'Not Registered'}
+              </button>
+            ))}
           </div>
         </div>
         {data.gstRegistered === 'yes' && (
-          <StepField 
-            value={data.gstNumber} 
-            onChange={v => updateField('gstNumber', v.toUpperCase())} 
-            placeholder="GST number (e.g. 22AAAAA0000A1Z5)" 
-            err={errors.gstNumber} 
+          <Field label="GST Number" value={data.gstNumber}
+            onChange={v => update('gstNumber', v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 15))}
+            onBlur={() => touch('gstNumber')}
+            placeholder="22AAAAA0000A1Z5" icon={FileText} maxLength={15}
+            error={getErr('gstNumber')} touched={touched.gstNumber}
+            fieldRef={fieldRefs.gstNumber}
           />
         )}
       </div>
 
-      {/* FSSAI Details */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-        <h2 className="text-sm font-semibold text-slate-800 mb-4">FSSAI details</h2>
-        <div className="grid grid-cols-2 gap-3 mb-3">
-          <StepField 
-            value={data.fssaiNumber} 
-            onChange={v => updateField('fssaiNumber', v.replace(/\D/g, '').slice(0, 14))} 
-            placeholder="FSSAI number*" 
-            err={errors.fssaiNumber} 
+      {/* FSSAI */}
+      <div className="space-y-3">
+        <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">FSSAI Details</p>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="FSSAI Number" value={data.fssaiNumber}
+            onChange={v => update('fssaiNumber', v.replace(/\D/g, '').slice(0, 14))}
+            onBlur={() => touch('fssaiNumber')}
+            placeholder="14-digit number" icon={FileText} required maxLength={14}
+            error={getErr('fssaiNumber')} touched={touched.fssaiNumber}
+            fieldRef={fieldRefs.fssaiNumber}
           />
-          <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1.5">FSSAI expiry date*</label>
-            <input
-              type="date"
-              value={data.fssaiExpiry}
-              onChange={e => { updateField('fssaiExpiry', e.target.value); }}
-              className={`w-full px-4 py-3 text-sm border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 ${errors.fssaiExpiry ? 'border-rose-400 bg-rose-50' : 'border-slate-200'}`}
+          <div className="space-y-1" ref={fieldRefs.fssaiExpiry as React.RefObject<HTMLDivElement>}>
+            <label className="flex items-center gap-1 text-xs font-semibold text-slate-600">
+              Expiry Date<span className="text-rose-500">*</span>
+            </label>
+            <input type="date" value={data.fssaiExpiry}
+              onChange={e => update('fssaiExpiry', e.target.value)}
+              onBlur={() => touch('fssaiExpiry')}
+              className={`w-full px-3 py-2.5 text-sm border rounded-xl focus:outline-none focus:ring-2 transition-all
+                ${touched.fssaiExpiry && getErr('fssaiExpiry') ? 'border-rose-400 bg-rose-50/40 focus:ring-rose-200'
+                  : touched.fssaiExpiry && !getErr('fssaiExpiry') && data.fssaiExpiry ? 'border-green-400 bg-green-50/30 focus:ring-green-200'
+                  : 'border-slate-200 bg-white focus:ring-primary/20'}`}
             />
-            {errors.fssaiExpiry && <p className="text-xs text-rose-500 mt-1">{errors.fssaiExpiry}</p>}
+            {touched.fssaiExpiry && getErr('fssaiExpiry') && (
+              <p className="flex items-center gap-1 text-xs text-rose-500 animate-in slide-in-from-top-1 duration-150">
+                <AlertCircle size={11} />{getErr('fssaiExpiry')}
+              </p>
+            )}
           </div>
         </div>
-        <div>
-          <label className="block text-xs font-semibold text-slate-600 mb-1.5">FSSAI image <span className="text-slate-400 font-normal">(optional)</span></label>
-          <button
-            type="button"
-            onClick={() => fssaiFileRef.current?.click()}
-            className="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl text-left text-slate-400 hover:bg-slate-50 transition-colors"
-          >
-            <Upload size={14} className="inline mr-2" />
-            Upload FSSAI image
-          </button>
-          <input ref={fssaiFileRef} type="file" accept="image/*,.pdf" className="hidden" />
-        </div>
+        <button type="button" onClick={() => fssaiFileRef.current?.click()}
+          className="w-full px-4 py-2.5 text-xs border border-dashed border-slate-300 rounded-xl text-slate-400 hover:bg-slate-50 hover:border-slate-400 transition-colors flex items-center gap-2"
+        >
+          <Upload size={13} /> Upload FSSAI image <span className="text-slate-300">(optional)</span>
+        </button>
+        <input ref={fssaiFileRef} type="file" accept="image/*,.pdf" className="hidden" />
       </div>
 
-      {/* Bank Account Details */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-        <h2 className="text-sm font-semibold text-slate-800 mb-4">Bank account details</h2>
-        <div className="grid grid-cols-2 gap-3 mb-3">
-          <StepField 
-            value={data.accountNumber} 
-            onChange={v => updateField('accountNumber', v.replace(/\D/g, ''))} 
-            placeholder="Account number*" 
-            err={errors.accountNumber} 
+      {/* Bank */}
+      <div className="space-y-3">
+        <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Bank Account</p>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Account Number" value={data.accountNumber}
+            onChange={v => update('accountNumber', v.replace(/\D/g, ''))}
+            onBlur={() => touch('accountNumber')}
+            placeholder="Account number" icon={CreditCard} required maxLength={18}
+            error={getErr('accountNumber')} touched={touched.accountNumber}
+            fieldRef={fieldRefs.accountNumber}
           />
-          <StepField 
-            value={data.reAccountNumber} 
-            onChange={v => updateField('reAccountNumber', v.replace(/\D/g, ''))} 
-            placeholder="Re-enter account number*" 
-            err={errors.reAccountNumber} 
-          />
-        </div>
-        <div className="grid grid-cols-2 gap-3 mb-3">
-          <StepField 
-            value={data.ifsc} 
-            onChange={v => updateField('ifsc', v.toUpperCase())} 
-            placeholder="IFSC code*" 
-            err={errors.ifsc} 
-          />
-          <StepField 
-            value={data.accountType} 
-            onChange={v => updateField('accountType', v)} 
-            placeholder="Account type (savings/current)*" 
-            err={errors.accountType} 
+          <Field label="Re-enter Account No." value={data.reAccountNumber}
+            onChange={v => update('reAccountNumber', v.replace(/\D/g, ''))}
+            onBlur={() => touch('reAccountNumber')}
+            placeholder="Confirm number" required maxLength={18}
+            error={getErr('reAccountNumber')} touched={touched.reAccountNumber}
+            fieldRef={fieldRefs.reAccountNumber}
           />
         </div>
-        <StepField 
-          value={data.accountHolder} 
-          onChange={v => updateField('accountHolder', v)} 
-          placeholder="Account holder name*" 
-          err={errors.accountHolder} 
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="IFSC Code" value={data.ifsc}
+            onChange={v => update('ifsc', v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 11))}
+            onBlur={() => touch('ifsc')}
+            placeholder="HDFC0001234" icon={Building2} required maxLength={11}
+            error={getErr('ifsc')} touched={touched.ifsc}
+            fieldRef={fieldRefs.ifsc}
+          />
+          <div className="space-y-1" ref={fieldRefs.accountType as React.RefObject<HTMLDivElement>}>
+            <label className="flex items-center gap-1 text-xs font-semibold text-slate-600">
+              Account Type<span className="text-rose-500">*</span>
+            </label>
+            <select value={data.accountType}
+              onChange={e => update('accountType', e.target.value)}
+              onBlur={() => touch('accountType')}
+              className={`w-full px-3 py-2.5 text-sm border rounded-xl focus:outline-none focus:ring-2 transition-all bg-white
+                ${touched.accountType && getErr('accountType') ? 'border-rose-400 focus:ring-rose-200'
+                  : touched.accountType && data.accountType ? 'border-green-400 focus:ring-green-200'
+                  : 'border-slate-200 focus:ring-primary/20'}`}
+            >
+              <option value="">Select type</option>
+              <option value="savings">Savings</option>
+              <option value="current">Current</option>
+            </select>
+            {touched.accountType && getErr('accountType') && (
+              <p className="flex items-center gap-1 text-xs text-rose-500 animate-in slide-in-from-top-1 duration-150">
+                <AlertCircle size={11} />{getErr('accountType')}
+              </p>
+            )}
+          </div>
+        </div>
+        <Field label="Account Holder Name" value={data.accountHolder}
+          onChange={v => update('accountHolder', v)} onBlur={() => touch('accountHolder')}
+          placeholder="Name as per bank" required maxLength={60}
+          error={getErr('accountHolder')} touched={touched.accountHolder}
+          fieldRef={fieldRefs.accountHolder}
         />
       </div>
 
-      {/* Navigation Buttons */}
-      <div className="flex items-center justify-between pt-2">
-        <button 
-          onClick={onBack} 
-          className="text-sm text-slate-500 hover:text-slate-800 font-medium flex items-center gap-1 transition-colors"
-        >
-          <ChevronLeft size={16} />
-          Back
+      <div className="flex items-center gap-3 pt-1">
+        <button onClick={onBack} className="flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-slate-600 border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors">
+          <ChevronLeft size={14} /> Back
         </button>
-        <button 
-          onClick={handleNext} 
-          className="px-8 py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-sm font-semibold transition-colors flex items-center gap-2"
+        <button onClick={handleNext}
+          className="flex-1 py-2.5 bg-primary text-white rounded-xl text-xs font-bold uppercase tracking-widest shadow-lg shadow-primary/25 flex items-center justify-center gap-2 hover:bg-primary/90 transition-all"
         >
-          Continue
-          <ArrowRight size={14} />
+          Continue <ArrowRight size={14} />
         </button>
       </div>
     </motion.div>

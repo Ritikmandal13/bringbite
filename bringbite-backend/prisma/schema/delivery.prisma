@@ -67,6 +67,7 @@ model delivery_partners {
   orders                 orders[]
   payout_requests        payout_requests[]
   cash_settlements       cash_settlements[]
+  delivery_partner_zones delivery_partner_zones[]
 
   @@index([email])
   @@index([phone])

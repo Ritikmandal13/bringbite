@@ -1,50 +1,112 @@
 import { useState } from 'react';
-import { ArrowLeft, MapPin, Search, Pencil } from 'lucide-react';
-
-interface Zone {
-  id: string;
-  name: string;
-  country: string;
-  unit: string;
-  status: 'Active' | 'Inactive';
-  points: number;
-}
+import { ArrowLeft, MapPin, Search, Pencil, Loader2 } from 'lucide-react';
+import { useAppDispatch } from '../../store/hooks';
+import { createZone } from '../../store/slices/zoneSlice';
 
 interface Props {
   onBack: () => void;
-  onSave: (zone: Zone) => void;
+  onSave: (zone: any) => void;
 }
 
 const COUNTRIES = ['India', 'USA', 'UK', 'UAE', 'Canada', 'Australia'];
-const UNITS = ['Kilometers (km)', 'Miles (mi)', 'Meters (m)'];
+const UNITS = ['kilometer', 'mile', 'meter'];
 
 export default function AddZone({ onBack, onSave }: Props) {
-  const [country, setCountry] = useState('India');
-  const [name, setName] = useState('');
-  const [unit, setUnit] = useState('Kilometers (km)');
+  const dispatch = useAppDispatch();
+  const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  // Form state
+  const [formData, setFormData] = useState({
+    name: '',
+    city: '',
+    state: '',
+    country: 'India',
+    description: '',
+    unit: 'kilometer',
+    deliveryCharge: '',
+    minOrderAmount: '',
+    estimatedDeliveryTime: '',
+    priority: '0',
+    centerLat: '',
+    centerLng: '',
+  });
+
   const [mapSearch, setMapSearch] = useState('');
   const [isDrawing, setIsDrawing] = useState(false);
   const [points, setPoints] = useState(0);
-  const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const validate = () => {
-    const e: Record<string, string> = {};
-    if (!name.trim()) e.name = 'Zone name is required';
-    setErrors(e);
-    return Object.keys(e).length === 0;
+  const handleChange = (field: string, value: string) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+    // Clear error for this field
+    if (errors[field]) {
+      setErrors(prev => {
+        const newErrors = { ...prev };
+        delete newErrors[field];
+        return newErrors;
+      });
+    }
   };
 
-  const handleSave = () => {
+  const validate = () => {
+    const newErrors: Record<string, string> = {};
+    
+    if (!formData.name.trim()) {
+      newErrors.name = 'Zone name is required';
+    } else if (formData.name.length < 2 || formData.name.length > 100) {
+      newErrors.name = 'Zone name must be between 2-100 characters';
+    }
+
+    if (!formData.city.trim()) {
+      newErrors.city = 'City is required';
+    } else if (formData.city.length < 2 || formData.city.length > 100) {
+      newErrors.city = 'City must be between 2-100 characters';
+    }
+
+    if (formData.deliveryCharge && Number(formData.deliveryCharge) < 0) {
+      newErrors.deliveryCharge = 'Delivery charge must be positive';
+    }
+
+    if (formData.minOrderAmount && Number(formData.minOrderAmount) < 0) {
+      newErrors.minOrderAmount = 'Minimum order amount must be positive';
+    }
+
+    if (formData.estimatedDeliveryTime && Number(formData.estimatedDeliveryTime) < 1) {
+      newErrors.estimatedDeliveryTime = 'Estimated time must be at least 1 minute';
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleSave = async () => {
     if (!validate()) return;
-    onSave({
-      id: Date.now().toString(),
-      name: name.trim(),
-      country,
-      unit: unit.includes('km') ? 'kilometer' : unit.includes('mi') ? 'mile' : 'meter',
-      status: 'Active',
-      points,
-    });
-    onBack();
+
+    setLoading(true);
+    try {
+      const zoneData = {
+        name: formData.name.trim(),
+        city: formData.city.trim(),
+        state: formData.state.trim() || undefined,
+        country: formData.country,
+        description: formData.description.trim() || undefined,
+        unit: formData.unit,
+        deliveryCharge: formData.deliveryCharge ? Number(formData.deliveryCharge) : 0,
+        minOrderAmount: formData.minOrderAmount ? Number(formData.minOrderAmount) : 0,
+        estimatedDeliveryTime: formData.estimatedDeliveryTime ? Number(formData.estimatedDeliveryTime) : undefined,
+        priority: Number(formData.priority),
+        centerLat: formData.centerLat ? Number(formData.centerLat) : undefined,
+        centerLng: formData.centerLng ? Number(formData.centerLng) : undefined,
+      };
+
+      await dispatch(createZone(zoneData)).unwrap();
+      alert('Zone created successfully!');
+      onBack();
+    } catch (err: any) {
+      alert(`Failed to create zone: ${err}`);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -71,97 +133,183 @@ export default function AddZone({ onBack, onSave }: Props) {
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
           <h2 className="text-base font-semibold text-slate-800 mb-5">Zone Details</h2>
 
+          {/* Zone Name */}
           <div className="mb-4">
             <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-              Country <span className="text-rose-500">*</span>
-            </label>
-            <select value={country} onChange={e => setCountry(e.target.value)}
-              className="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 bg-white">
-              {COUNTRIES.map(c => <option key={c}>{c}</option>)}
-            </select>
-          </div>
-
-          <div className="mb-4">
-            <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-              Create Zone name <span className="text-rose-500">*</span>
+              Zone Name <span className="text-rose-500">*</span>
             </label>
             <input
-              value={name}
-              onChange={e => { setName(e.target.value); setErrors({}); }}
-              placeholder="Enter zone name"
+              value={formData.name}
+              onChange={(e) => handleChange('name', e.target.value)}
+              placeholder="e.g., Noida Sector 62"
               className={`w-full px-4 py-3 text-sm border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 placeholder:text-slate-400 ${errors.name ? 'border-rose-400 bg-rose-50' : 'border-slate-200'}`}
             />
             {errors.name && <p className="text-xs text-rose-500 mt-1">{errors.name}</p>}
           </div>
 
-          <div>
+          {/* City */}
+          <div className="mb-4">
             <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-              Select Unit <span className="text-rose-500">*</span>
+              City <span className="text-rose-500">*</span>
             </label>
-            <select value={unit} onChange={e => setUnit(e.target.value)}
-              className="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 bg-white">
-              {UNITS.map(u => <option key={u}>{u}</option>)}
+            <input
+              value={formData.city}
+              onChange={(e) => handleChange('city', e.target.value)}
+              placeholder="e.g., Noida"
+              className={`w-full px-4 py-3 text-sm border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 placeholder:text-slate-400 ${errors.city ? 'border-rose-400 bg-rose-50' : 'border-slate-200'}`}
+            />
+            {errors.city && <p className="text-xs text-rose-500 mt-1">{errors.city}</p>}
+          </div>
+
+          {/* State */}
+          <div className="mb-4">
+            <label className="block text-xs font-semibold text-slate-600 mb-1.5">State</label>
+            <input
+              value={formData.state}
+              onChange={(e) => handleChange('state', e.target.value)}
+              placeholder="e.g., Uttar Pradesh"
+              className="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 placeholder:text-slate-400"
+            />
+          </div>
+
+          {/* Country */}
+          <div className="mb-4">
+            <label className="block text-xs font-semibold text-slate-600 mb-1.5">Country</label>
+            <select
+              value={formData.country}
+              onChange={(e) => handleChange('country', e.target.value)}
+              className="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 bg-white"
+            >
+              {COUNTRIES.map(c => <option key={c}>{c}</option>)}
+            </select>
+          </div>
+
+          {/* Description */}
+          <div className="mb-4">
+            <label className="block text-xs font-semibold text-slate-600 mb-1.5">Description</label>
+            <textarea
+              value={formData.description}
+              onChange={(e) => handleChange('description', e.target.value)}
+              placeholder="Brief description of the zone..."
+              rows={3}
+              className="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 placeholder:text-slate-400 resize-none"
+            />
+          </div>
+
+          {/* Unit */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 mb-1.5">Distance Unit</label>
+            <select
+              value={formData.unit}
+              onChange={(e) => handleChange('unit', e.target.value)}
+              className="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 bg-white"
+            >
+              {UNITS.map(u => <option key={u} value={u}>{u}</option>)}
             </select>
           </div>
         </div>
 
-        {/* Right — Draw Zone on Map */}
+        {/* Right — Delivery Settings */}
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base font-semibold text-slate-800">Draw Zone on Map</h2>
-            <button
-              onClick={() => { setIsDrawing(true); setPoints(p => p + 1); }}
-              className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold transition-colors"
-            >
-              <Pencil size={14} />
-              Start Drawing
-            </button>
+          <h2 className="text-base font-semibold text-slate-800 mb-5">Delivery Settings</h2>
+
+          {/* Delivery Charge */}
+          <div className="mb-4">
+            <label className="block text-xs font-semibold text-slate-600 mb-1.5">Delivery Charge (₹)</label>
+            <input
+              type="number"
+              value={formData.deliveryCharge}
+              onChange={(e) => handleChange('deliveryCharge', e.target.value)}
+              placeholder="e.g., 30"
+              min="0"
+              className={`w-full px-4 py-3 text-sm border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 placeholder:text-slate-400 ${errors.deliveryCharge ? 'border-rose-400 bg-rose-50' : 'border-slate-200'}`}
+            />
+            {errors.deliveryCharge && <p className="text-xs text-rose-500 mt-1">{errors.deliveryCharge}</p>}
           </div>
 
-          <div className="relative mb-3">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          {/* Min Order Amount */}
+          <div className="mb-4">
+            <label className="block text-xs font-semibold text-slate-600 mb-1.5">Minimum Order Amount (₹)</label>
             <input
-              type="text"
-              value={mapSearch}
-              onChange={e => setMapSearch(e.target.value)}
-              placeholder="Search location on map..."
-              className="w-full pl-9 pr-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 placeholder:text-slate-400"
+              type="number"
+              value={formData.minOrderAmount}
+              onChange={(e) => handleChange('minOrderAmount', e.target.value)}
+              placeholder="e.g., 100"
+              min="0"
+              className={`w-full px-4 py-3 text-sm border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 placeholder:text-slate-400 ${errors.minOrderAmount ? 'border-rose-400 bg-rose-50' : 'border-slate-200'}`}
+            />
+            {errors.minOrderAmount && <p className="text-xs text-rose-500 mt-1">{errors.minOrderAmount}</p>}
+          </div>
+
+          {/* Estimated Delivery Time */}
+          <div className="mb-4">
+            <label className="block text-xs font-semibold text-slate-600 mb-1.5">Estimated Delivery Time (minutes)</label>
+            <input
+              type="number"
+              value={formData.estimatedDeliveryTime}
+              onChange={(e) => handleChange('estimatedDeliveryTime', e.target.value)}
+              placeholder="e.g., 30"
+              min="1"
+              className={`w-full px-4 py-3 text-sm border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 placeholder:text-slate-400 ${errors.estimatedDeliveryTime ? 'border-rose-400 bg-rose-50' : 'border-slate-200'}`}
+            />
+            {errors.estimatedDeliveryTime && <p className="text-xs text-rose-500 mt-1">{errors.estimatedDeliveryTime}</p>}
+          </div>
+
+          {/* Priority */}
+          <div className="mb-4">
+            <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+              Priority
+              <span className="text-xs font-normal text-slate-400 ml-2">(Higher = More priority for overlapping zones)</span>
+            </label>
+            <input
+              type="number"
+              value={formData.priority}
+              onChange={(e) => handleChange('priority', e.target.value)}
+              placeholder="0"
+              min="0"
+              className="w-full px-4 py-3 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 placeholder:text-slate-400"
             />
           </div>
 
-          {points > 0 && (
-            <p className="text-xs text-slate-500 mb-3">
-              Points drawn: <span className="font-semibold text-slate-800">{points}</span>
-            </p>
-          )}
-
-          <div className={`w-full h-64 rounded-xl flex items-center justify-center transition-colors ${isDrawing ? 'bg-blue-50 border-2 border-blue-200 border-dashed' : 'bg-slate-100'}`}>
-            {isDrawing ? (
+          {/* Map Placeholder */}
+          <div className="border-t border-slate-100 pt-4 mt-4">
+            <label className="block text-xs font-semibold text-slate-600 mb-2">Zone Boundaries (Optional)</label>
+            <div className={`w-full h-48 rounded-xl flex items-center justify-center transition-colors ${isDrawing ? 'bg-blue-50 border-2 border-blue-200 border-dashed' : 'bg-slate-100'}`}>
               <div className="text-center">
-                <Pencil size={28} className="text-blue-400 mx-auto mb-2" />
-                <p className="text-sm text-blue-500 font-medium">Drawing mode active</p>
-                <p className="text-xs text-blue-400 mt-1">Click on map to add points</p>
+                <MapPin size={28} className={isDrawing ? 'text-blue-400' : 'text-slate-300'} />
+                <p className="text-sm text-slate-400 mt-2">Google Maps integration</p>
+                <p className="text-xs text-slate-300">Coming soon...</p>
               </div>
-            ) : (
-              <div className="text-center">
-                <MapPin size={28} className="text-slate-300 mx-auto mb-2" />
-                <p className="text-sm text-slate-400">Click "Start Drawing" to draw zone</p>
-              </div>
-            )}
+            </div>
           </div>
         </div>
       </div>
 
       {/* Footer */}
       <div className="flex items-center justify-end gap-3 pt-2">
-        <button onClick={onBack}
-          className="px-6 py-2.5 border border-slate-200 text-slate-600 rounded-xl text-sm font-semibold hover:bg-slate-50 transition-colors">
+        <button
+          onClick={onBack}
+          disabled={loading}
+          className="px-6 py-2.5 border border-slate-200 text-slate-600 rounded-xl text-sm font-semibold hover:bg-slate-50 transition-colors disabled:opacity-50"
+        >
           Cancel
         </button>
-        <button onClick={handleSave}
-          className="flex items-center gap-2 px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold transition-colors">
-          <MapPin size={15} />
-          Save Zone
+        <button
+          onClick={handleSave}
+          disabled={loading}
+          className="flex items-center gap-2 px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold transition-colors disabled:opacity-50"
+        >
+          {loading ? (
+            <>
+              <Loader2 size={15} className="animate-spin" />
+              Creating...
+            </>
+          ) : (
+            <>
+              <MapPin size={15} />
+              Create Zone
+            </>
+          )}
         </button>
       </div>
     </div>

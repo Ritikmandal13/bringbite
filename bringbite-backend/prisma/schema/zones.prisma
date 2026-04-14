@@ -1,0 +1,80 @@
+// ========== ZONES ==========
+model zones {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  slug        String   @unique
+  description String?  @db.Text
+  
+  // Geographic Data
+  country     String   @default("India")
+  state       String?
+  city        String?
+  boundaries  String?  @db.Text // GeoJSON polygon as text
+  centerLat   Float?
+  centerLng   Float?
+  
+  // Settings
+  unit        String   @default("kilometer")  // kilometer, mile, meter
+  radius      Float?   // For circular zones (optional)
+  
+  // Delivery Settings
+  deliveryCharge      Float    @default(0)
+  minOrderAmount      Float    @default(0)
+  estimatedDeliveryTime Int?   // in minutes
+  
+  // Status
+  isActive    Boolean  @default(true)
+  priority    Int      @default(0)  // For overlapping zones (higher = more priority)
+  
+  // Timestamps
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  restaurant_zones       restaurant_zones[]
+  delivery_partner_zones delivery_partner_zones[]
+  
+  @@index([isActive])
+  @@index([city])
+  @@index([slug])
+  @@index([priority])
+  @@map("zones")
+}
+
+// Restaurant-Zone Mapping (Many-to-Many)
+model restaurant_zones {
+  id           String      @id @default(uuid())
+  restaurantId String
+  zoneId       String
+  isActive     Boolean     @default(true)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  
+  restaurant   restaurants @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  zone         zones       @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+  
+  @@unique([restaurantId, zoneId])
+  @@index([restaurantId])
+  @@index([zoneId])
+  @@index([isActive])
+  @@map("restaurant_zones")
+}
+
+// Delivery Partner-Zone Mapping (Many-to-Many)
+model delivery_partner_zones {
+  id                String            @id @default(uuid())
+  deliveryPartnerId String
+  zoneId            String
+  isActive          Boolean           @default(true)
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  
+  delivery_partner  delivery_partners @relation(fields: [deliveryPartnerId], references: [id], onDelete: Cascade)
+  zone              zones             @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+  
+  @@unique([deliveryPartnerId, zoneId])
+  @@index([deliveryPartnerId])
+  @@index([zoneId])
+  @@index([isActive])
+  @@map("delivery_partner_zones")
+}
