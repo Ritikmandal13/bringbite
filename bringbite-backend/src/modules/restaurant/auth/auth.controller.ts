@@ -14,6 +14,7 @@ export class AuthController {
         businessName,
         ownerName,
         phone,
+        primaryContact,
         type,
         address,
         city,
@@ -35,6 +36,12 @@ export class AuthController {
         latitude,
         longitude,
       } = req.body;
+
+      // Files from multer (upload.fields)
+      const files = req.files as { [fieldname: string]: Express.Multer.File[] } | undefined;
+      const profileImage = files?.profileImage?.[0] ? `/uploads/${files.profileImage[0].filename}` : null;
+      const panImage = files?.panImage?.[0] ? `/uploads/${files.panImage[0].filename}` : null;
+      const fssaiImage = files?.fssaiImage?.[0] ? `/uploads/${files.fssaiImage[0].filename}` : null;
 
       // Check if restaurant already exists
       const existingRestaurant = await prisma.restaurants.findFirst({
@@ -71,13 +78,15 @@ export class AuthController {
       const hashedPassword = await bcrypt.hash(password, 12);
 
       // Create restaurant with PENDING status for admin approval
-      const restaurant = await prisma.restaurants.create({
+      const restaurant = await (prisma.restaurants as any).create({
         data: {
           email,
           password: hashedPassword,
           businessName,
           ownerName,
           phone,
+          primaryContact: (primaryContact as string) || null,
+          profileImage: profileImage || null,
           type: type || 'RESTAURANT',
           address,
           city,
@@ -89,8 +98,10 @@ export class AuthController {
           gstNumber: gstNumber || null,
           fssaiNumber: fssaiNumber || null,
           fssaiExpiry: fssaiExpiry ? new Date(fssaiExpiry) : null,
+          fssaiImage: fssaiImage || null,
           panNumber: panNumber || null,
           panName: panName || null,
+          panImage: panImage || null,
           accountHolderName: accountHolderName || null,
           accountNumber: accountNumber || null,
           bankName: bankName || null,

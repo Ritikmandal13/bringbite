@@ -56,10 +56,13 @@ export interface AuthResponse {
 class AuthService {
   async register(data: RegisterData): Promise<AuthResponse> {
     const response = await api.post<AuthResponse>('/restaurant/auth/register', data);
-    
-    // Don't store token for pending restaurants - they need admin approval first
-    // Token will be stored after successful login (when approved)
-    
+    return response.data;
+  }
+
+  async registerWithFormData(formData: FormData): Promise<AuthResponse> {
+    const response = await api.post<AuthResponse>('/restaurant/auth/register', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
     return response.data;
   }
 

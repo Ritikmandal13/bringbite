@@ -100,6 +100,7 @@ export default function RegisterStep1({ data, onChange, onNext }: Props) {
     primaryContact: useRef<HTMLDivElement>(null),
     area:           useRef<HTMLDivElement>(null),
     city:           useRef<HTMLDivElement>(null),
+    pinCode:        useRef<HTMLDivElement>(null),
   };
 
   // Validate a single field via Zod and update errors state
@@ -138,7 +139,7 @@ export default function RegisterStep1({ data, onChange, onNext }: Props) {
   const handleNext = () => {
     // Validate all fields at once with Zod
     const allErrors = validateSchema(step1Schema, data);
-    const requiredFields = ['restaurantName', 'ownerName', 'ownerEmail', 'ownerPhone', 'primaryContact', 'area', 'city'];
+    const requiredFields = ['restaurantName', 'ownerName', 'ownerEmail', 'ownerPhone', 'primaryContact', 'area', 'city', 'pinCode'];
 
     const newTouched: Record<string, boolean> = {};
     requiredFields.forEach(f => { newTouched[f] = true; });
@@ -153,7 +154,7 @@ export default function RegisterStep1({ data, onChange, onNext }: Props) {
     }
 
     if (errorFields.length > 0) {
-      const order = ['profileImage', 'restaurantName', 'ownerName', 'ownerEmail', 'ownerPhone', 'primaryContact', 'area', 'city'];
+      const order = ['profileImage', 'restaurantName', 'ownerName', 'ownerEmail', 'ownerPhone', 'primaryContact', 'area', 'city', 'pinCode'];
       setTimeout(() => {
         for (const f of order) {
           if (errorFields.includes(f) && fieldRefs[f]?.current) {
@@ -228,7 +229,7 @@ export default function RegisterStep1({ data, onChange, onNext }: Props) {
               value={data.restaurantName}
               onChange={v => update('restaurantName', v)}
               onBlur={() => touch('restaurantName')}
-              placeholder={data.partnerType === 'restaurant' ? 'e.g. Spice Garden' : 'e.g. Maa Ki Rasoi'}
+              placeholder={data.partnerType === 'restaurant' ? 'Enter your restaurant name' : 'Enter your tiffin service name'}
               icon={Store} required maxLength={40}
               error={getErr('restaurantName')} touched={touched.restaurantName}
               fieldRef={fieldRefs.restaurantName as React.RefObject<HTMLDivElement>}
@@ -244,14 +245,14 @@ export default function RegisterStep1({ data, onChange, onNext }: Props) {
           <Field
             label="Full Name" value={data.ownerName}
             onChange={v => update('ownerName', v)} onBlur={() => touch('ownerName')}
-            placeholder="Owner name" icon={User} required maxLength={40}
+            placeholder="Enter your full name" icon={User} required maxLength={40}
             error={getErr('ownerName')} touched={touched.ownerName}
             fieldRef={fieldRefs.ownerName as React.RefObject<HTMLDivElement>}
           />
           <Field
             label="Email" value={data.ownerEmail}
             onChange={v => update('ownerEmail', v.trim())} onBlur={() => touch('ownerEmail')}
-            placeholder="owner@gmail.com" icon={Mail} type="email" required maxLength={50}
+            placeholder="Enter your email address" icon={Mail} type="email" required maxLength={50}
             error={getErr('ownerEmail')} touched={touched.ownerEmail}
             fieldRef={fieldRefs.ownerEmail as React.RefObject<HTMLDivElement>}
           />
@@ -343,32 +344,33 @@ export default function RegisterStep1({ data, onChange, onNext }: Props) {
           <Field
             label="Area / Locality" value={data.area}
             onChange={v => update('area', v)} onBlur={() => touch('area')}
-            placeholder="Sector 18, Noida" icon={MapPin} required maxLength={100}
+            placeholder="Enter area or locality" icon={MapPin} required maxLength={100}
             error={getErr('area')} touched={touched.area}
             fieldRef={fieldRefs.area as React.RefObject<HTMLDivElement>}
           />
           <Field
             label="City" value={data.city}
             onChange={v => update('city', v)} onBlur={() => touch('city')}
-            placeholder="Noida" icon={MapPin} required maxLength={50}
+            placeholder="Enter your city" icon={MapPin} required maxLength={50}
             error={getErr('city')} touched={touched.city}
             fieldRef={fieldRefs.city as React.RefObject<HTMLDivElement>}
           />
         </div>
         <div className="grid grid-cols-3 gap-3">
-          <Field label="Shop No." value={data.shopNo} onChange={v => update('shopNo', v)} placeholder="A-12" icon={Building2} hint="(opt)" maxLength={20} />
-          <Field label="Floor"    value={data.floor}  onChange={v => update('floor', v)}  placeholder="2nd"  hint="(opt)" maxLength={20} />
-          <Field label="State"    value={data.state}  onChange={v => update('state', v)}  placeholder="UP"   hint="(opt)" maxLength={30} />
+          <Field label="Shop No." value={data.shopNo} onChange={v => update('shopNo', v)} placeholder="Shop / unit number" icon={Building2} hint="(opt)" maxLength={20} />
+          <Field label="Floor"    value={data.floor}  onChange={v => update('floor', v)}  placeholder="Floor number"  hint="(opt)" maxLength={20} />
+          <Field label="State"    value={data.state}  onChange={v => update('state', v)}  placeholder="Enter state"   hint="(opt)" maxLength={30} />
         </div>
         <div className="grid grid-cols-2 gap-3">
           <Field
             label="Pin Code" value={data.pinCode}
             onChange={v => update('pinCode', v.replace(/\D/g, '').slice(0, 6))}
             onBlur={() => touch('pinCode')}
-            placeholder="201301" maxLength={6} hint="(opt)"
+            placeholder="201301" maxLength={6} required
             error={getErr('pinCode')} touched={touched.pinCode}
+            fieldRef={fieldRefs.pinCode as React.RefObject<HTMLDivElement>}
           />
-          <Field label="Landmark" value={data.landmark} onChange={v => update('landmark', v)} placeholder="Near Metro" hint="(opt)" maxLength={100} />
+          <Field label="Landmark" value={data.landmark} onChange={v => update('landmark', v)} placeholder="Nearby landmark" hint="(opt)" maxLength={100} />
         </div>
       </div>
 
