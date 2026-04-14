@@ -60,10 +60,12 @@ const RestaurantRegistrationView = () => {
     const [step2Data, setStep2Data] = useState<Step2Data>({
         panNumber: '',
         panName: '',
+        panFile: null,
         gstRegistered: 'no',
         gstNumber: '',
         fssaiNumber: '',
         fssaiExpiry: '',
+        fssaiFile: null,
         accountNumber: '',
         reAccountNumber: '',
         ifsc: '',
@@ -84,38 +86,58 @@ const RestaurantRegistrationView = () => {
         setValidationErrors([]);
 
         try {
-            // Map form data to API format
-            const apiData = {
-                // Auth credentials from Step 3 - using phone as email (backend requires email)
-                email: step3Data.phone.replace(/\s/g, '') + '@bringbite.com',
-                password: step3Data.password,
-                // Business info from Step 1
-                businessName: step1Data.restaurantName,
-                ownerName: step1Data.ownerName,
-                phone: step1Data.ownerPhone,
-                type: step1Data.partnerType.toUpperCase() as 'RESTAURANT' | 'TIFFIN',
-                // Location from Step 1
-                address: step1Data.area,
-                city: step1Data.city,
-                state: step1Data.state,
-                pincode: step1Data.pinCode,
-                shopNo: step1Data.shopNo,
-                floor: step1Data.floor,
-                landmark: step1Data.landmark,
-                // Documents from Step 2
-                panNumber: step2Data.panNumber,
-                panName: step2Data.panName,
-                fssaiNumber: step2Data.fssaiNumber,
-                fssaiExpiry: step2Data.fssaiExpiry,
-                gstNumber: step2Data.gstRegistered === 'yes' ? step2Data.gstNumber : undefined,
-                // Bank from Step 2
-                accountNumber: step2Data.accountNumber,
-                ifscCode: step2Data.ifsc,
-                accountHolderName: step2Data.accountHolder,
-                accountType: step2Data.accountType,
-            };
+            // Use FormData to support image upload
+            const formData = new FormData();
 
-            const response = await authService.register(apiData);
+            // Auth
+            formData.append('email', step1Data.ownerEmail);
+            formData.append('password', step3Data.password);
+
+            // Business info
+            formData.append('businessName', step1Data.restaurantName);
+            formData.append('ownerName', step1Data.ownerName);
+            formData.append('phone', step1Data.ownerPhone.replace(/^\+91\s*/, '').replace(/\D/g, ''));
+            formData.append('primaryContact', step1Data.primaryContact);
+            formData.append('type', step1Data.partnerType.toUpperCase());
+
+            // Profile image
+            if (step1Data.profileImage) {
+                formData.append('profileImage', step1Data.profileImage);
+            }
+
+            // Location
+            formData.append('address', step1Data.area);
+            formData.append('city', step1Data.city);
+            formData.append('state', step1Data.state || '');
+            formData.append('pincode', step1Data.pinCode);
+            if (step1Data.shopNo) formData.append('shopNo', step1Data.shopNo);
+            if (step1Data.floor) formData.append('floor', step1Data.floor);
+            if (step1Data.landmark) formData.append('landmark', step1Data.landmark);
+
+            // Documents
+            formData.append('panNumber', step2Data.panNumber);
+            formData.append('panName', step2Data.panName);
+            formData.append('fssaiNumber', step2Data.fssaiNumber);
+            formData.append('fssaiExpiry', step2Data.fssaiExpiry);
+            if (step2Data.gstRegistered === 'yes' && step2Data.gstNumber) {
+                formData.append('gstNumber', step2Data.gstNumber);
+            }
+
+            // Document images
+            if (step2Data.panFile) {
+                formData.append('panImage', step2Data.panFile);
+            }
+            if (step2Data.fssaiFile) {
+                formData.append('fssaiImage', step2Data.fssaiFile);
+            }
+
+            // Bank
+            formData.append('accountNumber', step2Data.accountNumber);
+            formData.append('ifscCode', step2Data.ifsc);
+            formData.append('accountHolderName', step2Data.accountHolder);
+            formData.append('accountType', step2Data.accountType);
+
+            const response = await authService.registerWithFormData(formData);
 
             if (response.status === 'success') {
                 setIsSubmitted(true);

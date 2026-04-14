@@ -6,10 +6,12 @@ import { step2Schema, validateSchema } from './schemas';
 export interface Step2Data {
   panNumber: string;
   panName: string;
+  panFile: File | null;
   gstRegistered: 'yes' | 'no';
   gstNumber: string;
   fssaiNumber: string;
   fssaiExpiry: string;
+  fssaiFile: File | null;
   accountNumber: string;
   reAccountNumber: string;
   ifsc: string;
@@ -147,17 +149,28 @@ export default function RegisterStep2({ data, onChange, onNext, onBack }: Props)
           />
           <Field label="Name on PAN" value={data.panName}
             onChange={v => update('panName', v)} onBlur={() => touch('panName')}
-            placeholder="As on PAN card" required maxLength={60}
+            placeholder="Name as on PAN card" required maxLength={60}
             error={getErr('panName')} touched={touched.panName}
             fieldRef={fieldRefs.panName}
           />
         </div>
-        <button type="button" onClick={() => panFileRef.current?.click()}
-          className="w-full px-4 py-2.5 text-xs border border-dashed border-slate-300 rounded-xl text-slate-400 hover:bg-slate-50 hover:border-slate-400 transition-colors flex items-center gap-2"
+        <div
+          onClick={() => panFileRef.current?.click()}
+          className={`w-full px-4 py-2.5 text-xs border rounded-xl transition-colors flex items-center gap-2 cursor-pointer ${
+            data.panFile
+              ? 'border-green-400 bg-green-50/40 text-green-600'
+              : 'border-dashed border-slate-300 text-slate-400 hover:bg-slate-50 hover:border-slate-400'
+          }`}
         >
-          <Upload size={13} /> Upload PAN image <span className="text-slate-300">(optional)</span>
-        </button>
-        <input ref={panFileRef} type="file" accept="image/*,.pdf" className="hidden" />
+          {data.panFile ? (
+            <><CheckCircle2 size={13} className="text-green-500 flex-shrink-0" /><span className="truncate">{data.panFile.name}</span></>
+          ) : (
+            <><Upload size={13} />Upload PAN image <span className="text-slate-300">(optional)</span></>
+          )}
+        </div>
+        <input ref={panFileRef} type="file" accept="image/*,.pdf" className="hidden"
+          onChange={e => { const f = e.target.files?.[0]; if (f) onChange({ ...data, panFile: f }); }}
+        />
       </div>
 
       {/* GST */}
@@ -215,12 +228,23 @@ export default function RegisterStep2({ data, onChange, onNext, onBack }: Props)
             )}
           </div>
         </div>
-        <button type="button" onClick={() => fssaiFileRef.current?.click()}
-          className="w-full px-4 py-2.5 text-xs border border-dashed border-slate-300 rounded-xl text-slate-400 hover:bg-slate-50 hover:border-slate-400 transition-colors flex items-center gap-2"
+        <div
+          onClick={() => fssaiFileRef.current?.click()}
+          className={`w-full px-4 py-2.5 text-xs border rounded-xl transition-colors flex items-center gap-2 cursor-pointer ${
+            data.fssaiFile
+              ? 'border-green-400 bg-green-50/40 text-green-600'
+              : 'border-dashed border-slate-300 text-slate-400 hover:bg-slate-50 hover:border-slate-400'
+          }`}
         >
-          <Upload size={13} /> Upload FSSAI image <span className="text-slate-300">(optional)</span>
-        </button>
-        <input ref={fssaiFileRef} type="file" accept="image/*,.pdf" className="hidden" />
+          {data.fssaiFile ? (
+            <><CheckCircle2 size={13} className="text-green-500 flex-shrink-0" /><span className="truncate">{data.fssaiFile.name}</span></>
+          ) : (
+            <><Upload size={13} />Upload FSSAI image <span className="text-slate-300">(optional)</span></>
+          )}
+        </div>
+        <input ref={fssaiFileRef} type="file" accept="image/*,.pdf" className="hidden"
+          onChange={e => { const f = e.target.files?.[0]; if (f) onChange({ ...data, fssaiFile: f }); }}
+        />
       </div>
 
       {/* Bank */}
@@ -230,14 +254,14 @@ export default function RegisterStep2({ data, onChange, onNext, onBack }: Props)
           <Field label="Account Number" value={data.accountNumber}
             onChange={v => update('accountNumber', v.replace(/\D/g, ''))}
             onBlur={() => touch('accountNumber')}
-            placeholder="Account number" icon={CreditCard} required maxLength={18}
+            placeholder="Enter account number" icon={CreditCard} required maxLength={16}
             error={getErr('accountNumber')} touched={touched.accountNumber}
             fieldRef={fieldRefs.accountNumber}
           />
           <Field label="Re-enter Account No." value={data.reAccountNumber}
             onChange={v => update('reAccountNumber', v.replace(/\D/g, ''))}
             onBlur={() => touch('reAccountNumber')}
-            placeholder="Confirm number" required maxLength={18}
+            placeholder="Re-enter account number" required maxLength={16}
             error={getErr('reAccountNumber')} touched={touched.reAccountNumber}
             fieldRef={fieldRefs.reAccountNumber}
           />
@@ -275,7 +299,7 @@ export default function RegisterStep2({ data, onChange, onNext, onBack }: Props)
         </div>
         <Field label="Account Holder Name" value={data.accountHolder}
           onChange={v => update('accountHolder', v)} onBlur={() => touch('accountHolder')}
-          placeholder="Name as per bank" required maxLength={60}
+          placeholder="Name as per bank records" required maxLength={60}
           error={getErr('accountHolder')} touched={touched.accountHolder}
           fieldRef={fieldRefs.accountHolder}
         />

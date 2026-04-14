@@ -10,6 +10,7 @@ model restaurants {
   
   // Profile
   profileImage         String?
+  primaryContact       String?
   
   // Address Details (Step 1)
   address              String                   @db.Text
@@ -25,9 +26,11 @@ model restaurants {
   // Documents (Step 2)
   panNumber            String?
   panName              String?
+  panImage             String?
   gstNumber            String?                  @unique
   fssaiNumber          String?                  @unique
   fssaiExpiry          DateTime?
+  fssaiImage           String?
   
   // Bank Details (Step 2)
   accountHolderName    String?

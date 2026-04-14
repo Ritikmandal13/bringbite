@@ -11,6 +11,9 @@ import adminRoutes from './modules/admin';
 
 const app: Application = express();
 
+// Serve uploaded files statically
+app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
+
 // Security Middlewares
 app.use(helmet({
   crossOriginResourcePolicy: { policy: "cross-origin" }

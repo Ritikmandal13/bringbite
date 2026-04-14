@@ -58,10 +58,8 @@ export const step1Schema = z.object({
 
   pinCode: z
     .string()
-    .optional()
-    .refine(v => !v || v.replace(/\D/g, '').length === 0 || v.replace(/\D/g, '').length === 6, {
-      message: 'Pin code must be 6 digits',
-    }),
+    .min(1, 'Pin code is required')
+    .regex(/^\d{6}$/, 'Pin code must be exactly 6 digits'),
 });
 
 // ── Step 2 Schema ────────────────────────────────────────────
@@ -83,7 +81,7 @@ export const step2Schema = z
       .min(1, 'Expiry date is required')
       .refine(v => new Date(v) > new Date(), { message: 'FSSAI license has expired' }),
 
-    accountNumber: z.string().min(1, 'Account number is required').min(9, 'Account number too short'),
+    accountNumber: z.string().min(1, 'Account number is required').min(9, 'Min 9 digits required').max(16, 'Max 16 digits allowed'),
     reAccountNumber: z.string().min(1, 'Please re-enter account number'),
 
     ifsc: ifscSchema,
