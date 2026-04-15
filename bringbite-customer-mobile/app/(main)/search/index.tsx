@@ -1,4 +1,4 @@
-import { View, Text, TextInput, ScrollView, TouchableOpacity, FlatList, Image, Dimensions } from "react-native";
+import { View, Text, TextInput, ScrollView, TouchableOpacity, FlatList, Image, Dimensions, BackHandler, Platform } from "react-native";
 import { Search as SearchIcon, SlidersHorizontal, ChevronRight, ArrowLeft, TrendingUp, Clock, Star, X, MapPin, Mic } from "lucide-react-native";
 import { restaurants, menuItems } from "~/src/data/mockData";
 import { useState, useRef, useEffect } from "react";
@@ -48,6 +48,26 @@ export default function SearchScreen() {
     setSearchQuery(q);
   }, [initialQuery]);
 
+  // Android hardware back button handler
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+
+    const onBackPress = () => {
+      if (searchQuery.length > 0) {
+        // If showing results, clear the search first
+        setSearchQuery("");
+        router.setParams({ query: undefined });
+        return true; // prevent default
+      }
+      // No results showing — go back to home
+      router.back();
+      return true;
+    };
+
+    const subscription = BackHandler.addEventListener('hardwareBackPress', onBackPress);
+    return () => subscription.remove();
+  }, [searchQuery]);
+
   // Search logic for dishes + restaurants
   const allDishes = restaurants.flatMap(r => {
     const menu = menuItems[r.id];
@@ -81,6 +101,7 @@ export default function SearchScreen() {
 
    const clearSearch = () => {
     triggerHaptic('light');
+    setSearchQuery("");
     router.setParams({ query: undefined });
     inputRef.current?.focus();
   };
@@ -97,9 +118,12 @@ export default function SearchScreen() {
           onPress={() => {
             triggerHaptic('light');
             if (searchQuery.length > 0) {
+              // Clear search results — stay on search screen
+              setSearchQuery("");
               router.setParams({ query: undefined });
               inputRef.current?.blur();
             } else {
+              // No query — navigate back to home
               router.back();
             }
           }}

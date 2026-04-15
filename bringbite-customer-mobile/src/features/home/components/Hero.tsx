@@ -163,10 +163,15 @@ export const Hero = ({ section = 'all', onCategorySelect = null, onFiltersChange
     const [searchQuery, setSearchQuery] = useState('');
     const [isVoiceModalVisible, setIsVoiceModalVisible] = useState(false);
 
-    const handleSearch = (query: string) => {
+    const handleSearch = (query: string, useReplace = false) => {
         if (query.trim()) {
             triggerHaptic('medium');
-            router.push({ pathname: '/search' as any, params: { query: query.trim() } });
+            if (useReplace) {
+                // Replace prevents stack growth when navigating from voice search
+                router.replace({ pathname: '/search' as any, params: { query: query.trim() } });
+            } else {
+                router.push({ pathname: '/search' as any, params: { query: query.trim() } });
+            }
         }
     };
     
@@ -425,7 +430,7 @@ export const Hero = ({ section = 'all', onCategorySelect = null, onFiltersChange
                     autoStart={true}
                     onResult={(text) => {
                         setSearchQuery(text);
-                        // Complete navigation to search with voice result
+                        // Navigate to search with voice result — use push (home→search is one level)
                         setTimeout(() => handleSearch(text), 800);
                     }}
                 />

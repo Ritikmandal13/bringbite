@@ -242,27 +242,29 @@ export default function CartScreen() {
                                 </View>
                             ) : showCouponInput ? (
                                 <View style={{ padding: 14, backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#E8500A' }}>
-                                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                                    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                                         <TextInput
                                             value={couponCode}
                                             onChangeText={setCouponCode}
                                             placeholder="Enter coupon code"
                                             placeholderTextColor="#BBBBBB"
                                             autoCapitalize="characters"
-                                            style={{ flex: 1, fontSize: 14, fontWeight: '600', color: '#1C1C2E', padding: 0 }}
+                                            autoFocus
+                                            onSubmitEditing={() => { triggerHaptic('medium'); handleApplyCoupon(); }}
+                                            returnKeyType="done"
+                                            style={{ flex: 1, fontSize: 14, fontWeight: '600', color: '#1C1C2E', height: 44, paddingVertical: 0, paddingRight: 8 }}
                                         />
                                         <TouchableOpacity 
                                             onPress={() => { triggerHaptic('medium'); handleApplyCoupon(); }} 
-                                            activeOpacity={0.7}
-                                            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                                            style={{ backgroundColor: '#E8500A', borderRadius: 10, paddingHorizontal: 16, paddingVertical: 10 }}
+                                            activeOpacity={0.6}
+                                            style={{ backgroundColor: '#E8500A', borderRadius: 10, paddingHorizontal: 18, height: 40, justifyContent: 'center', alignItems: 'center', marginLeft: 8, zIndex: 5 }}
                                         >
                                             <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '700' }}>Apply</Text>
                                         </TouchableOpacity>
                                         <TouchableOpacity 
-                                            onPress={() => { triggerHaptic('light'); setShowCouponInput(false); }} 
-                                            hitSlop={{ top: 20, bottom: 20, left: 20, right: 20 }} 
-                                            style={{ padding: 8, marginLeft: 2 }}
+                                            onPress={() => { triggerHaptic('light'); setShowCouponInput(false); setCouponCode(''); Keyboard.dismiss(); }} 
+                                            activeOpacity={0.5}
+                                            style={{ width: 40, height: 40, justifyContent: 'center', alignItems: 'center', marginLeft: 4, zIndex: 5 }}
                                         >
                                             <X size={20} color="#888888" strokeWidth={2.5} />
                                         </TouchableOpacity>
