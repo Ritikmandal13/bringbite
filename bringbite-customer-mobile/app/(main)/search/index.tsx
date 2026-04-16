@@ -54,9 +54,8 @@ export default function SearchScreen() {
 
     const onBackPress = () => {
       if (searchQuery.length > 0) {
-        // If showing results, clear the search first
+        // If showing results, clear the search first locally
         setSearchQuery("");
-        router.setParams({ query: undefined });
         return true; // prevent default
       }
       // No results showing — go back to home
@@ -102,7 +101,6 @@ export default function SearchScreen() {
    const clearSearch = () => {
     triggerHaptic('light');
     setSearchQuery("");
-    router.setParams({ query: undefined });
     inputRef.current?.focus();
   };
 
@@ -118,9 +116,8 @@ export default function SearchScreen() {
           onPress={() => {
             triggerHaptic('light');
             if (searchQuery.length > 0) {
-              // Clear search results — stay on search screen
+              // Clear search results locally — stay on search screen
               setSearchQuery("");
-              router.setParams({ query: undefined });
               inputRef.current?.blur();
             } else {
               // No query — navigate back to home
@@ -172,7 +169,7 @@ export default function SearchScreen() {
         onClose={() => setIsVoiceModalVisible(false)}
         autoStart={true}
         onResult={(text) => {
-            router.setParams({ query: text });
+            setSearchQuery(text);
         }}
       />
 
