@@ -1,15 +1,32 @@
 import { Request, Response, NextFunction } from 'express';
+import jwt from 'jsonwebtoken';
 import prisma from '../../../config/database';
 
+const JWT_SECRET = process.env.JWT_SECRET || 'bringbite_secret';
+
+const getCustomerId = (req: Request): string | null => {
+  const token = req.headers.authorization?.split(' ')[1];
+  if (!token) return null;
+  try {
+    const decoded: any = jwt.verify(token, JWT_SECRET);
+    return decoded.id;
+  } catch {
+    return null;
+  }
+};
+
 export class CustomerOrdersController {
-  // Place a new order (no auth required for now - guest checkout)
+  // Place a new order
   async create(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
+      const customerId = getCustomerId(req); // May be null for guest checkout
+
       const {
         restaurantId,
         customerName,
         customerPhone,
         customerAddress,
+        deliveryInstructions,
         items,
         paymentMethod
       } = req.body;
@@ -32,9 +49,9 @@ export class CustomerOrdersController {
 
       // Calculate totals
       let subtotal = 0;
-      const orderItemsData = items.map((clientItem: any) => {
-        const dbItem = dbItems.find(i => i.id === clientItem.menuItemId)!;
-        const qty = parseInt(clientItem.qty, 10);
+      const orderItemsData = items.map((clientItem: { menuItemId: string, qty: number }) => {
+        const dbItem = dbItems.find((i: { id: string, name: string, price: number }) => i.id === clientItem.menuItemId)!;
+        const qty = parseInt(clientItem.qty as any, 10);
         const itemSubtotal = dbItem.price * qty;
         subtotal += itemSubtotal;
         return {
@@ -58,10 +75,12 @@ export class CustomerOrdersController {
         data: {
           id: `ORD-${Date.now()}`,
           restaurantId,
+          customerId: customerId || null,
           orderNumber,
           customerName,
           customerPhone,
           deliveryAddress: customerAddress,
+          deliveryInstructions: deliveryInstructions || null,
           subtotal,
           deliveryCharge,
           tax,
@@ -94,6 +113,29 @@ export class CustomerOrdersController {
     }
   }
 
+  // Get all orders for the authenticated customer
+  async getMyOrders(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const customerId = getCustomerId(req);
+      if (!customerId) { res.status(401).json({ message: 'Unauthorized' }); return; }
+
+      const orders = await prisma.orders.findMany({
+        where: { customerId },
+        orderBy: { createdAt: 'desc' },
+        include: {
+          order_items: true,
+          restaurant: {
+            select: { businessName: true, address: true, phone: true }
+          }
+        }
+      });
+
+      res.json({ success: true, data: orders });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   // Track order by ID
   async getById(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
@@ -103,7 +145,7 @@ export class CustomerOrdersController {
         where: { id: id as string },
         include: {
           order_items: true,
-          restaurants: {
+          restaurant: {
             select: { businessName: true, address: true, phone: true }
           }
         }
@@ -122,3 +164,4 @@ export class CustomerOrdersController {
 }
 
 export default new CustomerOrdersController();
+

@@ -1,9 +1,9 @@
 import { body, param, query } from 'express-validator';
-import { orders_status, orders_paymentStatus } from '@prisma/client';
+import { OrderStatus, PaymentStatus } from '@prisma/client';
 
 // Use the Prisma enum values
-const OrderStatus = orders_status;
-const PaymentStatus = orders_paymentStatus;
+const OrderStatusEnum = OrderStatus;
+const PaymentStatusEnum = PaymentStatus;
 
 export const validateCreateOrder = [
     body('customerName')
@@ -51,7 +51,7 @@ export const validateUpdateStatus = [
         .trim()
         .notEmpty().withMessage('Status is required')
         .toUpperCase()
-        .isIn(Object.values(OrderStatus)).withMessage(`Status must be one of: ${Object.values(OrderStatus).join(', ')}`)
+        .isIn(Object.values(OrderStatusEnum)).withMessage(`Status must be one of: ${Object.values(OrderStatusEnum).join(', ')}`)
 ];
 
 export const validateGetAllOrders = [
@@ -66,9 +66,9 @@ export const validateGetAllOrders = [
     query('status')
         .optional()
         .custom((value) => {
-            if (value === 'all' || Object.values(OrderStatus).includes(value.toUpperCase())) {
+            if (value === 'all' || Object.values(OrderStatusEnum).includes(value.toUpperCase())) {
                 return true;
             }
-            throw new Error(`Status must be "all" or one of: ${Object.values(OrderStatus).join(', ')}`);
+            throw new Error(`Status must be "all" or one of: ${Object.values(OrderStatusEnum).join(', ')}`);
         })
 ];

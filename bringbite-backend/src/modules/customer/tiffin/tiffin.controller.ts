@@ -1,12 +1,12 @@
 import { Request, Response } from 'express';
-import { PrismaClient, tiffin_subscriptions_plan, tiffin_subscriptions_mealSlot } from '@prisma/client';
+import { PrismaClient, TiffinSubscriptionPlan, TiffinSubscriptionMealSlot, TiffinSubscriptionStatus } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
 // GET /customer/tiffin
 export const listTiffinProviders = async (req: Request, res: Response) => {
   try {
-    const providers = await (prisma.restaurants as any).findMany({
+    const providers = await (prisma as any).restaurants.findMany({
       where: { type: 'TIFFIN', status: 'APPROVED', isActive: true },
       select: {
         id: true,
@@ -93,10 +93,10 @@ export const subscribeTiffin = async (req: Request, res: Response) => {
     if (!restaurantId || !plan || !mealSlot || !totalAmount) {
       return res.status(400).json({ success: false, message: 'Missing required fields' });
     }
-    if (!Object.values(tiffin_subscriptions_plan).includes(plan)) {
+    if (!Object.values(TiffinSubscriptionPlan).includes(plan)) {
       return res.status(400).json({ success: false, message: 'Invalid plan type' });
     }
-    if (!Object.values(tiffin_subscriptions_mealSlot).includes(mealSlot)) {
+    if (!Object.values(TiffinSubscriptionMealSlot).includes(mealSlot)) {
       return res.status(400).json({ success: false, message: 'Invalid meal slot' });
     }
 
@@ -106,8 +106,8 @@ export const subscribeTiffin = async (req: Request, res: Response) => {
     else if (plan === 'MONTHLY') endDate.setDate(endDate.getDate() + 28);
     else endDate.setDate(endDate.getDate() + 1);
 
-    const subscription = await prisma.tiffin_subscriptions.create({
-      data: { customerId, restaurantId, plan: plan as tiffin_subscriptions_plan, mealSlot: mealSlot as tiffin_subscriptions_mealSlot, totalAmount: Number(totalAmount), startDate, endDate },
+    const subscription = await (prisma as any).tiffin_subscriptions.create({
+      data: { customerId, restaurantId, plan: plan as TiffinSubscriptionPlan, mealSlot: mealSlot as TiffinSubscriptionMealSlot, totalAmount: Number(totalAmount), startDate, endDate },
     });
 
     res.status(201).json({ success: true, data: subscription });
@@ -125,7 +125,7 @@ export const getMySubscriptions = async (req: Request, res: Response) => {
     const subs = await prisma.tiffin_subscriptions.findMany({
       where: { customerId },
       include: {
-        restaurants: { select: { businessName: true, address: true, city: true } }
+        restaurant: { select: { businessName: true, address: true, city: true } }
       },
       orderBy: { createdAt: 'desc' },
     });

@@ -23,7 +23,7 @@ interface AddonItem {
   menu_items: {
     id: string;
     name: string;
-    restaurants: { id: string; businessName: string };
+    restaurant: { id: string; businessName: string };
   };
 }
 
@@ -70,8 +70,8 @@ export default function RestaurantAddonsList() {
   const filtered = items.filter(
     (i) =>
       i.name.toLowerCase().includes(search.toLowerCase()) ||
-      i.menu_items.restaurants.businessName.toLowerCase().includes(search.toLowerCase()) ||
-      i.menu_items.name.toLowerCase().includes(search.toLowerCase())
+      i.menu_items?.restaurant?.businessName?.toLowerCase().includes(search.toLowerCase()) ||
+      i.menu_items?.name?.toLowerCase().includes(search.toLowerCase())
   );
 
   return (
@@ -153,8 +153,8 @@ export default function RestaurantAddonsList() {
                     </td>
                     <td className="px-6 py-4">
                       <p className="font-semibold text-slate-800">{item.name}</p>
-                      <p className="text-xs text-slate-400 mt-0.5">{item.menu_items.restaurants.businessName}</p>
-                      <p className="text-[10px] text-blue-500 font-medium">{item.menu_items.name}</p>
+                      <p className="text-xs text-slate-400 mt-0.5">{item.menu_items?.restaurant?.businessName || 'N/A'}</p>
+                      <p className="text-[10px] text-blue-500 font-medium">{item.menu_items?.name || 'N/A'}</p>
                     </td>
                     <td className="px-6 py-4 font-semibold text-slate-800">
                       ₹{item.price.toFixed(2)}

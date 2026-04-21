@@ -97,7 +97,7 @@ const AllOrders = () => {
             date: new Date(o.createdAt).toLocaleString(),
             customer: o.customerName,
             phone: o.customerPhone,
-            restaurant: o.restaurants?.businessName || 'Unknown',
+            restaurant: o.restaurant?.businessName || 'Unknown',
             items: (o.order_items || []).map((item: any) => ({
               qty: item.quantity,
               name: item.name,

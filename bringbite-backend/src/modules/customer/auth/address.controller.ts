@@ -35,7 +35,7 @@ export class CustomerAddressController {
       const customerId = getCustomerId(req);
       if (!customerId) { res.status(401).json({ message: 'Unauthorized' }); return; }
 
-      const { type, address, lat, lng, isDefault } = req.body;
+      const { type, address, deliveryInstructions, lat, lng, isDefault } = req.body;
       if (!address) { res.status(400).json({ message: 'Address is required' }); return; }
 
       // If setting as default, unset others
@@ -47,7 +47,7 @@ export class CustomerAddressController {
       }
 
       const newAddress = await prisma.customerAddress.create({
-        data: { customerId, type: type || 'Home', address, lat, lng, isDefault: isDefault || false }
+        data: { customerId, type: type || 'Home', address, deliveryInstructions, lat, lng, isDefault: isDefault || false }
       });
 
       res.status(201).json({ success: true, data: newAddress });

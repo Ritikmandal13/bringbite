@@ -10,20 +10,20 @@ class PayoutRequestController {
       const status = req.query.status as string;
       const search = req.query.search as string;
 
-      const requests = await prisma.payout_requests.findMany({
+      const requests = await prisma.payoutRequest.findMany({
         where: {
           AND: [
             status ? { status: status as any } : {},
             search ? {
               OR: [
-                { delivery_partners: { fullName: { contains: String(search) } } },
-                { delivery_partners: { phone: { contains: String(search) } } }
+                { delivery_partner: { fullName: { contains: String(search) } } },
+                { delivery_partner: { phone: { contains: String(search) } } }
               ]
             } : {}
           ]
         },
         include: {
-          delivery_partners: {
+          delivery_partner: {
             select: {
               fullName: true,
               phone: true,
@@ -32,7 +32,7 @@ class PayoutRequestController {
           }
         },
         orderBy: {
-          requestedAt: 'desc'
+          createdAt: 'desc'
         }
       });
 
@@ -64,7 +64,7 @@ class PayoutRequestController {
         });
       }
 
-      const updatedRequest = await prisma.payout_requests.update({
+      const updatedRequest = await prisma.payoutRequest.update({
         where: { id: id as string },
         data: {
           status: status as any,

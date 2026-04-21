@@ -34,10 +34,10 @@ export class CategoriesController {
             where: {
               available: true,
               status: 'APPROVED',
-              restaurants: { isActive: true, status: 'APPROVED' }
+              restaurant: { isActive: true, status: 'APPROVED' }
             },
             include: {
-              restaurants: {
+              restaurant: {
                 select: {
                   id: true,
                   businessName: true,
