@@ -25,7 +25,14 @@ export class CustomerAuthController {
       const hashedPassword = await bcrypt.hash(password, 10);
 
       const customer = await prisma.customers.create({
-        data: { name, email, password: hashedPassword, phone: phone || null }
+        data: { 
+          id: crypto.randomUUID(),
+          name, 
+          email, 
+          password: hashedPassword, 
+          phone: phone || null,
+          updatedAt: new Date()
+        }
       });
 
       const token = jwt.sign(
