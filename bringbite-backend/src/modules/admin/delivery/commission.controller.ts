@@ -89,7 +89,7 @@ class CommissionController {
       const { isActive } = req.body;
 
       const rule = await prisma.delivery_commission_rules.update({
-        where: { id },
+        where: { id: id as string },
         data: { isActive: Boolean(isActive) }
       });
 
@@ -115,7 +115,7 @@ class CommissionController {
       const { id } = req.params;
 
       await prisma.delivery_commission_rules.delete({
-        where: { id }
+        where: { id: id as string }
       });
 
       res.json({

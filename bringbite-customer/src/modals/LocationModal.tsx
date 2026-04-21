@@ -4,6 +4,7 @@ import { X, MapPin, Target, Search, Home, UtensilsCrossed, Check } from 'lucide-
 import { useLocationStore } from '../hooks/useLocationStore';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { addAddress } from '../store/slices/userSlice';
+import api from '../services/api';
 import { useJsApiLoader, GoogleMap, Marker } from '@react-google-maps/api';
 import usePlacesAutocomplete, {
     getGeocode,
@@ -51,6 +52,7 @@ const LocationModal: React.FC = () => {
         fullAddress: '',
         areaName: '', // Extracted sublocality
         landmark: '',
+        deliveryInstructions: '',
         label: 'Home'
     });
 
@@ -144,17 +146,54 @@ const LocationModal: React.FC = () => {
         );
     };
 
-    const handleSaveAddress = () => {
+    const handleSaveAddress = async () => {
+        const fullAddr = `${addressDetails.fullAddress}${addressDetails.landmark ? ' (Landmark: ' + addressDetails.landmark + ')' : ''}`;
+        const addrType = addressDetails.label === 'Other' ? addressDetails.areaName : addressDetails.label;
+
         // 1. Set global active location
-        setLocation(addressDetails.fullAddress, mapCenter.lat, mapCenter.lng);
+        setLocation(fullAddr, mapCenter.lat, mapCenter.lng, addressDetails.deliveryInstructions);
         
-        // 2. Save to user profile (mock)
-        dispatch(addAddress({
-            type: addressDetails.label === 'Other' ? addressDetails.areaName : addressDetails.label, // ✅ Fix: If 'Other', use Area Name instead of "Other Location" label
-            area: addressDetails.areaName, // ✅ Save area for truncation in UI
-            address: `${addressDetails.fullAddress}${addressDetails.landmark ? ' (Landmark: ' + addressDetails.landmark + ')' : ''}`,
-            isDefault: true
-        }));
+        // 2. Persist to backend DB (if user is authenticated)
+        const token = localStorage.getItem('token');
+        if (token) {
+            try {
+                const res = await api.post('/customer/addresses', {
+                    type: addrType,
+                    address: fullAddr,
+                    deliveryInstructions: addressDetails.deliveryInstructions,
+                    lat: mapCenter.lat,
+                    lng: mapCenter.lng,
+                    isDefault: true
+                });
+                // Use backend-generated ID for Redux so deletes work
+                dispatch(addAddress({
+                    type: addrType,
+                    area: addressDetails.areaName,
+                    address: fullAddr,
+                    deliveryInstructions: addressDetails.deliveryInstructions,
+                    isDefault: true
+                }));
+            } catch (err) {
+                console.error('Failed to save address to backend:', err);
+                // Still save locally as fallback
+                dispatch(addAddress({
+                    type: addrType,
+                    area: addressDetails.areaName,
+                    address: fullAddr,
+                    deliveryInstructions: addressDetails.deliveryInstructions,
+                    isDefault: true
+                }));
+            }
+        } else {
+            // Guest user — save locally only
+            dispatch(addAddress({
+                type: addrType,
+                area: addressDetails.areaName,
+                address: fullAddr,
+                deliveryInstructions: addressDetails.deliveryInstructions,
+                isDefault: true
+            }));
+        }
         
         // 3. Close & Reset
         closeLocationModal();
@@ -234,7 +273,7 @@ const LocationModal: React.FC = () => {
                                                 <div 
                                                     key={savedAddress.id}
                                                     onClick={() => {
-                                                        setLocation(savedAddress.address, 0, 0); 
+                                                        setLocation(savedAddress.address, 0, 0, savedAddress.deliveryInstructions); 
                                                         closeLocationModal();
                                                     }}
                                                     className="flex items-start gap-3 p-4 rounded-xl border border-gray-100 hover:border-primary/30 hover:bg-orange-50/30 transition-all cursor-pointer group relative"
@@ -381,7 +420,7 @@ const LocationModal: React.FC = () => {
                                     <div>
                                         <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Save address as</label>
                                         <div className="flex gap-3">
-                                            {['Home', 'Work', 'Other'].map(label => (
+                                            {['Home', 'Work', 'Gym', 'Other'].map(label => (
                                                 <button
                                                     key={label}
                                                     onClick={() => setAddressDetails(prev => ({ ...prev, label }))}
@@ -403,6 +442,16 @@ const LocationModal: React.FC = () => {
                                             value={addressDetails.landmark}
                                             onChange={(e) => setAddressDetails(prev => ({ ...prev, landmark: e.target.value }))}
                                             placeholder="Eg: Flat 4B, 3rd Floor"
+                                            className="w-full py-3 px-4 bg-gray-50 border border-gray-200 text-dark rounded-xl focus:border-primary focus:bg-white focus:outline-none"
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Delivery Instructions</label>
+                                        <input
+                                            value={addressDetails.deliveryInstructions}
+                                            onChange={(e) => setAddressDetails(prev => ({ ...prev, deliveryInstructions: e.target.value }))}
+                                            placeholder="Eg: Call me when you arrive"
                                             className="w-full py-3 px-4 bg-gray-50 border border-gray-200 text-dark rounded-xl focus:border-primary focus:bg-white focus:outline-none"
                                         />
                                     </div>

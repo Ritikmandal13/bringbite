@@ -55,6 +55,7 @@ export interface Address {
     type: string;
     address: string;
     area?: string;
+    deliveryInstructions?: string;
     isDefault?: boolean;
 }
 
@@ -77,9 +78,11 @@ export interface Order {
     id: string;
     date: string;
     restaurant: string;
+    restaurantId?: string;
     items: OrderItem[];
     total: number;
     status: string;
     paymentMethod?: string;
     address?: string;
+    deliveryInstructions?: string;
 }

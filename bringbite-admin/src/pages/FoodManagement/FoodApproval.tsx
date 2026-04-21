@@ -22,7 +22,7 @@ interface FoodItem {
   price: number;
   status: 'PENDING' | 'APPROVED' | 'REJECTED';
   createdAt: string;
-  restaurants: {
+  restaurant: {
     id: string;
     businessName: string;
   };
@@ -61,7 +61,7 @@ export default function FoodApproval() {
 
   const updateStatus = async (item: FoodItem, status: 'APPROVED' | 'REJECTED') => {
     try {
-      const res = await apiRequest(`/api/admin/menu/restaurants/${item.restaurants.id}/menu/${item.id}/status`, {
+      const res = await apiRequest(`/api/admin/menu/restaurants/${item.restaurant?.id}/menu/${item.id}/status`, {
         method: 'PATCH',
         body: JSON.stringify({ status }),
       });
@@ -77,8 +77,8 @@ export default function FoodApproval() {
   const filtered = items.filter(
     (i) =>
       i.name.toLowerCase().includes(search.toLowerCase()) ||
-      i.restaurants.businessName.toLowerCase().includes(search.toLowerCase()) ||
-      i.restaurants.id.toLowerCase().includes(search.toLowerCase())
+      i.restaurant?.businessName?.toLowerCase().includes(search.toLowerCase()) ||
+      i.restaurant?.id?.toLowerCase().includes(search.toLowerCase())
   );
 
   const pendingCount = items.length;
@@ -156,13 +156,13 @@ export default function FoodApproval() {
                   <tr key={item.id} className="border-b border-slate-50 hover:bg-slate-50/50 transition-colors">
                     <td className="px-5 py-4 text-slate-600">{idx + 1}</td>
                     <td className="px-5 py-4">
-                      <p className="font-semibold text-slate-800">{item.restaurants.businessName}</p>
-                      <p className="text-xs text-slate-400 mt-0.5">{item.restaurants.id}</p>
+                      <p className="font-semibold text-slate-800">{item.restaurant?.businessName || 'N/A'}</p>
+                      <p className="text-xs text-slate-400 mt-0.5">{item.restaurant?.id || 'N/A'}</p>
                     </td>
-                    <td className="px-5 py-4 text-slate-600">{item.categories.name}</td>
+                    <td className="px-5 py-4 text-slate-600">{item.categories?.name || 'N/A'}</td>
                     <td className="px-5 py-4 font-medium text-slate-800">{item.name}</td>
                     <td className="px-5 py-4 font-semibold text-slate-800">₹{item.price}</td>
-                    <td className="px-5 py-4 text-slate-500">{new Date(item.createdAt).toLocaleDateString()}</td>
+                    <td className="px-5 py-4 text-slate-500">{item.createdAt ? new Date(item.createdAt).toLocaleDateString() : 'N/A'}</td>
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-2">
                         {/* View */}
@@ -212,11 +212,11 @@ export default function FoodApproval() {
             <div className="space-y-3 text-sm">
               {[
                 ['Food Name', viewItem.name],
-                ['Restaurant', viewItem.restaurants.businessName],
-                ['Restaurant ID', viewItem.restaurants.id],
-                ['Category', viewItem.categories.name],
+                ['Restaurant', viewItem.restaurant?.businessName || 'N/A'],
+                ['Restaurant ID', viewItem.restaurant?.id || 'N/A'],
+                ['Category', viewItem.categories?.name || 'N/A'],
                 ['Price', `₹${viewItem.price}`],
-                ['Requested Date', new Date(viewItem.createdAt).toLocaleDateString()],
+                ['Requested Date', viewItem.createdAt ? new Date(viewItem.createdAt).toLocaleDateString() : 'N/A'],
               ].map(([label, value]) => (
                 <div key={label} className="flex justify-between py-2 border-b border-slate-50">
                   <span className="text-slate-500 font-medium">{label}</span>

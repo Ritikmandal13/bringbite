@@ -21,7 +21,7 @@ interface FoodItem {
   name: string;
   price: number;
   status: 'PENDING' | 'APPROVED' | 'REJECTED';
-  restaurants: {
+  restaurant: {
     id: string;
     businessName: string;
   };
@@ -61,7 +61,7 @@ export default function RestaurantFoodsList() {
 
   const handleDelete = async (item: FoodItem) => {
     try {
-      await apiRequest(`/api/admin/menu/restaurants/${item.restaurants.id}/menu/${item.id}`, {
+      await apiRequest(`/api/admin/menu/restaurants/${item.restaurant?.id}/menu/${item.id}`, {
         method: 'DELETE',
       });
       setItems((prev) => prev.filter((i) => i.id !== item.id));
@@ -75,7 +75,7 @@ export default function RestaurantFoodsList() {
   const filtered = items.filter(
     (i) =>
       i.name.toLowerCase().includes(search.toLowerCase()) ||
-      i.restaurants.businessName.toLowerCase().includes(search.toLowerCase())
+      i.restaurant?.businessName?.toLowerCase().includes(search.toLowerCase())
   );
 
   return (
@@ -170,8 +170,8 @@ export default function RestaurantFoodsList() {
                     </td>
                     <td className="px-6 py-4">
                       <p className="font-semibold text-slate-800">{item.name}</p>
-                      <p className="text-xs text-slate-400 mt-0.5">{item.restaurants.businessName}</p>
-                      <p className="text-[10px] text-slate-500 mt-0.5">{item.categories.name}</p>
+                      <p className="text-xs text-slate-400 mt-0.5">{item.restaurant?.businessName || 'N/A'}</p>
+                      <p className="text-[10px] text-slate-500 mt-0.5">{item.categories?.name || 'N/A'}</p>
                     </td>
                     <td className="px-6 py-4">
                       <span className={`px-2 py-1 rounded-full text-[10px] font-bold uppercase ${

@@ -11,12 +11,12 @@ datasource db {
 // ========== ENUMS ==========
 
 // Restaurant Enums
-enum restaurants_type {
+enum RestaurantType {
   RESTAURANT
   TIFFIN
 }
 
-enum restaurants_status {
+enum RestaurantStatus {
   PENDING
   APPROVED
   REJECTED
@@ -24,25 +24,11 @@ enum restaurants_status {
 }
 
 // Delivery Partner Enums
-enum delivery_partners_status {
-  PENDING
-  APPROVED
-  REJECTED
-  SUSPENDED
-}
-
 enum DeliveryPartnerStatus {
   PENDING
   APPROVED
   REJECTED
   SUSPENDED
-}
-
-enum delivery_partners_vehicleType {
-  BIKE
-  SCOOTER
-  CYCLE
-  CAR
 }
 
 enum VehicleType {
@@ -53,22 +39,22 @@ enum VehicleType {
 }
 
 // Delivery Earnings Enums
-enum delivery_earnings_earningType {
+enum EarningType {
   DELIVERY
   BONUS
   INCENTIVE
   PENALTY
 }
 
-enum delivery_earnings_status {
+enum EarningStatus {
   PENDING
   PROCESSING
   SETTLED
   FAILED
 }
 
-// Payout Request Enums
-enum payout_requests_status {
+// Payout Status Enums
+enum PayoutStatus {
   PENDING
   APPROVED
   REJECTED
@@ -77,16 +63,19 @@ enum payout_requests_status {
 }
 
 // Order Enums
-enum orders_status {
+enum OrderStatus {
   PENDING
   ACCEPTED
   PREPARING
   READY
+  OUT_FOR_DELIVERY
+  DELIVERED
   COMPLETED
   CANCELLED
+  FAILED
 }
 
-enum orders_deliveryStatus {
+enum DeliveryStatus {
   UNASSIGNED
   ASSIGNED
   PICKED_UP
@@ -94,21 +83,21 @@ enum orders_deliveryStatus {
   FAILED
 }
 
-enum orders_paymentMethod {
+enum PaymentMethod {
   CASH
   CARD
   UPI
   WALLET
 }
 
-enum orders_paymentStatus {
+enum PaymentStatus {
   PENDING
   COMPLETED
   FAILED
 }
 
 // Restaurant Payout Enums
-enum restaurant_payouts_status {
+enum RestaurantPayoutStatus {
   PENDING
   PROCESSING
   SETTLED
@@ -116,52 +105,52 @@ enum restaurant_payouts_status {
 }
 
 // Menu Item Enums
-enum menu_items_mealType {
+enum MealType {
   LUNCH
   DINNER
   BOTH
 }
 
-enum menu_items_planType {
+enum PlanType {
   DAILY
   WEEKLY
   MONTHLY
 }
 
-enum menu_items_status {
+enum MenuItemStatus {
   PENDING
   APPROVED
   REJECTED
 }
 
 // Tiffin Subscription Enums
-enum tiffin_subscriptions_status {
+enum TiffinSubscriptionStatus {
   ACTIVE
   PAUSED
   CANCELLED
   EXPIRED
 }
 
-enum tiffin_subscriptions_plan {
+enum TiffinSubscriptionPlan {
   DAILY
   WEEKLY
   MONTHLY
 }
 
-enum tiffin_subscriptions_mealSlot {
+enum TiffinSubscriptionMealSlot {
   LUNCH
   DINNER
   BOTH
 }
 
 // Restaurant Commission Enums
-enum restaurant_commission_type {
+enum RestaurantCommissionType {
   PERCENTAGE
   FIXED
   HYBRID
 }
 
-enum commission_transaction_status {
+enum CommissionTransactionStatus {
   PENDING
   PROCESSED
   SETTLED
