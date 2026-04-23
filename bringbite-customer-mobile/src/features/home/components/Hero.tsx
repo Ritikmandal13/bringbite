@@ -8,6 +8,7 @@ import * as Location from 'expo-location';
 import { useRouter } from 'expo-router';
 import { useSelector, useDispatch } from 'react-redux';
 import { setLocation, openLocationModal, closeLocationModal, setHasInitiatedLocationFlow } from '~/src/store/slices/locationSlice';
+import { fetchCategories } from '~/src/store/slices/categorySlice';
 import triggerHaptic from '~/src/utils/haptics';
 import { SearchBar } from '~/src/features/search/components/SearchContents/SearchBar';
 import { VoiceSearchModal } from '~/src/features/search/components/SearchContents/VoiceSearchModal';
@@ -268,17 +269,23 @@ export const Hero = ({ section = 'all', onCategorySelect = null, onFiltersChange
         }
     };
 
-    // Quick action buttons
-    // TODO: Replace with API data - Using emoji placeholders temporarily
-    const categories = [
-        { name: 'North Indian', emoji: '🍛', color: '#FFF3E0' },
-        { name: 'South Indian', emoji: '🥘', color: '#FFEBEE' },
-        { name: 'Chinese', emoji: '🍜', color: '#E8F5E9' },
-        { name: 'Healthy', emoji: '🥗', color: '#FFF8E1' },
-        { name: 'Desserts', emoji: '🍰', color: '#F3E5F5' },
-    ];
+    const { categories, loading: categoriesLoading } = useSelector((state: any) => state.category);
+    
+    useEffect(() => {
+        dispatch(fetchCategories() as any);
+    }, [dispatch]);
 
-    const filters = ['Filters', 'New to you', 'Schedule', 'Under ₹200', 'Rating 4.0+'];
+    const fallbackEmojis: any = {
+        'North Indian': { emoji: '🍛', color: '#FFF3E0' },
+        'South Indian': { emoji: '🥘', color: '#FFEBEE' },
+        'Chinese': { emoji: '🍜', color: '#E8F5E9' },
+        'Healthy': { emoji: '🥗', color: '#FFF8E1' },
+        'Desserts': { emoji: '🍰', color: '#F3E5F5' },
+        'Nasta': { emoji: '🥨', color: '#FFF3E0' },
+        'default': { emoji: '🍽️', color: '#F5F5F5' }
+    };
+
+    const filters = ['Filters', 'Pure Veg', 'Fast Delivery', 'Under ₹200', 'Rating 4.0+'];
 
     // Pulse animation for offers badge
     const pulseAnim = useSharedValue(1);
@@ -535,11 +542,14 @@ export const Hero = ({ section = 'all', onCategorySelect = null, onFiltersChange
                 </TouchableOpacity>
 
                 <View style={{ flexDirection: 'row', gap: 16 }}>
-                    {categories.map((cat, i) => {
+                    {categoriesLoading && categories?.length === 0 ? (
+                        <ActivityIndicator size="small" color="#FF8A00" style={{ marginLeft: 20 }} />
+                    ) : (Array.isArray(categories) ? categories : []).map((cat: any, i: number) => {
                         const isActive = i === selectedCategory;
+                        const emojiData = fallbackEmojis[cat.name] || fallbackEmojis['default'];
                         return (
                             <TouchableOpacity 
-                                key={i} 
+                                key={cat.id || i} 
                                 style={styles.categoryChip}
                                 onPress={() => handleCategoryPress(i, cat.name)}
                                 activeOpacity={0.8}
@@ -548,13 +558,17 @@ export const Hero = ({ section = 'all', onCategorySelect = null, onFiltersChange
                                     style={[
                                         styles.categoryIcon,
                                         {
-                                            backgroundColor: cat.color,
+                                            backgroundColor: emojiData.color,
                                             borderWidth: isActive ? 2 : 0,
                                             borderColor: '#FF8A00'
                                         }
                                     ]}
                                 >
-                                    <Text style={{ fontSize: 32 }}>{cat.emoji}</Text>
+                                    {cat.image ? (
+                                        <Image source={{ uri: cat.image }} style={{ width: 32, height: 32 }} />
+                                    ) : (
+                                        <Text style={{ fontSize: 32 }}>{emojiData.emoji}</Text>
+                                    )}
                                 </View>
                                 <Text style={[
                                     styles.categoryText,
