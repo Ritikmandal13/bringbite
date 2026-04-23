@@ -135,6 +135,13 @@ const ProfileView = () => {
         } catch (e) { console.error(e); }
     };
 
+    const handleCancelOrder = async (orderId: string) => {
+        try {
+            await api.patch(`/customer/orders/${orderId}/cancel`);
+            fetchOrders();
+        } catch (e) { console.error('Failed to cancel order:', e); }
+    };
+
     const handleReorder = async (order: Order) => {
         if (!order.restaurantId || !order.items.length) return;
         setReorderingId(order.id);
@@ -355,6 +362,14 @@ const ProfileView = () => {
                                                                 <RotateCcw size={12} className={reorderingId === order.id ? 'animate-spin' : ''} />
                                                                 {reorderingId === order.id ? 'Adding...' : 'Reorder'}
                                                             </button>
+                                                            {(order.status === 'PENDING' || order.status === 'PLACED') && (
+                                                                <button
+                                                                    onClick={() => handleCancelOrder(order.id)}
+                                                                    className="flex-1 sm:flex-none text-[10px] lg:text-[11px] font-black uppercase tracking-wider text-red-500 bg-white px-3 lg:px-4 py-2 rounded-lg lg:rounded-xl shadow-sm border border-red-100 hover:bg-red-50 transition-all"
+                                                                >
+                                                                    Cancel
+                                                                </button>
+                                                            )}
                                                             {order.status !== 'DELIVERED' && order.status !== 'CANCELLED' ? (
                                                                 <button
                                                                     onClick={() => handleTrackOrder(order.id)}

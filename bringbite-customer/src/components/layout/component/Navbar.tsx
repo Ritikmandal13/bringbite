@@ -5,6 +5,7 @@ import { useCart } from "../../../hooks/useCart";
 import { useAppSelector } from "../../../store/hooks";
 import { useLocationStore } from '../../../hooks/useLocationStore';
 import { useUser } from '../../../hooks/useUser';
+import api from '../../../services/api';
 
 interface NavbarProps {
     onChangeLocation?: () => void;
@@ -29,6 +30,15 @@ const Navbar = ({ onChangeLocation }: NavbarProps) => {
 
     const [isAddressDropdownOpen, setIsAddressDropdownOpen] = useState(false);
     const addressDropdownRef = useRef<HTMLDivElement>(null);
+    const [savedAddresses, setSavedAddresses] = useState<any[]>([]);
+
+    useEffect(() => {
+        if (user) {
+            api.get('/customer/addresses')
+                .then(res => setSavedAddresses(res.data.data || []))
+                .catch(e => console.error(e));
+        }
+    }, [user]);
 
     // Close dropdown when clicking outside
     useEffect(() => {
@@ -156,7 +166,7 @@ const Navbar = ({ onChangeLocation }: NavbarProps) => {
                                                 {(() => {
                                                     if (!address) return 'Set your location';
                                                     if (!user) return 'Delivery Area';
-                                                    const savedType = user.addresses?.find(a => address.includes(a.address.substring(0,10)))?.type;
+                                                    const savedType = savedAddresses?.find(a => address.includes(a.address.substring(0,10)))?.type;
                                                     if (savedType === 'Home' || savedType === 'Work') return savedType;
                                                     
                                                     // Find a meaningful area name (skip house numbers like '8/8/5/45')
@@ -185,11 +195,11 @@ const Navbar = ({ onChangeLocation }: NavbarProps) => {
                                         </div>
                                         
                                         <div className="max-h-[320px] overflow-y-auto">
-                                            {user.addresses?.map((savedAddress) => (
+                                            {savedAddresses?.map((savedAddress) => (
                                                 <div 
                                                     key={savedAddress.id}
                                                     onClick={() => {
-                                                        setLocation(savedAddress.address, 0, 0); 
+                                                        setLocation(savedAddress.address, 0, 0, savedAddress.deliveryInstructions); 
                                                         setIsAddressDropdownOpen(false);
                                                     }}
                                                     className="flex items-start gap-4 p-5 cursor-pointer hover:bg-orange-50/50 transition-colors border-b border-gray-50 group/item relative overflow-hidden"
@@ -208,7 +218,7 @@ const Navbar = ({ onChangeLocation }: NavbarProps) => {
                                                     )}
                                                 </div>
                                             ))}
-                                            {(!user.addresses || user.addresses.length === 0) && (
+                                            {(!savedAddresses || savedAddresses.length === 0) && (
                                                 <div className="p-8 text-center bg-gray-50">
                                                     <MapPin size={32} className="text-gray-300 mx-auto mb-3" />
                                                     <p className="text-sm font-semibold text-gray-500">No saved addresses found.</p>
