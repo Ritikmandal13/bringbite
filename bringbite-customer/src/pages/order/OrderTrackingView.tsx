@@ -64,6 +64,17 @@ const OrderTrackingView = () => {
         return () => clearInterval(interval);
     }, [orderId]);
 
+    const handleCancelOrder = async () => {
+        if (!orderId) return;
+        if (!window.confirm('Are you sure you want to cancel this order?')) return;
+        try {
+            await api.patch(`/customer/orders/${orderId}/cancel`);
+            setOrder(prev => prev ? { ...prev, status: 'CANCELLED' } : null);
+        } catch (e: any) {
+            alert(e?.response?.data?.message || 'Failed to cancel order');
+        }
+    };
+
     useEffect(() => {
         if (!user) {
             navigate('/auth');
@@ -74,6 +85,8 @@ const OrderTrackingView = () => {
 
     const currentStep = order ? (STATUS_MAP[order.status] ?? 0) : 0;
     const isDelivered = order?.status === 'DELIVERED';
+    const isCancelled = order?.status === 'CANCELLED';
+    const canCancel = order?.status === 'PENDING' || order?.status === 'PLACED';
     const restaurantName = order?.restaurant?.businessName || 'Restaurant';
     const displayId = order?.orderNumber || orderId;
 
@@ -85,6 +98,7 @@ const OrderTrackingView = () => {
     ];
 
     const getEtaLabel = () => {
+        if (isCancelled) return 'Cancelled';
         if (isDelivered) return 'Delivered';
         if (currentStep >= 2) return 'Arriving Soon';
         if (currentStep >= 1) return 'Arriving in ~20 mins';
@@ -138,8 +152,8 @@ const OrderTrackingView = () => {
                             alt="Map"
                         />
 
-                        {/* Animated Delivery Dot - only show when not delivered */}
-                        {!isDelivered && (
+                        {/* Animated Delivery Dot - only show when not delivered and not cancelled */}
+                        {!isDelivered && !isCancelled && (
                             <motion.div
                                 animate={{
                                     x: [0, 50, 100, 50, 0],
@@ -163,6 +177,14 @@ const OrderTrackingView = () => {
                             </div>
                         )}
 
+                        {isCancelled && (
+                            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center">
+                                <div className="w-16 h-16 bg-red-500 rounded-full flex items-center justify-center text-white shadow-xl border-4 border-white">
+                                    <AlertCircle size={32} />
+                                </div>
+                            </div>
+                        )}
+
                         <button
                             onClick={() => navigate('/profile')}
                             className="hidden md:flex absolute top-6 left-6 w-12 h-12 bg-white rounded-2xl shadow-xl items-center justify-center hover:bg-slate-50 transition-all border border-slate-100"
@@ -176,7 +198,9 @@ const OrderTrackingView = () => {
                         <div className="p-6 md:p-8 flex-1">
                             <header className="mb-8 md:mb-10">
                                 <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest mb-4 border ${
-                                    isDelivered
+                                    isCancelled
+                                        ? 'bg-red-50 text-red-600 border-red-100'
+                                        : isDelivered
                                         ? 'bg-emerald-50 text-emerald-600 border-emerald-100'
                                         : 'bg-orange-50 text-[#FF8A00] border-orange-100'
                                 }`}>
@@ -189,24 +213,29 @@ const OrderTrackingView = () => {
                             {/* Status Steps */}
                             <div className="space-y-8 relative mb-12">
                                 <div className="absolute left-6 top-2 bottom-2 w-0.5 bg-gray-100" />
-                                {steps.map((step, idx) => (
-                                    <div key={step.id} className="flex gap-6 relative z-10">
-                                        <div className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-500 ${step.done ? 'bg-[#028643] text-white shadow-lg shadow-green-500/20 scale-105' : 'bg-gray-50 text-gray-300'}`}>
-                                            <step.icon size={20} />
-                                        </div>
-                                        <div className="flex flex-col justify-center">
-                                            <p className={`font-black text-sm uppercase tracking-wide ${step.done ? 'text-[#03081F]' : 'text-gray-300'}`}>{step.label}</p>
-                                            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
-                                                {step.done ? (idx === currentStep && !isDelivered ? 'In Progress' : 'Completed') : 'Pending'}
-                                            </p>
-                                        </div>
-                                        {idx === currentStep && !isDelivered && (
-                                            <div className="absolute -right-2 top-1/2 -translate-y-1/2">
-                                                <div className="w-2 h-2 bg-[#028643] rounded-full animate-ping" />
+                                {steps.map((step, idx) => {
+                                    const isStepDone = step.done && !isCancelled;
+                                    const isStepCurrent = idx === currentStep && !isDelivered && !isCancelled;
+                                    
+                                    return (
+                                        <div key={step.id} className="flex gap-6 relative z-10">
+                                            <div className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-500 ${isStepDone ? 'bg-[#028643] text-white shadow-lg shadow-green-500/20 scale-105' : isCancelled ? 'bg-red-50 text-red-300' : 'bg-gray-50 text-gray-300'}`}>
+                                                <step.icon size={20} />
                                             </div>
-                                        )}
-                                    </div>
-                                ))}
+                                            <div className="flex flex-col justify-center">
+                                                <p className={`font-black text-sm uppercase tracking-wide ${isStepDone ? 'text-[#03081F]' : isCancelled ? 'text-red-300' : 'text-gray-300'}`}>{step.label}</p>
+                                                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+                                                    {isCancelled ? 'Cancelled' : isStepDone ? (isStepCurrent ? 'In Progress' : 'Completed') : 'Pending'}
+                                                </p>
+                                            </div>
+                                            {isStepCurrent && (
+                                                <div className="absolute -right-2 top-1/2 -translate-y-1/2">
+                                                    <div className="w-2 h-2 bg-[#028643] rounded-full animate-ping" />
+                                                </div>
+                                            )}
+                                        </div>
+                                    );
+                                })}
                             </div>
 
                             {/* Order Items Summary */}
@@ -231,8 +260,8 @@ const OrderTrackingView = () => {
                                 </div>
                             )}
 
-                            {/* Rider Card - only show when order is active */}
-                            {!isDelivered && (
+                            {/* Rider Card - only show when order is active and not cancelled */}
+                            {!isDelivered && !isCancelled && (
                                 <div className="bg-[#03081F] rounded-[2rem] p-6 text-white mb-6 shadow-xl relative overflow-hidden group">
                                     <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2 transition-transform group-hover:scale-110" />
 
@@ -261,12 +290,20 @@ const OrderTrackingView = () => {
                             )}
                         </div>
 
-                        <div className="p-6 md:p-8 bg-gray-50 border-t border-gray-100 md:mt-auto">
+                        <div className="p-6 md:p-8 bg-gray-50 border-t border-gray-100 md:mt-auto space-y-3">
+                            {canCancel && (
+                                <button
+                                    onClick={handleCancelOrder}
+                                    className="w-full bg-red-50 text-red-500 py-4 rounded-xl font-black text-xs uppercase tracking-[0.2em] border-2 border-red-100 hover:border-red-200 transition-all active:scale-[0.98]"
+                                >
+                                    Cancel Order
+                                </button>
+                            )}
                             <button
                                 onClick={() => navigate('/profile')}
                                 className="w-full bg-white text-[#03081F] py-4 rounded-xl font-black text-xs uppercase tracking-[0.2em] border-2 border-gray-100 hover:border-gray-200 transition-all active:scale-[0.98]"
                             >
-                                {isDelivered ? 'Back to My Orders' : 'Need Help?'}
+                                {isDelivered || isCancelled ? 'Back to My Orders' : 'Need Help?'}
                             </button>
                         </div>
                     </aside>

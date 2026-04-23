@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { MapPin, Search, ChevronDown, Clock, Star, Users } from 'lucide-react';
+import { MapPin, Search, ChevronDown, Clock, Star, Users, Home, UtensilsCrossed, Check, Plus } from 'lucide-react';
 import { useLocationStore } from '../../../hooks/useLocationStore';
 import { useAppSelector } from '../../../store/hooks';
+import api from '../../../services/api';
 
 interface HeroSectionProps {
     onPostcodeSubmit?: (data: { method: any; postcode: string }) => void;
@@ -12,7 +13,7 @@ interface HeroSectionProps {
 const HeroSection = ({ onPostcodeSubmit }: HeroSectionProps) => {
     const navigate = useNavigate();
     const [postcode, setPostcode] = useState('');
-    const { address, openLocationModal } = useLocationStore();
+    const { address, openLocationModal, setLocation } = useLocationStore();
     const { user } = useAppSelector(state => state.user);
 
     const handleSubmit = (e: React.FormEvent) => {
@@ -21,6 +22,28 @@ const HeroSection = ({ onPostcodeSubmit }: HeroSectionProps) => {
             onPostcodeSubmit?.({ method: 'delivery', postcode });
         }
     };
+
+    const [savedAddresses, setSavedAddresses] = useState<any[]>([]);
+    const [isAddressDropdownOpen, setIsAddressDropdownOpen] = useState(false);
+    const addressDropdownRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        if (user) {
+            api.get('/customer/addresses')
+               .then(res => setSavedAddresses(res.data.data || []))
+               .catch(e => console.error(e));
+        }
+    }, [user]);
+
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (addressDropdownRef.current && !addressDropdownRef.current.contains(event.target as Node)) {
+                setIsAddressDropdownOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
 
     // Food images for mobile collage
     const foodImages = [
@@ -49,36 +72,98 @@ const HeroSection = ({ onPostcodeSubmit }: HeroSectionProps) => {
                 </div>
 
                 {/* 1. Location Upfront */}
-                <div 
-                    className="flex items-start gap-2 mb-6 cursor-pointer group"
-                    onClick={openLocationModal}
-                >
-                    <MapPin size={24} className="text-primary mt-1 shadow-sm rounded-full" />
-                    <div className="flex flex-col flex-1 min-w-0">
-                        <div className="flex items-center gap-1">
-                            <span className="text-[18px] font-black text-dark tracking-tight truncate">
-                                                {(() => {
-                                                    if (!address) return 'Set your location';
-                                                    if (!user) return 'Delivery Area';
-                                                    const savedType = user.addresses?.find(a => address.includes(a.address.substring(0,10)))?.type;
-                                                    if (savedType === 'Home' || savedType === 'Work') return savedType;
-                                                    const parts = address.split(',').map(p => p.trim()).filter((item, pos, self) => self.indexOf(item) === pos);
-                                                    const validArea = parts.find(p => /[A-Za-z]{4,}/.test(p) && !p.includes('/'));
-                                                    return validArea || savedType || 'Delivery Area';
-                                                })()}
-                            </span>
-                            <ChevronDown size={20} className="text-primary" />
+                <div className="relative mb-6 z-50" ref={addressDropdownRef}>
+                    <div 
+                        className="flex items-start gap-2 cursor-pointer group"
+                        onClick={() => {
+                            if (user) {
+                                setIsAddressDropdownOpen(!isAddressDropdownOpen);
+                            } else {
+                                openLocationModal();
+                            }
+                        }}
+                    >
+                        <MapPin size={24} className="text-primary mt-1 shadow-sm rounded-full shrink-0" />
+                        <div className="flex flex-col flex-1 min-w-0">
+                            <div className="flex items-center gap-1">
+                                <span className="text-[18px] font-black text-dark tracking-tight truncate">
+                                                    {(() => {
+                                                        if (!address) return 'Set your location';
+                                                        if (!user) return 'Delivery Area';
+                                                        const savedType = savedAddresses?.find(a => address.includes(a.address.substring(0,10)))?.type;
+                                                        if (savedType === 'Home' || savedType === 'Work') return savedType;
+                                                        const parts = address.split(',').map(p => p.trim()).filter((item, pos, self) => self.indexOf(item) === pos);
+                                                        const validArea = parts.find(p => /[A-Za-z]{4,}/.test(p) && !p.includes('/'));
+                                                        return validArea || savedType || 'Delivery Area';
+                                                    })()}
+                                </span>
+                                <ChevronDown size={20} className={`text-primary transition-transform ${isAddressDropdownOpen ? 'rotate-180' : ''}`} />
+                            </div>
+                            <p className="text-[13px] text-gray-500 font-bold truncate pr-4">
+                                {(() => {
+                                    if (!address) return 'Click to set your delivery address';
+                                    const parts = address.split(',').map(p => p.trim()).filter((item, pos, self) => self.indexOf(item) === pos);
+                                    // Filter out parts that contain numbers (like house/plot numbers) or are too short
+                                    const areaParts = parts.filter(p => !/\d/.test(p) && p.length > 2);
+                                    return areaParts.length > 0 ? areaParts.join(', ') : parts.join(', ');
+                                })()}
+                            </p>
                         </div>
-                        <p className="text-[13px] text-gray-500 font-bold truncate pr-4">
-                            {(() => {
-                                if (!address) return 'Click to set your delivery address';
-                                const parts = address.split(',').map(p => p.trim()).filter((item, pos, self) => self.indexOf(item) === pos);
-                                // Filter out parts that contain numbers (like house/plot numbers) or are too short
-                                const areaParts = parts.filter(p => !/\d/.test(p) && p.length > 2);
-                                return areaParts.length > 0 ? areaParts.join(', ') : parts.join(', ');
-                            })()}
-                        </p>
                     </div>
+                    
+                    {/* Saved Addresses Dropdown Modal */}
+                    {isAddressDropdownOpen && user && (
+                        <div className="absolute top-[100%] left-0 w-[300px] mt-2 bg-white rounded-2xl shadow-[0_20px_60px_-15px_rgba(0,0,0,0.1)] border border-gray-100 py-3 z-[100] overflow-hidden">
+                            <div className="px-5 pb-3 border-b border-gray-50 flex items-center justify-between">
+                                <h4 className="text-[11px] font-extrabold text-gray-400 uppercase tracking-widest">SAVED ADDRESSES</h4>
+                            </div>
+                            
+                            <div className="max-h-[320px] overflow-y-auto">
+                                {savedAddresses?.map((savedAddress) => (
+                                    <div 
+                                        key={savedAddress.id}
+                                        onClick={() => {
+                                            setLocation(savedAddress.address, 0, 0, savedAddress.deliveryInstructions); 
+                                            setIsAddressDropdownOpen(false);
+                                        }}
+                                        className="flex items-start gap-4 p-5 cursor-pointer hover:bg-orange-50/50 transition-colors border-b border-gray-50 group/item relative overflow-hidden"
+                                    >
+                                        <div className="mt-1 bg-gray-50 group-hover/item:bg-white group-hover/item:shadow-sm p-2.5 rounded-xl text-gray-400 group-hover/item:text-primary transition-all shrink-0">
+                                            {savedAddress.type === 'Home' ? <Home size={18} /> : savedAddress.type === 'Work' ? <UtensilsCrossed size={18} /> : <MapPin size={18} />}
+                                        </div>
+                                        <div className="flex-1 pr-4 z-10">
+                                            <h5 className="text-sm font-bold text-dark group-hover/item:text-primary transition-colors">{savedAddress.type}</h5>
+                                            <p className="text-[13px] text-gray-500 mt-1 line-clamp-2 leading-relaxed">{savedAddress.address}</p>
+                                        </div>
+                                        {address?.includes(savedAddress.address.substring(0, 10)) && (
+                                            <div className="shrink-0 text-primary bg-primary/10 p-1.5 rounded-full absolute right-5 top-1/2 -translate-y-1/2">
+                                                <Check size={16} />
+                                            </div>
+                                        )}
+                                    </div>
+                                ))}
+                                {(!savedAddresses || savedAddresses.length === 0) && (
+                                    <div className="p-8 text-center bg-gray-50">
+                                        <MapPin size={32} className="text-gray-300 mx-auto mb-3" />
+                                        <p className="text-sm font-semibold text-gray-500">No saved addresses found.</p>
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="p-4 bg-gray-50/50 mt-1">
+                                <button 
+                                    onClick={() => {
+                                        setIsAddressDropdownOpen(false);
+                                        openLocationModal();
+                                    }}
+                                    className="w-full flex items-center justify-center gap-2 py-3 rounded-xl border border-primary text-primary hover:bg-primary hover:text-white transition-all text-sm font-bold shadow-sm"
+                                >
+                                    <Plus size={18} />
+                                    Add New Address
+                                </button>
+                            </div>
+                        </div>
+                    )}
                 </div>
 
                 {/* 2. Headline */}

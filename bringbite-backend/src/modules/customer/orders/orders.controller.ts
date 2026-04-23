@@ -161,6 +161,44 @@ export class CustomerOrdersController {
       next(error);
     }
   }
+
+  // Cancel an order
+  async cancelOrder(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const customerId = getCustomerId(req);
+      if (!customerId) { res.status(401).json({ message: 'Unauthorized' }); return; }
+
+      const { id } = req.params;
+
+      const order = await prisma.orders.findUnique({
+        where: { id: id as string }
+      });
+
+      if (!order) {
+        res.status(404).json({ message: 'Order not found' });
+        return;
+      }
+
+      if (order.customerId !== customerId) {
+        res.status(403).json({ message: 'Forbidden' });
+        return;
+      }
+
+      if (order.status !== 'PENDING' && order.status !== 'PLACED') {
+        res.status(400).json({ message: 'Order cannot be cancelled at this stage' });
+        return;
+      }
+
+      await prisma.orders.update({
+        where: { id: id as string },
+        data: { status: 'CANCELLED', updatedAt: new Date() }
+      });
+
+      res.json({ success: true, message: 'Order cancelled successfully' });
+    } catch (error) {
+      next(error);
+    }
+  }
 }
 
 export default new CustomerOrdersController();
