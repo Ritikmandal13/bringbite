@@ -2,9 +2,9 @@ import { Request, Response, NextFunction } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import prisma from '../../../config/database';
+import { config } from '../../../config/env';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'bringbite_secret';
-const JWT_EXPIRE = process.env.JWT_EXPIRE || '7d';
+const otpStore = new Map<string, { otp: string; expiresAt: number }>();
 
 export class CustomerAuthController {
   async register(req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -37,8 +37,8 @@ export class CustomerAuthController {
 
       const token = jwt.sign(
         { id: customer.id, email: customer.email, role: 'CUSTOMER' },
-        JWT_SECRET,
-        { expiresIn: JWT_EXPIRE } as any
+        config.jwtSecret,
+        { expiresIn: config.jwtExpire } as any
       );
 
       res.status(201).json({
@@ -82,8 +82,8 @@ export class CustomerAuthController {
 
       const token = jwt.sign(
         { id: customer.id, email: customer.email, role: 'CUSTOMER' },
-        JWT_SECRET,
-        { expiresIn: JWT_EXPIRE } as any
+        config.jwtSecret,
+        { expiresIn: config.jwtExpire } as any
       );
 
       res.json({
@@ -112,7 +112,7 @@ export class CustomerAuthController {
         return;
       }
 
-      const decoded: any = jwt.verify(token, JWT_SECRET);
+      const decoded: any = jwt.verify(token, config.jwtSecret);
       const customer = await prisma.customers.findUnique({
         where: { id: decoded.id },
         select: { id: true, name: true, email: true, phone: true, createdAt: true }
@@ -124,6 +124,124 @@ export class CustomerAuthController {
       }
 
       res.json({ success: true, data: customer });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async sendOtp(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { phone } = req.body;
+      if (!phone) {
+        res.status(400).json({ message: 'Phone number is required' });
+        return;
+      }
+
+      const mockOtp = '123456';
+      otpStore.set(phone, { otp: mockOtp, expiresAt: Date.now() + 10 * 60 * 1000 });
+      console.log(`[CUSTOMER OTP] Generated dummy OTP for ${phone}: ${mockOtp}`);
+
+      res.status(200).json({ success: true, message: 'OTP sent successfully (Use 123456 in dev)' });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async verifyOtp(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { phone, otp } = req.body;
+      if (!phone || !otp) {
+        res.status(400).json({ message: 'Phone and OTP are required' });
+        return;
+      }
+
+      const record = otpStore.get(phone);
+      if (!record || record.otp !== otp || record.expiresAt < Date.now()) {
+        res.status(400).json({ message: 'Invalid or expired OTP' });
+        return;
+      }
+
+      otpStore.delete(phone);
+
+      let customer = await prisma.customers.findUnique({ where: { phone } });
+      
+      let isNewUser = false;
+      if (!customer) {
+        isNewUser = true;
+        // Create new customer placeholder since it doesn't exist
+        customer = await prisma.customers.create({
+          data: {
+            id: crypto.randomUUID(),
+            phone: phone,
+            name: 'New User',
+            email: `${phone.replace('+', '')}@bringbite.local`, // Placeholder email as email is unique
+            password: await bcrypt.hash(crypto.randomUUID(), 10), // Random password
+            updatedAt: new Date()
+          }
+        });
+      }
+
+      const token = jwt.sign(
+        { id: customer.id, email: customer.email, role: 'CUSTOMER' },
+        config.jwtSecret,
+        { expiresIn: config.jwtExpire } as any
+      );
+
+      res.json({
+        success: true,
+        message: 'OTP verified successfully',
+        data: {
+          token,
+          isNewUser,
+          customer: {
+            id: customer.id,
+            name: customer.name,
+            email: customer.email,
+            phone: customer.phone
+          }
+        }
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async setupProfile(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { name, email } = req.body;
+      const customerId = (req as any).user?.id;
+
+      if (!customerId) {
+        res.status(401).json({ message: 'Unauthorized' });
+        return;
+      }
+
+      if (!name || !email) {
+        res.status(400).json({ message: 'Name and email are required' });
+        return;
+      }
+
+      const customer = await prisma.customers.update({
+        where: { id: customerId },
+        data: { 
+          name, 
+          email,
+          updatedAt: new Date()
+        }
+      });
+
+      res.status(200).json({
+        success: true,
+        message: 'Profile updated successfully',
+        data: {
+          customer: {
+            id: customer.id,
+            name: customer.name,
+            email: customer.email,
+            phone: customer.phone
+          }
+        }
+      });
     } catch (error) {
       next(error);
     }

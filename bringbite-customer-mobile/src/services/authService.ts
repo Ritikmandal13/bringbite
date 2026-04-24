@@ -1,28 +1,24 @@
 import { apiClient } from './apiClient';
 
 export const authService = {
-    login: async (credentials: any) => {
-        return apiClient.post('/auth/login', credentials);
+    /**
+     * Sends an OTP to the given phone number
+     */
+    sendOtp: async (phone: string) => {
+        return apiClient.post('/auth/send-otp', { phone });
+    },
+    
+    /**
+     * Verifies the OTP for the given phone number
+     */
+    verifyOtp: async (phone: string, otp: string) => {
+        return apiClient.post('/auth/verify-otp', { phone, otp });
     },
 
-    register: async (userData: any) => {
-        return apiClient.post('/auth/register', userData);
-    },
-
-    getProfile: async () => {
-        return apiClient.get('/auth/profile');
-    },
-    
-    // Address management
-    getAddresses: async () => {
-        return apiClient.get('/addresses');
-    },
-    
-    addAddress: async (addressData: any) => {
-        return apiClient.post('/addresses', addressData);
-    },
-    
-    deleteAddress: async (id: string) => {
-        return apiClient.delete(`/addresses/${id}`);
+    /**
+     * Sets up the user profile (name and email)
+     */
+    setupProfile: async (name: string, email: string) => {
+        return apiClient.post('/auth/setup-profile', { name, email });
     }
 };

@@ -1,5 +1,39 @@
-import { createSlice, Middleware } from '@reduxjs/toolkit';
+import { createSlice, createAsyncThunk, Middleware } from '@reduxjs/toolkit';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { authService } from '~/src/services/authService';
+
+export const sendOtpThunk = createAsyncThunk(
+    'user/sendOtp',
+    async (phone: string, { rejectWithValue }) => {
+        try {
+            const response: any = await authService.sendOtp(phone);
+            if (response.success) {
+                return response;
+            }
+            return rejectWithValue(response.message || 'Failed to send OTP');
+        } catch (error: any) {
+            return rejectWithValue(error.message || 'Failed to send OTP');
+        }
+    }
+);
+
+export const verifyOtpThunk = createAsyncThunk(
+    'user/verifyOtp',
+    async ({ phone, otp }: { phone: string, otp: string }, { rejectWithValue }) => {
+        try {
+            const response: any = await authService.verifyOtp(phone, otp);
+            if (response.success) {
+                if (response.data?.token) {
+                    await AsyncStorage.setItem('userToken', response.data.token);
+                }
+                return response.data; // { token, isNewUser, customer }
+            }
+            return rejectWithValue(response.message || 'Invalid OTP');
+        } catch (error: any) {
+            return rejectWithValue(error.message || 'Failed to verify OTP');
+        }
+    }
+);
 
 const defaultUser = {
     name: 'Ritik',
@@ -39,6 +73,16 @@ const userSlice = createSlice({
             state.user = null;
             state.orders = [];
         },
+    },
+    extraReducers: (builder) => {
+        builder.addCase(verifyOtpThunk.fulfilled, (state, action) => {
+            if (action.payload && !action.payload.isNewUser && action.payload.customer) {
+                state.user = {
+                    ...defaultUser,
+                    ...action.payload.customer
+                };
+            }
+        });
     }
 });
 
@@ -49,6 +93,7 @@ export const userPersistenceMiddleware: Middleware = (store) => (next) => (actio
     if (
         action.type === 'user/setUser' ||
         action.type === 'user/login' ||
+        action.type === 'user/verifyOtp/fulfilled' ||
         action.type === 'user/addAddress'
     ) {
         const { user } = store.getState().user;

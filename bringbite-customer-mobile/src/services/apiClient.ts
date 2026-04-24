@@ -1,11 +1,12 @@
 import axios from 'axios';
 import { Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const getBaseUrl = () => {
     // Android emulator runs on 10.0.2.2, iOS simulator on localhost
     // For physical devices, you will need to replace this with your machine's local IP address
     if (Platform.OS === 'android') {
-        return 'http://192.168.1.2:5000/api/customer';
+        return 'http://192.168.1.6:5000/api/customer';
     }
     return 'http://localhost:5000/api/customer';
 };
@@ -22,10 +23,10 @@ export const apiClient = axios.create({
 // Request Interceptor (e.g., for adding tokens)
 apiClient.interceptors.request.use(
     async (config) => {
-        // const token = await AsyncStorage.getItem('userToken');
-        // if (token) {
-        //     config.headers.Authorization = `Bearer ${token}`;
-        // }
+        const token = await AsyncStorage.getItem('userToken');
+        if (token) {
+            config.headers.Authorization = `Bearer ${token}`;
+        }
         return config;
     },
     (error) => Promise.reject(error)
