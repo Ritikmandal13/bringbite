@@ -9,7 +9,7 @@ import { RootState } from "~/src/store/store";
 import { useIsFocused } from "@react-navigation/native";
 import { addToCart, updateQty, setIsScrollingDown } from "~/src/store/slices/cartSlice";
 import { toggleFavorite } from "~/src/store/slices/favoritesSlice";
-import { restaurants, menuItems } from "~/src/data/mockData";
+import { fetchRestaurantDetails } from "~/src/store/slices/restaurantSlice";
 import { MenuProductCard } from "~/src/features/restaurants/components/Cards";
 import { StatusBar } from "expo-status-bar";
 import triggerHaptic from "~/src/utils/haptics";
@@ -85,18 +85,21 @@ export default function RestaurantDetail() {
   const insets = useSafeAreaInsets();
   const isFocused = useIsFocused();
   
-  const restaurant = restaurants.find(r => r.id === parseInt(id));
-  const menu: MenuMap = (menuItems[id] || {}) as MenuMap;
+  const { selectedRestaurant: restaurant, selectedMenu, detailsLoading } = useSelector((state: any) => state.restaurant);
+  const menu: MenuMap = selectedMenu || {};
   const cartItems = useSelector((state: RootState) => state.cart.cart);
 
   const [isReady, setIsReady] = useState(false);
   
   useEffect(() => {
+    if (id) {
+        dispatch(fetchRestaurantDetails(id) as any);
+    }
     const timer = setTimeout(() => {
       setIsReady(true);
     }, 15); // Drastically reduced for instant feel
     return () => clearTimeout(timer);
-  }, []);
+  }, [id, dispatch]);
 
   const favoriteIds = useSelector((state: RootState) => state.favorites.restaurantIds);
   const isFavorite = favoriteIds.includes(parseInt(id));
@@ -318,7 +321,7 @@ export default function RestaurantDetail() {
 
         {isFocused && <StatusBarOverlay insets={insets} scrollY={scrollY} />}
 
-        {!isReady ? (
+        {(!isReady || detailsLoading) ? (
           <View style={{ paddingTop: Math.max(insets.top, 20) }}>
             <RestaurantDetailSkeleton />
           </View>

@@ -55,16 +55,84 @@ export const fetchRestaurants = createAsyncThunk(
     }
 );
 
+export const fetchRestaurantDetails = createAsyncThunk(
+    'restaurant/fetchRestaurantDetails',
+    async (id: string, { rejectWithValue }) => {
+        try {
+            console.log(`Fetching details for restaurant ${id}...`);
+            const response = await restaurantService.getRestaurantById(id);
+            if (response.success) {
+                const rest = response.data;
+                
+                // Map details
+                const cuisines = Array.from(
+                    new Set(
+                        (rest.menu_items || [])
+                            .map((item: any) => item.categories?.name)
+                            .filter(Boolean)
+                    )
+                );
+                if (cuisines.length === 0) cuisines.push('Multi-Cuisine');
+                const itemWithImage = (rest.menu_items || []).find((item: any) => item.image);
+
+                const details = {
+                    id: rest.id,
+                    name: rest.businessName,
+                    image: itemWithImage ? itemWithImage.image : 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=500&q=80',
+                    rating: 4.5, // Mock
+                    deliveryTime: '30-40 min', // Mock
+                    cuisines: cuisines,
+                    distance: '2.5 km', // Mock
+                    address: `${rest.shopNo ? rest.shopNo + ', ' : ''}${rest.address}, ${rest.city}`,
+                    freeDelivery: true,
+                    phone: rest.phone
+                };
+
+                // Group menu items by category
+                const menu: Record<string, any[]> = {};
+                (rest.menu_items || []).forEach((item: any) => {
+                    const catName = item.categories?.name || 'Other';
+                    if (!menu[catName]) menu[catName] = [];
+                    menu[catName].push({
+                        id: item.id,
+                        name: item.name,
+                        price: item.price,
+                        description: item.description,
+                        image: item.image,
+                        isVeg: item.veg,
+                        isCustomizable: item.menu_customizations?.length > 0,
+                        customizations: item.menu_customizations
+                    });
+                });
+
+                return { details, menu };
+            }
+            return rejectWithValue(response.message || 'Failed to fetch details');
+        } catch (error: any) {
+            console.error('Error fetching details:', error);
+            return rejectWithValue(error.message || 'An error occurred');
+        }
+    }
+);
+
 interface RestaurantState {
     restaurants: any[];
     loading: boolean;
     error: string | null;
+    selectedRestaurant: any | null;
+    selectedMenu: Record<string, any[]>;
+    detailsLoading: boolean;
+    detailsError: string | null;
 }
 
 const initialState: RestaurantState = {
     restaurants: [],
     loading: false,
     error: null,
+    selectedRestaurant: null,
+    selectedMenu: {},
+    detailsLoading: false,
+    detailsError: null,
 };
 
 const restaurantSlice = createSlice({
@@ -84,6 +152,19 @@ const restaurantSlice = createSlice({
             .addCase(fetchRestaurants.rejected, (state, action) => {
                 state.loading = false;
                 state.error = action.payload as string;
+            })
+            .addCase(fetchRestaurantDetails.pending, (state) => {
+                state.detailsLoading = true;
+                state.detailsError = null;
+            })
+            .addCase(fetchRestaurantDetails.fulfilled, (state, action) => {
+                state.detailsLoading = false;
+                state.selectedRestaurant = action.payload.details;
+                state.selectedMenu = action.payload.menu;
+            })
+            .addCase(fetchRestaurantDetails.rejected, (state, action) => {
+                state.detailsLoading = false;
+                state.detailsError = action.payload as string;
             });
     },
 });
