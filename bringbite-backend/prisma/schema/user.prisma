@@ -1,6 +1,6 @@
 // ========== USER & AUTH ==========
 model customers {
-  id              String   @id
+  id              String   @id @default(uuid())
   name            String
   email           String   @unique
   password        String
@@ -8,8 +8,28 @@ model customers {
   isEmailVerified Boolean  @default(false)
   isActive        Boolean  @default(true)
   createdAt       DateTime @default(now())
-  updatedAt       DateTime
+  updatedAt       DateTime @updatedAt
+  
+  // Relations
+  addresses       customerAddress[]
 
   @@index([email])
   @@index([phone])
+}
+
+model customerAddress {
+  id              String      @id @default(uuid())
+  customerId      String
+  type            String      @default("Home") // Home, Office, Other
+  address         String      @db.Text
+  deliveryInstructions String?   @db.Text
+  lat             Float?
+  lng             Float?
+  isDefault       Boolean     @default(false)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  customer        customers   @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+  @@index([isDefault])
 }

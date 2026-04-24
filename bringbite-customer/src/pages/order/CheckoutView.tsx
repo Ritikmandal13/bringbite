@@ -1,13 +1,21 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { MapPin, CreditCard, Wallet, Smartphone, ChevronLeft, ChevronRight, Tag, ShieldCheck, Clock, IndianRupee, ShoppingBag } from 'lucide-react';
+import { MapPin, CreditCard, Wallet, Smartphone, ChevronLeft, ChevronRight, Tag, ShieldCheck, Clock, IndianRupee, ShoppingBag, Home, Briefcase, Dumbbell, Check } from 'lucide-react';
 import Navbar from "../../components/layout/component/Navbar";
 import Button from "../../components/ui/component/Button";
 import { useCart } from "../../hooks/useCart";
 import { useUser } from "../../hooks/useUser";
 import { useLocationStore } from "../../hooks/useLocationStore";
 import api from "../../services/api";
+
+interface SavedAddr {
+    id: string;
+    type: string;
+    address: string;
+    deliveryInstructions?: string;
+    isDefault: boolean;
+}
 
 const CheckoutView = () => {
     const navigate = useNavigate();
@@ -20,10 +28,9 @@ const CheckoutView = () => {
         amountToFreeDelivery
     } = useCart();
     const { user, placeOrder } = useUser();
-    const { address, openLocationModal } = useLocationStore();
+    const { address: locationAddress, deliveryInstructions: locationInstructions, openLocationModal, setLocation } = useLocationStore();
 
-    // Defaulting to the first address if they have one saved
-    const [selectedPayment, setSelectedPayment] = useState('UPI'); // Digital-first approach
+    const [selectedPayment, setSelectedPayment] = useState('UPI');
     const [couponCode, setCouponCode] = useState('');
     const [isApplying, setIsApplying] = useState(false);
     const [discount, setDiscount] = useState(0);
@@ -32,10 +39,37 @@ const CheckoutView = () => {
     const [isPlacing, setIsPlacing] = useState(false);
     const [orderError, setOrderError] = useState<string | null>(null);
 
+    // Saved addresses from backend
+    const [savedAddresses, setSavedAddresses] = useState<SavedAddr[]>([]);
+    const [selectedAddrId, setSelectedAddrId] = useState<string | null>(null);
+
+    // Derived: the effective address to use for the order
+    const selectedSaved = savedAddresses.find(a => a.id === selectedAddrId);
+    const effectiveAddress = selectedSaved?.address || locationAddress;
+    const effectiveInstructions = selectedSaved?.deliveryInstructions || locationInstructions;
+
     // Some simple bill math. Tax is hardcoded at 5% for now.
     const deliveryFee = (cart.length === 0 || amountToFreeDelivery === 0) ? 0 : 35;
     const tax = cartTotal * 0.05;
     const total = cartTotal + deliveryFee + tax - discount;
+
+    // Fetch saved addresses from backend on mount
+    useEffect(() => {
+        const token = localStorage.getItem('token');
+        if (token) {
+            api.get('/customer/addresses')
+                .then(res => {
+                    const addrs: SavedAddr[] = res.data.data || [];
+                    setSavedAddresses(addrs);
+                    // Auto-select the default address if no global location is set
+                    if (!locationAddress && addrs.length > 0) {
+                        const defaultAddr = addrs.find(a => a.isDefault) || addrs[0];
+                        setSelectedAddrId(defaultAddr.id);
+                    }
+                })
+                .catch(err => console.error('Failed to load addresses:', err));
+        }
+    }, [locationAddress]);
 
     // Safety check: if they somehow landed here with nothing in the cart, kick them back home.
     useEffect(() => {
@@ -44,9 +78,14 @@ const CheckoutView = () => {
         }
     }, [cart.length, isPlaced, navigate]);
 
+    const handleSelectSavedAddress = (addr: SavedAddr) => {
+        setSelectedAddrId(addr.id);
+        // Also update global location store so the rest of the app is consistent
+        setLocation(addr.address, 0, 0, addr.deliveryInstructions);
+    };
+
     const handleApplyCoupon = () => {
         setIsApplying(true);
-        // Fake a network delay for the 'applying' feel
         setTimeout(() => {
             if (couponCode.toUpperCase() === 'BRINGBITE25') {
                 setDiscount(cartTotal * 0.25);
@@ -60,7 +99,7 @@ const CheckoutView = () => {
     const handlePlaceOrder = async () => {
         if (cart.length === 0) return;
 
-        if (!address) {
+        if (!effectiveAddress) {
             openLocationModal();
             return;
         }
@@ -75,7 +114,8 @@ const CheckoutView = () => {
                 restaurantId,
                 customerName: user?.name || 'Guest',
                 customerPhone: user?.phone || '9999999999',
-                customerAddress: address,
+                customerAddress: effectiveAddress,
+                deliveryInstructions: effectiveInstructions || undefined,
                 items: cart.map((item: any) => ({
                     menuItemId: String(item.id),
                     qty: item.qty
@@ -209,20 +249,64 @@ const CheckoutView = () => {
                                         <MapPin className="text-blue-500" size={16} />
                                         <h3 className="text-[11px] font-bold uppercase tracking-widest text-slate-900">Delivery Address</h3>
                                     </div>
-                                    <button onClick={openLocationModal} className="text-[10px] font-black text-primary hover:underline">CHANGE</button>
+                                    <button onClick={openLocationModal} className="text-[10px] font-black text-primary hover:underline">+ NEW</button>
                                 </div>
-                                <div className="p-5">
-                                    {address ? (
+                                <div className="p-5 space-y-3">
+                                    {/* Saved addresses from backend */}
+                                    {savedAddresses.length > 0 && savedAddresses.map((addr) => {
+                                        const isSelected = selectedAddrId === addr.id;
+                                        const TypeIcon = addr.type === 'Home' ? Home : addr.type === 'Work' ? Briefcase : addr.type === 'Gym' ? Dumbbell : MapPin;
+                                        return (
+                                            <button
+                                                key={addr.id}
+                                                onClick={() => handleSelectSavedAddress(addr)}
+                                                className={`w-full text-left p-4 rounded-2xl border-2 transition-all ${
+                                                    isSelected
+                                                        ? 'border-primary bg-primary/[0.02]'
+                                                        : 'border-slate-100 hover:border-slate-200'
+                                                }`}
+                                            >
+                                                <div className="flex items-start gap-3">
+                                                    <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${isSelected ? 'bg-primary text-white' : 'bg-slate-100 text-slate-400'}`}>
+                                                        <TypeIcon size={16} />
+                                                    </div>
+                                                    <div className="flex-1 min-w-0">
+                                                        <div className="flex items-center gap-2 mb-1">
+                                                            <span className="text-xs font-black text-slate-800 uppercase">{addr.type}</span>
+                                                            {addr.isDefault && <span className="text-[8px] font-black text-green-600 bg-green-50 px-1.5 py-0.5 rounded-full">Default</span>}
+                                                            {isSelected && <Check size={14} className="text-primary ml-auto shrink-0" />}
+                                                        </div>
+                                                        <p className="text-[11px] text-slate-500 leading-relaxed line-clamp-2">{addr.address}</p>
+                                                        {addr.deliveryInstructions && (
+                                                            <p className="text-[10px] text-slate-400 italic mt-1">"{addr.deliveryInstructions}"</p>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </button>
+                                        );
+                                    })}
+
+                                    {/* Current location (if set and not from saved) */}
+                                    {locationAddress && !selectedAddrId && (
                                         <div className="p-4 rounded-2xl border-2 border-primary bg-primary/[0.02]">
                                             <div className="flex justify-between items-center mb-1.5">
-                                                <span className="text-[10px] font-black uppercase tracking-widest text-primary">Delivery Location</span>
+                                                <span className="text-[10px] font-black uppercase tracking-widest text-primary">Current Location</span>
                                                 <div className="w-5 h-5 rounded-full bg-primary flex items-center justify-center shadow-md">
                                                     <div className="w-2 h-2 rounded-full bg-white"></div>
                                                 </div>
                                             </div>
-                                            <p className="text-xs font-bold text-slate-700 leading-relaxed">{address}</p>
+                                            <p className="text-xs font-bold text-slate-700 leading-relaxed">{locationAddress}</p>
+                                            {locationInstructions && (
+                                                <div className="mt-2 pt-2 border-t border-primary/10">
+                                                    <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-0.5">Instructions</p>
+                                                    <p className="text-xs text-slate-600 italic">"{locationInstructions}"</p>
+                                                </div>
+                                            )}
                                         </div>
-                                    ) : (
+                                    )}
+
+                                    {/* No address at all */}
+                                    {savedAddresses.length === 0 && !locationAddress && (
                                         <button
                                             onClick={openLocationModal}
                                             className="w-full p-4 rounded-2xl border-2 border-dashed border-slate-200 text-slate-400 text-xs font-bold flex items-center justify-center gap-2 hover:border-primary hover:text-primary transition-all"

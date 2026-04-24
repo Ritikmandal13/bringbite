@@ -11,7 +11,25 @@ export const getAllOrders = async (req: Request, res: Response, next: NextFuncti
 
     const where: any = {};
     if (status && status !== 'All') {
-      where.status = status;
+      const statusMap: Record<string, string> = {
+        'Pending': 'PENDING',
+        'Accepted': 'ACCEPTED',
+        'Processing': 'PREPARING',
+        'Food On The Way': 'READY',
+        'Delivered': 'COMPLETED', // Or DELIVERED based on DB
+        'Canceled': 'CANCELLED',
+        'Restaurant cancelled': 'CANCELLED',
+      };
+      
+      where.status = statusMap[status as string] || (status as string).toUpperCase();
+      
+      // Special logic for canceled tabs to differentiate based on cancelReason if needed, 
+      // but for DB query we just get all CANCELLED and let frontend filter, or we can add it here.
+      if (status === 'Canceled') {
+          where.cancelReason = { equals: null }; // or not contains 'restaurant'
+      } else if (status === 'Restaurant cancelled') {
+          where.cancelReason = { contains: 'restaurant' };
+      }
     }
 
     const [orders, total] = await Promise.all([
@@ -21,7 +39,7 @@ export const getAllOrders = async (req: Request, res: Response, next: NextFuncti
         skip,
         orderBy: { createdAt: 'desc' },
         include: {
-          restaurants: {
+          restaurant: {
             select: { businessName: true }
           },
           order_items: true
@@ -54,9 +72,9 @@ export const getOrderDetails = async (req: Request, res: Response, next: NextFun
     const order = await (prisma.orders as any).findUnique({
       where: { id },
       include: {
-        restaurants: true,
+        restaurant: true,
         order_items: true,
-        delivery_partners: true
+        delivery_partner: true
       }
     });
 

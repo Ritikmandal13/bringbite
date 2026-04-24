@@ -16,14 +16,14 @@ export class AdminZonesController {
 
       if (search) {
         where.OR = [
-          { name: { contains: search, mode: 'insensitive' } },
-          { city: { contains: search, mode: 'insensitive' } },
-          { state: { contains: search, mode: 'insensitive' } },
+          { name: { contains: search } },
+          { city: { contains: search } },
+          { state: { contains: search } },
         ];
       }
 
       if (city) {
-        where.city = { contains: city, mode: 'insensitive' };
+        where.city = { contains: city };
       }
 
       if (isActive !== undefined) {
@@ -127,7 +127,7 @@ export class AdminZonesController {
       const existingZone = await prisma.zones.findFirst({
         where: {
           OR: [
-            { name: { equals: name, mode: 'insensitive' } },
+            { name: { equals: name } },
             { slug: name.toLowerCase().replace(/\s+/g, '-') },
           ],
         },
@@ -206,7 +206,7 @@ export class AdminZonesController {
           where: {
             id: { not: id },
             OR: [
-              { name: { equals: name, mode: 'insensitive' } },
+              { name: { equals: name } },
               { slug: name.toLowerCase().replace(/\s+/g, '-') },
             ],
           },

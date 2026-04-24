@@ -74,8 +74,8 @@ const AllOrders = () => {
 
   // Fetch real orders from backend using Axios
   useEffect(() => {
-    const fetchOrders = async () => {
-      setLoading(true);
+    const fetchOrders = async (isBackground = false) => {
+      if (!isBackground) setLoading(true);
       try {
         const token = getAuthToken();
         const response = await axios.get(`${API_URL}/api/admin/orders`, {
@@ -97,7 +97,7 @@ const AllOrders = () => {
             date: new Date(o.createdAt).toLocaleString(),
             customer: o.customerName,
             phone: o.customerPhone,
-            restaurant: o.restaurants?.businessName || 'Unknown',
+            restaurant: o.restaurant?.businessName || 'Unknown',
             items: (o.order_items || []).map((item: any) => ({
               qty: item.quantity,
               name: item.name,
@@ -120,10 +120,15 @@ const AllOrders = () => {
       } catch (err: any) {
         console.error("Axios API Error:", err.response?.data?.message || err.message);
       } finally {
-        setLoading(false);
+        if (!isBackground) setLoading(false);
       }
     };
-    fetchOrders();
+    
+    fetchOrders(false);
+
+    // Poll every 15 seconds for real-time updates
+    const interval = setInterval(() => fetchOrders(true), 15000);
+    return () => clearInterval(interval);
   }, [activeTab, currentPage]);
 
   useEffect(() => {

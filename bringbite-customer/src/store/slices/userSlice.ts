@@ -115,9 +115,13 @@ const userSlice = createSlice({
         },
         closeAuthModal: (state) => {
             state.showAuthModal = false;
+        },
+        setOrders: (state, action: PayloadAction<Order[]>) => {
+            state.orders = action.payload;
+            localStorage.setItem('bringbite_orders', JSON.stringify(state.orders));
         }
     }
 });
 
-export const { setUser, login, addAddress, placeOrder, updateOrderStatus, logout, openAuthModal, closeAuthModal } = userSlice.actions;
+export const { setUser, login, addAddress, placeOrder, updateOrderStatus, logout, openAuthModal, closeAuthModal, setOrders } = userSlice.actions;
 export default userSlice.reducer;

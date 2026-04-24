@@ -6,7 +6,7 @@ model restaurants {
   businessName         String
   ownerName            String
   phone                String                   @unique
-  type                 restaurants_type         @default(RESTAURANT)
+  type                 RestaurantType           @default(RESTAURANT)
   
   // Profile
   profileImage         String?
@@ -40,7 +40,7 @@ model restaurants {
   accountType          String?
   
   // Status
-  status               restaurants_status       @default(PENDING)
+  status               RestaurantStatus         @default(PENDING)
   isEmailVerified      Boolean                  @default(false)
   isPhoneVerified      Boolean                  @default(false)
   isActive             Boolean                  @default(true)
@@ -50,7 +50,7 @@ model restaurants {
   // Relations
   menu_items             menu_items[]
   orders                 orders[]
-  restaurant_payouts     restaurant_payouts[]
+  restaurant_payouts     restaurantPayout[]
   tiffin_day_menus       tiffin_day_menus[]
   tiffin_subscriptions   tiffin_subscriptions[]
   restaurant_commissions restaurant_commissions[]
@@ -65,7 +65,7 @@ model restaurants {
 }
 
 model categories {
-  id          String       @id
+  id          String       @id @default(uuid())
   name        String
   slug        String       @unique
   description String?
@@ -73,7 +73,7 @@ model categories {
   sortOrder   Int          @default(0)
   isActive    Boolean      @default(true)
   createdAt   DateTime     @default(now())
-  updatedAt   DateTime
+  updatedAt   DateTime     @updatedAt
   menu_items  menu_items[]
 
   @@index([isActive])
@@ -81,7 +81,7 @@ model categories {
 }
 
 model menu_items {
-  id                  String                @id
+  id                  String                @id @default(uuid())
   restaurantId        String
   categoryId          String
   name                String
@@ -92,14 +92,14 @@ model menu_items {
   veg                 Boolean               @default(true)
   popular             Boolean               @default(false)
   isTiffin            Boolean               @default(false)
-  mealType            menu_items_mealType?
-  planType            menu_items_planType?
-  status              menu_items_status    @default(PENDING)
+  mealType            MealType?
+  planType            PlanType?
+  status              MenuItemStatus       @default(PENDING)
   createdAt           DateTime              @default(now())
-  updatedAt           DateTime
+  updatedAt           DateTime              @updatedAt
   menu_customizations menu_customizations[]
   categories          categories            @relation(fields: [categoryId], references: [id])
-  restaurants         restaurants           @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  restaurant          restaurants           @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
 
   @@index([available])
   @@index([status])
@@ -109,44 +109,44 @@ model menu_items {
 }
 
 model menu_customizations {
-  id         String     @id
+  id         String     @id @default(uuid())
   menuItemId String
   name       String
   price      Float
   createdAt  DateTime   @default(now())
-  updatedAt  DateTime
+  updatedAt  DateTime   @updatedAt
   menu_items menu_items @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
 
   @@index([menuItemId])
 }
 
 model tiffin_day_menus {
-  id           String      @id
+  id           String      @id @default(uuid())
   restaurantId String
   dayOfWeek    Int
   lunch        String      @db.Text
   dinner       String      @db.Text
   createdAt    DateTime    @default(now())
-  updatedAt    DateTime
-  restaurants  restaurants @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  updatedAt    DateTime    @updatedAt
+  restaurant   restaurants @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
 
   @@unique([restaurantId, dayOfWeek])
   @@index([restaurantId])
 }
 
 model tiffin_subscriptions {
-  id           String                          @id
+  id           String                          @id @default(uuid())
   customerId   String
   restaurantId String
-  plan         tiffin_subscriptions_plan
-  mealSlot     tiffin_subscriptions_mealSlot
+  plan         TiffinSubscriptionPlan
+  mealSlot     TiffinSubscriptionMealSlot
   totalAmount  Float
-  status       tiffin_subscriptions_status     @default(ACTIVE)
+  status       TiffinSubscriptionStatus     @default(ACTIVE)
   startDate    DateTime                        @default(now())
   endDate      DateTime
   createdAt    DateTime                        @default(now())
-  updatedAt    DateTime
-  restaurants  restaurants                     @relation(fields: [restaurantId], references: [id])
+  updatedAt    DateTime                        @updatedAt
+  restaurant   restaurants                     @relation(fields: [restaurantId], references: [id])
 
   @@index([customerId])
   @@index([restaurantId])
@@ -160,7 +160,7 @@ model restaurant_commissions {
   restaurant      restaurants @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   
   // Commission Settings
-  commissionType  restaurant_commission_type  @default(PERCENTAGE)
+  commissionType  RestaurantCommissionType  @default(PERCENTAGE)
   commissionValue Float                       @default(10.0)
   
   // Additional Charges
@@ -204,7 +204,7 @@ model commission_transactions {
   netPayable      Float
   
   // Status
-  status          commission_transaction_status @default(PENDING)
+  status          CommissionTransactionStatus @default(PENDING)
   
   // Settlement
   settledAt       DateTime?

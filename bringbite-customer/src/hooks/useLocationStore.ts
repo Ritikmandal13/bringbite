@@ -7,8 +7,8 @@ export const useLocationStore = () => {
 
     return {
         ...locationState,
-        setLocation: (address: string, lat: number, lng: number) => 
-            dispatch(_setLocation({ address, lat, lng })),
+        setLocation: (address: string, lat: number, lng: number, deliveryInstructions?: string) => 
+            dispatch(_setLocation({ address, lat, lng, deliveryInstructions })),
         openLocationModal: () => dispatch(_openLocationModal()),
         closeLocationModal: () => dispatch(_closeLocationModal())
     };
