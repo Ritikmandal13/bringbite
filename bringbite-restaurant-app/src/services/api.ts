@@ -1,14 +1,7 @@
-import axios from 'axios';
 import { store } from '../store/store';
+import apiClient from './apiClient';
 
-const API_BASE_URL = 'http://10.0.2.2:5000/api'; // Android emulator → localhost
-// For physical device, use your machine's local IP: 'http://192.168.x.x:5000/api'
-
-const api = axios.create({
-  baseURL: API_BASE_URL,
-  timeout: 10000,
-  headers: { 'Content-Type': 'application/json' },
-});
+const api = apiClient;
 
 api.interceptors.request.use((config) => {
   const token = store.getState().auth.token;

@@ -45,3 +45,6 @@ export const Colors = {
   slate800: '#1E293B',
   slate900: '#0F172A',
 };
+
+// Shorthand alias used across screens
+export const COLORS = Colors;

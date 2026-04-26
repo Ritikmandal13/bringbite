@@ -1,0 +1,140 @@
+{
+  "info": {
+    "_postman_id": "bringbite-admin-exhaustive-v2",
+    "name": "BringBite Admin API - Complete Collection",
+    "description": "Complete REST API collection for BringBite Administration Platform including all endpoints.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Authentication",
+      "item": [
+        {
+          "name": "Admin Login",
+          "request": {
+            "method": "POST",
+            "header": [{"key":"Content-Type","value":"application/json"}],
+            "body": {"mode":"raw","raw":"{\"email\":\"admin@bringbite.com\",\"password\":\"admin123\"}"},
+            "url": {"raw": "{{base_url}}/admin/auth/login", "host": ["{{base_url}}"], "path": ["admin","auth","login"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Categories",
+      "item": [
+        {
+          "name": "Get All Categories",
+          "request": {"method": "GET", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/categories", "host": ["{{base_url}}"], "path": ["admin","categories"]}}
+        },
+        {
+          "name": "Create Category",
+          "request": {"method": "POST", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"},{"key":"Content-Type","value":"application/json"}], "body": {"mode":"raw","raw":"{\"name\":\"Indian\"}"}, "url": {"raw": "{{base_url}}/admin/categories", "host": ["{{base_url}}"], "path": ["admin","categories"]}}
+        },
+        {
+          "name": "Update Category",
+          "request": {"method": "PATCH", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"},{"key":"Content-Type","value":"application/json"}], "body": {"mode":"raw","raw":"{\"name\":\"South Indian\"}"}, "url": {"raw": "{{base_url}}/admin/categories/{{category_id}}", "host": ["{{base_url}}"], "path": ["admin","categories","{{category_id}}"]}}
+        },
+        {
+           "name": "Toggle Category Status",
+           "request": {"method": "PATCH", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/categories/{{category_id}}/toggle", "host": ["{{base_url}}"], "path": ["admin","categories","{{category_id}}","toggle"]}}
+        },
+        {
+           "name": "Delete Category",
+           "request": {"method": "DELETE", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/categories/{{category_id}}", "host": ["{{base_url}}"], "path": ["admin","categories","{{category_id}}"]}}
+        }
+      ]
+    },
+    {
+      "name": "3. Commissions",
+      "item": [
+        {"name": "Get Restaurants w/ Commission", "request": {"method": "GET", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/commission/restaurants", "host": ["{{base_url}}"], "path": ["admin","commission","restaurants"]}}},
+        {"name": "Get Commission By Restaurant", "request": {"method": "GET", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/commission/restaurants/{{restaurant_id}}", "host": ["{{base_url}}"], "path": ["admin","commission","restaurants","{{restaurant_id}}"]}}},
+        {"name": "Set Restaurant Commission", "request": {"method": "POST", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"},{"key":"Content-Type","value":"application/json"}], "body": {"mode":"raw","raw":"{\"rate\":15}"}, "url": {"raw": "{{base_url}}/admin/commission/restaurants/{{restaurant_id}}", "host": ["{{base_url}}"], "path": ["admin","commission","restaurants","{{restaurant_id}}"]}}},
+        {"name": "Get Commission Transactions", "request": {"method": "GET", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/commission/transactions", "host": ["{{base_url}}"], "path": ["admin","commission","transactions"]}}},
+        {"name": "Create Commission Transaction", "request": {"method": "POST", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"},{"key":"Content-Type","value":"application/json"}], "body": {"mode":"raw","raw":"{\"amount\":100}"}, "url": {"raw": "{{base_url}}/admin/commission/transactions", "host": ["{{base_url}}"], "path": ["admin","commission","transactions"]}}},
+        {"name": "Settle Transaction", "request": {"method": "PATCH", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/commission/transactions/{{transaction_id}}/settle", "host": ["{{base_url}}"], "path": ["admin","commission","transactions","{{transaction_id}}","settle"]}}}
+      ]
+    },
+    {
+      "name": "4. Delivery & Payouts",
+      "item": [
+        {"name": "Get Filter Options", "request": {"method": "GET", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/delivery/filter-options", "host": ["{{base_url}}"], "path": ["admin","delivery","filter-options"]}}},
+        {"name": "Get Pending Partners", "request": {"method": "GET", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/delivery/pending", "host": ["{{base_url}}"], "path": ["admin","delivery","pending"]}}},
+        {"name": "Get Approved Partners", "request": {"method": "GET", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/delivery/approved", "host": ["{{base_url}}"], "path": ["admin","delivery","approved"]}}},
+        {"name": "Get Denied Partners", "request": {"method": "GET", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/delivery/denied", "host": ["{{base_url}}"], "path": ["admin","delivery","denied"]}}},
+        {"name": "Get Partner Details", "request": {"method": "GET", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/delivery/{{partner_id}}", "host": ["{{base_url}}"], "path": ["admin","delivery","{{partner_id}}"]}}},
+        {"name": "Approve Partner", "request": {"method": "POST", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/delivery/{{partner_id}}/approve", "host": ["{{base_url}}"], "path": ["admin","delivery","{{partner_id}}","approve"]}}},
+        {"name": "Reject Partner", "request": {"method": "POST", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/delivery/{{partner_id}}/reject", "host": ["{{base_url}}"], "path": ["admin","delivery","{{partner_id}}","reject"]}}},
+        {"name": "Suspend Partner", "request": {"method": "POST", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/delivery/{{partner_id}}/suspend", "host": ["{{base_url}}"], "path": ["admin","delivery","{{partner_id}}","suspend"]}}},
+        {"name": "Delete Partner", "request": {"method": "DELETE", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/delivery/{{partner_id}}", "host": ["{{base_url}}"], "path": ["admin","delivery","{{partner_id}}"]}}},
+        {"name": "Get Cash Settlements", "request": {"method": "GET", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/delivery/cash-settlements", "host": ["{{base_url}}"], "path": ["admin","delivery","cash-settlements"]}}},
+        {"name": "Create Settlement", "request": {"method": "POST", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"},{"key":"Content-Type","value":"application/json"}], "body": {"mode":"raw","raw":"{}"}, "url": {"raw": "{{base_url}}/admin/delivery/cash-settlements", "host": ["{{base_url}}"], "path": ["admin","delivery","cash-settlements"]}}},
+        {"name": "Get Payout Requests", "request": {"method": "GET", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/delivery/payout-requests", "host": ["{{base_url}}"], "path": ["admin","delivery","payout-requests"]}}},
+        {"name": "Update Payout Status", "request": {"method": "PATCH", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"},{"key":"Content-Type","value":"application/json"}], "body": {"mode":"raw","raw":"{\"status\":\"COMPLETED\"}"}, "url": {"raw": "{{base_url}}/admin/delivery/payout-requests/{{request_id}}/status", "host": ["{{base_url}}"], "path": ["admin","delivery","payout-requests","{{request_id}}","status"]}}},
+        {"name": "Get All Wallets", "request": {"method": "GET", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/delivery/wallets", "host": ["{{base_url}}"], "path": ["admin","delivery","wallets"]}}},
+        {"name": "Get Delivery Commissions", "request": {"method": "GET", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/delivery/commissions", "host": ["{{base_url}}"], "path": ["admin","delivery","commissions"]}}},
+        {"name": "Upsert Delivery Commission", "request": {"method": "POST", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/delivery/commissions", "host": ["{{base_url}}"], "path": ["admin","delivery","commissions"]}}},
+        {"name": "Toggle Delivery Comm. Status", "request": {"method": "PATCH", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/delivery/commissions/{{rule_id}}/status", "host": ["{{base_url}}"], "path": ["admin","delivery","commissions","{{rule_id}}","status"]}}},
+        {"name": "Delete Delivery Commission", "request": {"method": "DELETE", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/delivery/commissions/{{rule_id}}", "host": ["{{base_url}}"], "path": ["admin","delivery","commissions","{{rule_id}}"]}}}
+      ]
+    },
+    {
+       "name": "5. Menu Management",
+       "item": [
+         {"name": "Get Menu by Restaurant", "request": {"method": "GET", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/menu/restaurants/{{restaurant_id}}/menu", "host": ["{{base_url}}"], "path": ["admin","menu","restaurants","{{restaurant_id}}","menu"]}}},
+         {"name": "Get Pending Items", "request": {"method": "GET", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/menu/pending", "host": ["{{base_url}}"], "path": ["admin","menu","pending"]}}},
+         {"name": "Get All Menu Items", "request": {"method": "GET", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/menu/all", "host": ["{{base_url}}"], "path": ["admin","menu","all"]}}},
+         {"name": "Get All Addons", "request": {"method": "GET", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/menu/addons", "host": ["{{base_url}}"], "path": ["admin","menu","addons"]}}},
+         {"name": "Delete Addon", "request": {"method": "DELETE", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/menu/addons/{{addon_id}}", "host": ["{{base_url}}"], "path": ["admin","menu","addons","{{addon_id}}"]}}},
+         {"name": "Create Menu Item", "request": {"method": "POST", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/menu/restaurants/{{restaurant_id}}/menu", "host": ["{{base_url}}"], "path": ["admin","menu","restaurants","{{restaurant_id}}","menu"]}}},
+         {"name": "Update Menu Item", "request": {"method": "PATCH", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/menu/restaurants/{{restaurant_id}}/menu/{{item_id}}", "host": ["{{base_url}}"], "path": ["admin","menu","restaurants","{{restaurant_id}}","menu","{{item_id}}"]}}},
+         {"name": "Update Menu Item Status", "request": {"method": "PATCH", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/menu/restaurants/{{restaurant_id}}/menu/{{item_id}}/status", "host": ["{{base_url}}"], "path": ["admin","menu","restaurants","{{restaurant_id}}","menu","{{item_id}}","status"]}}},
+         {"name": "Delete Menu Item", "request": {"method": "DELETE", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/menu/restaurants/{{restaurant_id}}/menu/{{item_id}}", "host": ["{{base_url}}"], "path": ["admin","menu","restaurants","{{restaurant_id}}","menu","{{item_id}}"]}}}
+       ]
+    },
+    {
+       "name": "6. Orders Management",
+       "item": [
+         {"name": "Get All Orders", "request": {"method": "GET", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/orders", "host": ["{{base_url}}"], "path": ["admin","orders"]}}},
+         {"name": "Get Order By ID", "request": {"method": "GET", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/orders/{{order_id}}", "host": ["{{base_url}}"], "path": ["admin","orders","{{order_id}}"]}}},
+         {"name": "Update Order Status", "request": {"method": "PATCH", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"},{"key":"Content-Type","value":"application/json"}], "body": {"mode":"raw","raw":"{\"status\":\"CANCELLED\"}"}, "url": {"raw": "{{base_url}}/admin/orders/{{order_id}}/status", "host": ["{{base_url}}"], "path": ["admin","orders","{{order_id}}","status"]}}}
+       ]
+    },
+    {
+       "name": "7. Restaurants",
+       "item": [
+         {"name": "Create Restaurant", "request": {"method": "POST", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/restaurants", "host": ["{{base_url}}"], "path": ["admin","restaurants"]}}},
+         {"name": "Get All Restaurants", "request": {"method": "GET", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/restaurants", "host": ["{{base_url}}"], "path": ["admin","restaurants"]}}},
+         {"name": "Get Restaurant", "request": {"method": "GET", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/restaurants/{{restaurant_id}}", "host": ["{{base_url}}"], "path": ["admin","restaurants","{{restaurant_id}}"]}}},
+         {"name": "Update Restaurant Status", "request": {"method": "PATCH", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/restaurants/{{restaurant_id}}/status", "host": ["{{base_url}}"], "path": ["admin","restaurants","{{restaurant_id}}","status"]}}},
+         {"name": "Delete Restaurant", "request": {"method": "DELETE", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/restaurants/{{restaurant_id}}", "host": ["{{base_url}}"], "path": ["admin","restaurants","{{restaurant_id}}"]}}}
+       ]
+    },
+    {
+       "name": "8. Settings",
+       "item": [
+         {"name": "Get All Settings", "request": {"method": "GET", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/settings", "host": ["{{base_url}}"], "path": ["admin","settings"]}}},
+         {"name": "Update Settings", "request": {"method": "POST", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/settings", "host": ["{{base_url}}"], "path": ["admin","settings"]}}},
+         {"name": "Get Setting By Key", "request": {"method": "GET", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/settings/delivery_fee", "host": ["{{base_url}}"], "path": ["admin","settings","delivery_fee"]}}}
+       ]
+    },
+    {
+       "name": "9. Zones",
+       "item": [
+         {"name": "Get All Zones", "request": {"method": "GET", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/zones", "host": ["{{base_url}}"], "path": ["admin","zones"]}}},
+         {"name": "Create Zone", "request": {"method": "POST", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/zones", "host": ["{{base_url}}"], "path": ["admin","zones"]}}},
+         {"name": "Get Cities", "request": {"method": "GET", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/zones/cities", "host": ["{{base_url}}"], "path": ["admin","zones","cities"]}}},
+         {"name": "Get Zone By ID", "request": {"method": "GET", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/zones/{{zone_id}}", "host": ["{{base_url}}"], "path": ["admin","zones","{{zone_id}}"]}}},
+         {"name": "Update Zone", "request": {"method": "PUT", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/zones/{{zone_id}}", "host": ["{{base_url}}"], "path": ["admin","zones","{{zone_id}}"]}}},
+         {"name": "Delete Zone", "request": {"method": "DELETE", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/zones/{{zone_id}}", "host": ["{{base_url}}"], "path": ["admin","zones","{{zone_id}}"]}}},
+         {"name": "Get Zone Restaurants", "request": {"method": "GET", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/zones/{{zone_id}}/restaurants", "host": ["{{base_url}}"], "path": ["admin","zones","{{zone_id}}","restaurants"]}}},
+         {"name": "Assign Restaurant", "request": {"method": "POST", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/zones/{{zone_id}}/restaurants", "host": ["{{base_url}}"], "path": ["admin","zones","{{zone_id}}","restaurants"]}}},
+         {"name": "Remove Restaurant", "request": {"method": "DELETE", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/zones/{{zone_id}}/restaurants/{{restaurant_id}}", "host": ["{{base_url}}"], "path": ["admin","zones","{{zone_id}}","restaurants","{{restaurant_id}}"]}}},
+         {"name": "Get Zone Delivery Partners", "request": {"method": "GET", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/zones/{{zone_id}}/delivery-partners", "host": ["{{base_url}}"], "path": ["admin","zones","{{zone_id}}","delivery-partners"]}}},
+         {"name": "Assign Delivery Partner", "request": {"method": "POST", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/zones/{{zone_id}}/delivery-partners", "host": ["{{base_url}}"], "path": ["admin","zones","{{zone_id}}","delivery-partners"]}}},
+         {"name": "Remove Delivery Partner", "request": {"method": "DELETE", "header": [{"key":"Authorization","value":"Bearer {{admin_token}}"}], "url": {"raw": "{{base_url}}/admin/zones/{{zone_id}}/delivery-partners/{{partner_id}}", "host": ["{{base_url}}"], "path": ["admin","zones","{{zone_id}}","delivery-partners","{{partner_id}}"]}}}
+       ]
+    }
+  ]
+}

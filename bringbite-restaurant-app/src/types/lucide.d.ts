@@ -46,6 +46,7 @@ declare module 'lucide-react-native' {
   export const X: LucideIcon;
   export const Utensils: LucideIcon;
   export const CheckCircle: LucideIcon;
+  export const Landmark: LucideIcon;
   export const XCircle: LucideIcon;
   export const AlertCircle: LucideIcon;
   export const Edit: LucideIcon;

@@ -1,8 +1,6 @@
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import axios from 'axios';
-
-const API_BASE_URL = 'http://10.0.2.2:5000/api';
+import apiClient from '@/services/apiClient';
 
 interface AuthState {
   token: string | null;
@@ -22,7 +20,26 @@ export const loginRestaurant = createAsyncThunk(
   'auth/login',
   async (credentials: { email: string; password: string }, { rejectWithValue }) => {
     try {
-      const res = await axios.post(`${API_BASE_URL}/restaurant/auth/login`, credentials);
+      // Demo credentials - bypass API
+      if (credentials.email === 'demo@bringbite.com' && credentials.password === 'demo123') {
+        const demoRestaurant = {
+          id: 'demo-001',
+          businessName: 'Demo Restaurant',
+          email: 'demo@bringbite.com',
+          phone: '9876543210',
+          address: 'Sector 18, Noida',
+          city: 'Noida',
+          isActive: true,
+          status: 'APPROVED',
+          type: 'RESTAURANT',
+        };
+        const demoToken = 'demo-token-12345';
+        await AsyncStorage.setItem('restaurant_token', demoToken);
+        await AsyncStorage.setItem('restaurant_data', JSON.stringify(demoRestaurant));
+        return { token: demoToken, restaurant: demoRestaurant };
+      }
+
+      const res = await apiClient.post('/restaurant/auth/login', credentials);
       const { token, restaurant } = res.data.data;
       await AsyncStorage.setItem('restaurant_token', token);
       await AsyncStorage.setItem('restaurant_data', JSON.stringify(restaurant));

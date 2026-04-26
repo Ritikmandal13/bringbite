@@ -1,7 +1,7 @@
 import { Tabs, useRouter } from 'expo-router';
 import { useEffect } from 'react';
-import { useAppSelector } from '../../store/hooks';
-import { Colors } from '../../constants/colors';
+import { useAppSelector } from '../../src/store/hooks';
+import { Colors } from '../../src/constants/colors';
 import { LayoutDashboard, ShoppingBag, UtensilsCrossed, TrendingUp, BarChart2, User } from 'lucide-react-native';
 
 export default function TabsLayout() {
