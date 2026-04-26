@@ -141,22 +141,34 @@ const RestaurantListingView = () => {
                                 className="group cursor-pointer"
                             >
                                 <div className="aspect-square rounded-[2rem] overflow-hidden bg-gradient-to-br from-orange-50 to-orange-100 mb-4 relative shadow-xl border-4 border-white">
-                                    <div className="absolute inset-0 flex items-center justify-center p-8 transition-transform group-hover:scale-110 duration-500">
-                                        <div className="text-center">
-                                            <h3 className="text-2xl font-black text-[#03081F] mb-2">{res.businessName.substring(0, 2).toUpperCase()}</h3>
-                                            <p className="text-xs font-bold text-gray-600">{res.city}</p>
-                                        </div>
+                                    <div className="absolute inset-0 flex items-center justify-center p-0 transition-transform group-hover:scale-110 duration-500">
+                                        {res.profileImage ? (
+                                            <img src={res.profileImage} alt={res.businessName} className="w-full h-full object-cover" />
+                                        ) : (
+                                            <div className="text-center">
+                                                <h3 className="text-2xl font-black text-[#03081F] mb-2">{res.businessName.substring(0, 2).toUpperCase()}</h3>
+                                                <p className="text-xs font-bold text-gray-600">{res.city}</p>
+                                            </div>
+                                        )}
                                     </div>
                                     <div className="absolute top-4 right-4 bg-white rounded-xl px-2 py-1 flex items-center gap-1 shadow-lg">
                                         <Star size={12} className="fill-orange-400 text-orange-400" />
-                                        <span className="text-[10px] font-black text-[#03081F]">4.5</span>
+                                        <span className="text-[10px] font-black text-[#03081F]">{res.rating || '4.5'}</span>
+                                    </div>
+                                    <div className="absolute bottom-4 left-4 bg-white/90 backdrop-blur-sm rounded-lg px-2 py-1 shadow-md">
+                                        <span className="text-[10px] font-black text-[#03081F]">{res.minDeliveryTime || 30}-{res.maxDeliveryTime || 45} MIN</span>
                                     </div>
                                 </div>
-                                <h3 className="font-black text-[#03081F] text-sm mb-1 uppercase tracking-tight group-hover:text-primary transition-colors">{res.businessName}</h3>
-                                <div className="flex items-center gap-2 text-[10px] text-gray-400 font-bold uppercase tracking-wider">
-                                    <span>{res.city}</span>
-                                    <span>•</span>
-                                    <span>{res.menuItems?.length || 0} Items</span>
+                                <h3 className="font-black text-[#03081F] text-sm mb-1 uppercase tracking-tight group-hover:text-primary transition-colors line-clamp-1">{res.businessName}</h3>
+                                <div className="flex flex-col gap-0.5">
+                                    <p className="text-[10px] text-gray-500 font-bold uppercase tracking-wider line-clamp-1">
+                                        {res.cuisines || 'Multi-cuisine'}
+                                    </p>
+                                    <div className="flex items-center gap-2 text-[10px] text-gray-400 font-bold uppercase tracking-wider">
+                                        <span>{res.city}</span>
+                                        <span>•</span>
+                                        <span>{res.menu_items?.length || 0} Items</span>
+                                    </div>
                                 </div>
                             </motion.div>
                         ))}

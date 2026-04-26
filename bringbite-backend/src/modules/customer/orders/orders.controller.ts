@@ -184,7 +184,7 @@ export class CustomerOrdersController {
         return;
       }
 
-      if (order.status !== 'PENDING' && order.status !== 'PLACED') {
+      if (order.status !== 'PENDING') {
         res.status(400).json({ message: 'Order cannot be cancelled at this stage' });
         return;
       }
