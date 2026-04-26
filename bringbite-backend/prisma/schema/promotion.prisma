@@ -1,0 +1,33 @@
+// ========== PROMOTIONS ==========
+
+model coupons {
+  id                String   @id @default(uuid())
+  code              String   @unique
+  discountType      String   // "Percentage" | "Fixed"
+  discountValue     Float
+  minOrderAmount    Float    @default(0)
+  maxDiscountAmount Float?
+  expiryDate        DateTime?
+  usageCount        Int      @default(0)
+  status            String   @default("active") // "active" | "expired"
+  
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  
+  @@index([status])
+  @@index([code])
+}
+
+model campaigns {
+  id                String   @id @default(uuid())
+  title             String
+  banner            String   @db.LongText
+  activeZones       String
+  duration          String
+  status            String   @default("active") // "active" | "paused" | "completed"
+  
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  
+  @@index([status])
+}

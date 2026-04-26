@@ -34,7 +34,7 @@ interface MenuItem {
     isTiffin?: boolean;
     mealType?: 'LUNCH' | 'DINNER' | 'BOTH';
     planType?: 'DAILY' | 'WEEKLY' | 'MONTHLY';
-    customizations?: Array<{ name: string; price: number }>;
+    customizations?: Array<{ id?: string; name: string; price: number; status?: string }>;
 }
 
 const MenuManagement = () => {
@@ -318,7 +318,7 @@ const AddEditModal: React.FC<AddEditModalProps> = ({ isOpen, onClose, item, onSa
             setFormData({ 
                 ...item, 
                 categoryId: item.categoryId || item.category?.id || '',
-                customizations: item.customizations || [] 
+                customizations: (item as any).menu_customizations || item.customizations || [] 
             });
         } else {
             setFormData({
@@ -515,24 +515,37 @@ const AddEditModal: React.FC<AddEditModalProps> = ({ isOpen, onClose, item, onSa
                             </button>
                         </div>
                         <div className="space-y-3">
-                            {(formData.customizations || []).map((custom: { name: string; price: number }, idx: number) => (
+                            {(formData.customizations || []).map((custom: { id?: string; name: string; price: number; status?: string }, idx: number) => (
                                 <div key={idx} className="flex gap-3 p-4 bg-slate-50 rounded-2xl border border-slate-100 items-center animate-in slide-in-from-top-2">
-                                    <input
-                                        placeholder="Add-on Name (e.g. Extra Cheese)"
-                                        className="flex-1 bg-transparent border-none focus:ring-0 text-sm font-bold uppercase tracking-tight placeholder:text-slate-300"
-                                        value={custom.name}
-                                        onChange={(e) => {
-                                            const newCust = [...(formData.customizations || [])];
-                                            newCust[idx].name = e.target.value;
-                                            setFormData({ ...formData, customizations: newCust });
-                                        }}
-                                    />
+                                    <div className="flex-1">
+                                        <input
+                                            placeholder="Add-on Name (e.g. Extra Cheese)"
+                                            className="w-full bg-transparent border-none focus:ring-0 text-sm font-bold uppercase tracking-tight placeholder:text-slate-300 p-0 disabled:text-slate-500"
+                                            value={custom.name}
+                                            disabled={!!custom.id}
+                                            onChange={(e) => {
+                                                const newCust = [...(formData.customizations || [])];
+                                                newCust[idx].name = e.target.value;
+                                                setFormData({ ...formData, customizations: newCust });
+                                            }}
+                                        />
+                                        {custom.status && (
+                                            <span className={`inline-block mt-2 text-[8px] font-bold px-2 py-0.5 rounded-md uppercase tracking-widest ${
+                                                custom.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-600' :
+                                                custom.status === 'REJECTED' ? 'bg-rose-100 text-rose-600' :
+                                                'bg-amber-100 text-amber-600'
+                                            }`}>
+                                                {custom.status}
+                                            </span>
+                                        )}
+                                    </div>
                                     <div className="flex items-center gap-2 border-l border-slate-200 pl-3">
                                         <span className="text-slate-400 font-bold text-xs">₹</span>
                                         <input
                                             type="number"
-                                            className="w-16 bg-transparent border-none focus:ring-0 text-sm font-semibold placeholder:text-slate-300"
+                                            className="w-16 bg-transparent border-none focus:ring-0 text-sm font-semibold placeholder:text-slate-300 p-0 disabled:text-slate-500"
                                             value={custom.price}
+                                            disabled={!!custom.id}
                                             onChange={(e) => {
                                                 const newCust = [...(formData.customizations || [])];
                                                 newCust[idx].price = parseInt(e.target.value) || 0;
@@ -541,11 +554,12 @@ const AddEditModal: React.FC<AddEditModalProps> = ({ isOpen, onClose, item, onSa
                                         />
                                         <button
                                             type="button"
+                                            disabled={!!custom.id}
                                             onClick={() => {
                                                 const newCust = (formData.customizations || []).filter((_: any, i: number) => i !== idx);
                                                 setFormData({ ...formData, customizations: newCust });
                                             }}
-                                            className="text-slate-300 hover:text-red-500 transition-colors p-1"
+                                            className={`transition-colors p-1 ${custom.id ? 'text-slate-200 cursor-not-allowed' : 'text-slate-300 hover:text-red-500'}`}
                                         >
                                             <X size={14} />
                                         </button>

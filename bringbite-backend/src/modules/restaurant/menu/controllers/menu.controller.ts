@@ -71,8 +71,7 @@ export class MenuController {
         if (isNaN(parsedPrice) || parsedPrice < 0) { res.status(400).json({ message: 'Price must be a valid positive number' }); return; }
       }
 
-      if (customizations) await prisma.menu_customizations.deleteMany({ where: { menuItemId: id } });
-
+      // We'll handle customizations in the nested write
       const updated = await prisma.menu_items.update({
         where: { id },
         data: {
@@ -80,8 +79,17 @@ export class MenuController {
           price: parsedPrice !== undefined ? parsedPrice : existing.price,
           description, image, veg, popular, available, isTiffin, mealType, planType,
           updatedAt: new Date(),
-          menu_customizations: customizations?.length ? {
-            create: customizations.map((c: any) => ({ id: crypto.randomUUID(), name: c.name, price: parseFloat(c.price), updatedAt: new Date() }))
+          menu_customizations: customizations ? {
+            deleteMany: {
+              id: { notIn: customizations.filter((c: any) => c.id).map((c: any) => c.id) }
+            },
+            create: customizations.filter((c: any) => !c.id).map((c: any) => ({
+              id: crypto.randomUUID(), name: c.name, price: parseFloat(c.price), updatedAt: new Date()
+            })),
+            update: customizations.filter((c: any) => c.id).map((c: any) => ({
+              where: { id: c.id },
+              data: { name: c.name, price: parseFloat(c.price), updatedAt: new Date() }
+            }))
           } : undefined
         },
         include: { categories: true, menu_customizations: true }

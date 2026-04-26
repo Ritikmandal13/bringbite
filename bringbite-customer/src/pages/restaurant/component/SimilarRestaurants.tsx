@@ -1,18 +1,57 @@
+import { useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
 import { RestaurantCard } from "../../../components/ui/component/Card";
+import restaurantService from "../../../services/restaurant.service";
 
 interface SimilarRestaurantsProps {
     onRestaurantClick: (restaurant: any) => void;
+    currentRestaurantCuisines?: string[];
 }
 
-const SimilarRestaurants = ({ onRestaurantClick }: SimilarRestaurantsProps) => {
-    const restaurants = [
-        { id: 1, name: "Haldiram's", logo: "/images/logos/haldirams.png", bgColor: "#FFF9E5" },
-        { id: 2, name: "Bikanervala", logo: "/images/logos/bikanerwala.png", bgColor: "#F5F5F5" },
-        { id: 3, name: "Wow! Momo", logo: "/images/logos/Wow! Momo Logo.png", bgColor: "#FFF5F5" },
-        { id: 4, name: "Texas Chicken", logo: "https://upload.wikimedia.org/wikipedia/en/thumb/3/3d/Texas_Chicken_Logo.svg/1200px-Texas_Chicken_Logo.svg.png", bgColor: "#FFF9E5" },
-        { id: 5, name: "Burger King", logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cc/Burger_King_2020.svg/1200px-Burger_King_2020.svg.png", bgColor: "#FFF5F5" },
-        { id: 6, name: "Shaurma 1", logo: "https://masterbundles.com/wp-content/uploads/2023/03/shaurma-logo-684.jpg", bgColor: "#F5F5F5" }
-    ];
+const SimilarRestaurants = ({ onRestaurantClick, currentRestaurantCuisines }: SimilarRestaurantsProps) => {
+    const { id: currentRestaurantId } = useParams<{ id: string }>();
+    const [restaurants, setRestaurants] = useState<any[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchSimilar = async () => {
+            try {
+                const allRes = await restaurantService.getAllRestaurants();
+                
+                // Filter out current restaurant
+                let filtered = allRes.filter(r => r.id !== currentRestaurantId);
+
+                // Map to required format
+                let formatted = filtered.map(r => ({
+                    id: r.id,
+                    name: r.businessName,
+                    logo: r.profileImage || "/logo.svg",
+                    bgColor: ["#FFF9E5", "#F5F5F5", "#FFF5F5"][Math.floor(Math.random() * 3)],
+                    cuisines: r.cuisines?.split(',').map(c => c.trim()) || []
+                }));
+
+                // Sort by matching cuisines if available
+                if (currentRestaurantCuisines && currentRestaurantCuisines.length > 0) {
+                    formatted.sort((a, b) => {
+                        const aMatch = a.cuisines.filter(c => currentRestaurantCuisines.includes(c)).length;
+                        const bMatch = b.cuisines.filter(c => currentRestaurantCuisines.includes(c)).length;
+                        return bMatch - aMatch;
+                    });
+                }
+
+                // Take top 6
+                setRestaurants(formatted.slice(0, 6));
+            } catch (error) {
+                console.error("Error fetching similar restaurants:", error);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchSimilar();
+    }, [currentRestaurantId, currentRestaurantCuisines]);
+
+    if (loading || restaurants.length === 0) return null;
 
     return (
         <section className="bg-gray-100 py-10 md:py-20">

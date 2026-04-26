@@ -11,6 +11,15 @@ export interface Restaurant {
   longitude: number | null;
   type: string;
   phone?: string;
+  profileImage?: string;
+  bannerImage?: string;
+  rating: number;
+  reviewsCount: number;
+  minDeliveryTime: number;
+  maxDeliveryTime: number;
+  averagePrice: number;
+  cuisines?: string;
+  minOrderAmount: number;
   menuItems?: MenuItem[];
   menu_items?: MenuItem[]; // backend returns snake_case
 }

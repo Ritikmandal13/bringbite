@@ -9,8 +9,18 @@ model restaurants {
   type                 RestaurantType           @default(RESTAURANT)
   
   // Profile
-  profileImage         String?
+  profileImage         String?                  @db.LongText
+  bannerImage          String?                  @db.LongText
   primaryContact       String?
+  
+  // Details
+  rating               Float                    @default(0)
+  reviewsCount         Int                      @default(0)
+  minDeliveryTime      Int                      @default(30)
+  maxDeliveryTime      Int                      @default(45)
+  averagePrice         Float                    @default(200)
+  cuisines             String?                  @db.Text
+  minOrderAmount       Float                    @default(150)
   
   // Address Details (Step 1)
   address              String                   @db.Text
@@ -26,11 +36,11 @@ model restaurants {
   // Documents (Step 2)
   panNumber            String?
   panName              String?
-  panImage             String?
+  panImage             String?                  @db.LongText
   gstNumber            String?                  @unique
   fssaiNumber          String?                  @unique
   fssaiExpiry          DateTime?
-  fssaiImage           String?
+  fssaiImage           String?                  @db.LongText
   
   // Bank Details (Step 2)
   accountHolderName    String?
@@ -69,7 +79,7 @@ model categories {
   name        String
   slug        String       @unique
   description String?
-  image       String?
+  image       String?      @db.LongText
   sortOrder   Int          @default(0)
   isActive    Boolean      @default(true)
   createdAt   DateTime     @default(now())
@@ -86,8 +96,10 @@ model menu_items {
   categoryId          String
   name                String
   description         String                @db.Text
-  image               String
+  image               String                @db.LongText
   price               Float
+  originalPrice       Float?
+  discountPercentage  Float?
   available           Boolean               @default(true)
   veg                 Boolean               @default(true)
   popular             Boolean               @default(false)
@@ -113,11 +125,13 @@ model menu_customizations {
   menuItemId String
   name       String
   price      Float
+  status     String     @default("PENDING") // PENDING, APPROVED, REJECTED
   createdAt  DateTime   @default(now())
   updatedAt  DateTime   @updatedAt
   menu_items menu_items @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
 
   @@index([menuItemId])
+  @@index([status])
 }
 
 model tiffin_day_menus {
