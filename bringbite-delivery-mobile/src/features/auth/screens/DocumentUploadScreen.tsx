@@ -4,11 +4,13 @@ import {
   Text, 
   View, 
   TouchableOpacity, 
-  SafeAreaView,
   ScrollView,
   Platform,
-  Image
+  Image,
+  StatusBar,
 } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
@@ -16,11 +18,62 @@ import { useAppDispatch } from '../../../store/hooks';
 import { login } from '../../../store/slices/authSlice';
 import { useAlert } from '../../../context/AlertContext';
 
+const BRAND = '#E8500A';
+
+const STEPS = ['Profile Info', 'Bank Details', 'Documents'];
+
+// ─── Progress Indicator (3 steps) ─────────────────────────────────────────────
+
+const StepIndicator = ({ current }: { current: 0 | 1 | 2 }) => (
+  <View style={stepStyles.row}>
+    {STEPS.map((label, i) => {
+      const isCompleted = i < current;
+      const isCurrent = i === current;
+      return (
+        <React.Fragment key={label}>
+          <View style={stepStyles.item}>
+            <View style={[stepStyles.circle, (isCompleted || isCurrent) && stepStyles.circleActive]}>
+              {isCompleted ? (
+                <Ionicons name="checkmark" size={13} color="#fff" />
+              ) : (
+                <Text style={[stepStyles.num, isCurrent && stepStyles.numActive]}>{i + 1}</Text>
+              )}
+            </View>
+            <Text style={[stepStyles.label, isCurrent && stepStyles.labelActive, isCompleted && stepStyles.labelCompleted]}>{label}</Text>
+          </View>
+          {i < STEPS.length - 1 && (
+            <View style={[stepStyles.line, i < current && stepStyles.lineActive]} />
+          )}
+        </React.Fragment>
+      );
+    })}
+  </View>
+);
+
+const stepStyles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 14, paddingHorizontal: 16, backgroundColor: '#fff' },
+  item: { alignItems: 'center', flexDirection: 'row' },
+  circle: { width: 24, height: 24, borderRadius: 12, backgroundColor: '#E2E8F0', justifyContent: 'center', alignItems: 'center' },
+  circleActive: { backgroundColor: BRAND },
+  num: { fontSize: 11, fontWeight: '800', color: '#94A3B8' },
+  numActive: { color: '#fff' },
+  label: { fontSize: 11, fontWeight: '600', color: '#94A3B8', marginLeft: 5 },
+  labelActive: { color: BRAND, fontWeight: '700' },
+  labelCompleted: { color: BRAND, fontWeight: '600' },
+  line: { width: 24, height: 2.5, backgroundColor: '#E2E8F0', borderRadius: 2, marginHorizontal: 6 },
+  lineActive: { backgroundColor: BRAND },
+});
+
+// ─── Main Component ───────────────────────────────────────────────────────────
+
 const DocumentUploadScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
   const dispatch = useAppDispatch();
+  const insets = useSafeAreaInsets();
   const formData = (route.params as any)?.formData;
+  const bankDetails = (route.params as any)?.bankDetails;
+  const phone = (route.params as any)?.phone;
   const { showAlert } = useAlert();
 
   const [documents, setDocuments] = useState<{
@@ -67,9 +120,22 @@ const DocumentUploadScreen = () => {
   };
 
   const isAllUploaded = Object.values(documents).every(v => v !== null);
+  const uploadCount = Object.values(documents).filter(v => v !== null).length;
 
   const handleCompleteSignup = async () => {
     if (!isAllUploaded) return;
+
+    // Build the final registration payload including bank details
+    const registrationPayload = {
+      ...formData,
+      bankDetails: bankDetails ? {
+        accountHolderName: bankDetails.accountHolderName,
+        bankName: bankDetails.bankName,
+        accountNumber: bankDetails.accountNumber,
+        ifscCode: bankDetails.ifscCode,
+        accountType: bankDetails.accountType,
+      } : undefined,
+    };
 
     // Simulate Server API Call for uploading all image URIs and formData
     showAlert({
@@ -79,219 +145,179 @@ const DocumentUploadScreen = () => {
       onConfirm: async () => {
         // Log in as our newly registered unverified Dummy User
         const result = await dispatch(login({ 
-          ...route.params?.formData,
+          ...registrationPayload,
+          phone,
           isTest: true,
           avatar: documents.profilePhoto,
         }));
         if (login.fulfilled.match(result)) {
-          navigation.navigate('Home' as never);
+          navigation.navigate('Main' as never);
         }
       }
     });
   };
 
-  const UploadBox = ({ title, docKey }: { title: string, docKey: keyof typeof documents }) => {
-    const isUploaded = documents[docKey];
-
-    return (
-      <View style={styles.uploadSection}>
-        <Text style={styles.label}>{title} <Text style={styles.required}>*</Text></Text>
-        <TouchableOpacity 
-          style={[styles.uploadBox, isUploaded ? styles.uploadBoxSuccess : {}]} 
-          onPress={() => handleDocumentUpload(docKey)}
-          activeOpacity={0.7}
-        >
-          {isUploaded ? (
-             <View style={styles.uploadedContent}>
-               <Image source={{ uri: isUploaded }} style={styles.previewThumbnail} />
-               <View style={styles.uploadedTextContainer}>
-                 <Text style={styles.uploadedText}>Document Uploaded</Text>
-                 <Text style={styles.reuploadText}>Click to upload another replacing current</Text>
-               </View>
-               <Ionicons name="checkmark-circle" size={30} color="#059669" style={{ marginLeft: 'auto' }} />
-             </View>
-          ) : (
-            <>
-              <Ionicons name="cloud-upload-outline" size={40} color="#94A3B8" />
-              <Text style={styles.uploadMainText}>Click to upload</Text>
-              <Text style={styles.uploadSubText}>PNG, JPG up to 5MB</Text>
-            </>
-          )}
-        </TouchableOpacity>
-      </View>
-    );
-  };
+  const docList = [
+    { key: 'profilePhoto' as const, title: 'Profile Photo', icon: 'camera-outline' },
+    { key: 'panCard' as const, title: 'PAN Card', icon: 'card-outline' },
+    { key: 'aadharCard' as const, title: 'Aadhar Card', icon: 'finger-print-outline' },
+    { key: 'drivingLicense' as const, title: 'Driving License', icon: 'car-outline' },
+  ];
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <StatusBar barStyle="dark-content" translucent backgroundColor="transparent" />
+      <View style={{ flex: 1 }}>
+
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={24} color="#333" />
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+          <Ionicons name="arrow-back" size={20} color="#1C1C2E" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Upload Documents</Text>
-        <View style={{ width: 24 }} />
+        <View style={{ width: 32 }} />
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContainer} showsVerticalScrollIndicator={false}>
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Document Verification</Text>
-          <Text style={styles.sectionSubtitle}>Please upload clear photos of your documents</Text>
+      {/* Progress — step 2 active (Documents) */}
+      <StepIndicator current={2} />
+
+      <KeyboardAwareScrollView 
+        style={{ flex: 1 }} 
+        contentContainerStyle={styles.scrollContainer} 
+        showsVerticalScrollIndicator={false}
+        enableOnAndroid={true}
+        extraScrollHeight={100}
+      >
+        {/* Upload counter */}
+        <View style={styles.counterRow}>
+          <Text style={styles.counterText}>{uploadCount} of 4 uploaded</Text>
+          <View style={styles.counterBar}>
+            <View style={[styles.counterFill, { width: `${(uploadCount / 4) * 100}%` }]} />
+          </View>
         </View>
 
-        <UploadBox title="Profile Photo" docKey="profilePhoto" />
-        <UploadBox title="PAN Card Photo" docKey="panCard" />
-        <UploadBox title="Aadhar Card Photo" docKey="aadharCard" />
-        <UploadBox title="Driving License Photo" docKey="drivingLicense" />
+        {docList.map((doc) => {
+          const isUploaded = documents[doc.key];
+          return (
+            <TouchableOpacity 
+              key={doc.key}
+              style={[styles.uploadCard, isUploaded && styles.uploadCardDone]} 
+              onPress={() => handleDocumentUpload(doc.key)}
+              activeOpacity={0.7}
+            >
+              {isUploaded ? (
+                <View style={styles.uploadedRow}>
+                  <Image source={{ uri: isUploaded }} style={styles.thumb} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.uploadedTitle}>{doc.title}</Text>
+                    <Text style={styles.uploadedSub}>Tap to replace</Text>
+                  </View>
+                  <Ionicons name="checkmark-circle" size={24} color="#10B981" />
+                </View>
+              ) : (
+                <View style={styles.emptyRow}>
+                  <View style={styles.emptyIcon}>
+                    <Ionicons name={doc.icon as any} size={22} color="#94A3B8" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.emptyTitle}>{doc.title} <Text style={{ color: '#EF4444' }}>*</Text></Text>
+                    <Text style={styles.emptySub}>PNG, JPG up to 5MB</Text>
+                  </View>
+                  <Ionicons name="cloud-upload-outline" size={22} color={BRAND} />
+                </View>
+              )}
+            </TouchableOpacity>
+          );
+        })}
+      </KeyboardAwareScrollView>
 
-      </ScrollView>
-
-      {/* Footer Complete Button */}
-      <View style={styles.footer}>
+      {/* Footer — fixed at bottom */}
+      <View style={[styles.footer, { paddingBottom: Platform.OS === 'ios' ? Math.max(insets.bottom, 20) : 28 }]}>
         <TouchableOpacity 
-          style={[styles.completeButton, !isAllUploaded && styles.completeButtonDisabled]} 
+          style={[styles.completeBtn, !isAllUploaded && styles.completeBtnDisabled]} 
           onPress={handleCompleteSignup}
           disabled={!isAllUploaded}
+          activeOpacity={0.85}
         >
-          <Text style={styles.completeText}>Complete Signup</Text>
+          <Ionicons name="checkmark-circle" size={20} color="#fff" style={{ marginRight: 8 }} />
+          <Text style={styles.completeTxt}>Complete Signup</Text>
         </TouchableOpacity>
+      </View>
       </View>
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F4F6F9',
-  },
+  container: { flex: 1, backgroundColor: '#F8FAFC' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingTop: Platform.OS === 'android' ? 40 : 20,
-    paddingBottom: 20,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 12,
     backgroundColor: '#fff',
-    borderBottomWidth: 1,
-    borderBottomColor: '#eee',
   },
-  backButton: {
-    padding: 5,
+  backBtn: {
+    width: 32, height: 32, borderRadius: 10,
+    backgroundColor: '#F1F5F9',
+    justifyContent: 'center', alignItems: 'center',
   },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#333',
-  },
-  scrollContainer: {
-    padding: 20,
-    paddingBottom: 40,
-  },
-  sectionHeader: {
-    marginBottom: 25,
-  },
-  sectionTitle: {
-    fontSize: 22,
-    fontWeight: 'bold',
-    color: '#0F172A',
-    marginBottom: 5,
-  },
-  sectionSubtitle: {
-    fontSize: 14,
-    color: '#64748B',
-  },
-  uploadSection: {
+  headerTitle: { fontSize: 16, fontWeight: '800', color: '#1C1C2E' },
+  scrollContainer: { padding: 20, paddingBottom: 20 },
+
+  // Counter
+  counterRow: { marginBottom: 20 },
+  counterText: { fontSize: 13, fontWeight: '700', color: '#64748B', marginBottom: 8 },
+  counterBar: { height: 4, backgroundColor: '#E2E8F0', borderRadius: 2, overflow: 'hidden' },
+  counterFill: { height: '100%', backgroundColor: BRAND, borderRadius: 2 },
+
+  // Upload cards
+  uploadCard: {
     backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 15,
-    marginBottom: 15,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#334155',
+    borderRadius: 14,
+    padding: 14,
     marginBottom: 12,
+    borderWidth: 1.5,
+    borderColor: '#E2E8F0',
+    borderStyle: 'dashed' as any,
   },
-  required: {
-    color: '#EF4444',
+  uploadCardDone: {
+    borderColor: '#A7F3D0',
+    borderStyle: 'solid' as any,
+    backgroundColor: '#F0FDF4',
   },
-  uploadBox: {
-    borderWidth: 2,
-    borderColor: '#CBD5E1',
-    borderStyle: 'dashed',
-    borderRadius: 8,
-    paddingVertical: 35,
-    paddingHorizontal: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#F8FAFC',
+  uploadedRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  thumb: { width: 44, height: 44, borderRadius: 10, backgroundColor: '#E2E8F0' },
+  uploadedTitle: { fontSize: 14, fontWeight: '700', color: '#1C1C2E' },
+  uploadedSub: { fontSize: 12, color: '#64748B', marginTop: 2 },
+  emptyRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  emptyIcon: {
+    width: 44, height: 44, borderRadius: 10,
+    backgroundColor: '#F1F5F9',
+    justifyContent: 'center', alignItems: 'center',
   },
-  uploadBoxSuccess: {
-    borderColor: '#34D399',
-    backgroundColor: '#ECFDF5',
-    borderStyle: 'solid',
-    paddingVertical: 15, // Reduce padding for horizontal layout
-  },
-  uploadedContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    width: '100%',
-  },
-  previewThumbnail: {
-    width: 50,
-    height: 50,
-    borderRadius: 8,
-    marginRight: 15,
-    backgroundColor: '#e2e8f0',
-  },
-  uploadedTextContainer: {
-    flex: 1,
-  },
-  uploadMainText: {
-    fontSize: 16,
-    color: '#64748B',
-    marginTop: 10,
-    fontWeight: '500',
-  },
-  uploadSubText: {
-    fontSize: 12,
-    color: '#94A3B8',
-    marginTop: 5,
-  },
-  uploadedText: {
-    fontSize: 16,
-    color: '#059669',
-    fontWeight: 'bold',
-  },
-  reuploadText: {
-    fontSize: 12,
-    color: '#64748B',
-    marginTop: 3,
-  },
+  emptyTitle: { fontSize: 14, fontWeight: '700', color: '#1C1C2E' },
+  emptySub: { fontSize: 12, color: '#94A3B8', marginTop: 2 },
+
+  // Footer
   footer: {
     backgroundColor: '#fff',
-    padding: 20,
-    paddingBottom: Platform.OS === 'ios' ? 30 : 20,
+    paddingHorizontal: 16,
+    paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
+    borderTopColor: '#F0F0F0',
   },
-  completeButton: {
-    backgroundColor: '#059669', 
-    paddingVertical: 15,
-    borderRadius: 8,
-    alignItems: 'center',
+  completeBtn: {
+    backgroundColor: BRAND,
+    flexDirection: 'row', justifyContent: 'center', alignItems: 'center',
+    paddingVertical: 15, borderRadius: 14,
+    shadowColor: BRAND, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.25, shadowRadius: 8,
+    elevation: 4,
   },
-  completeButtonDisabled: {
-    backgroundColor: '#94A3B8', 
-  },
-  completeText: {
-    color: '#fff',
-    fontSize: 18,
-    fontWeight: 'bold',
-  }
+  completeBtnDisabled: { backgroundColor: '#94A3B8', shadowOpacity: 0 },
+  completeTxt: { color: '#fff', fontSize: 16, fontWeight: '800' },
 });
 
 export default DocumentUploadScreen;

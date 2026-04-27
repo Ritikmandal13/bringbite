@@ -17,38 +17,73 @@ import Colors from '../../../constants/Colors';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { login, requestOtp } from '../../../store/slices/authSlice';
 import { useAlert } from '../../../context/AlertContext';
+import { phoneSchema, otpSchema } from '../../../validation/schemas';
 
 const LoginScreen = () => {
   const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
+  const [phoneError, setPhoneError] = useState('');
+  const [otpError, setOtpError] = useState('');
   const otpInputRef = useRef<TextInput>(null);
   const navigation = useNavigation();
   const dispatch = useAppDispatch();
   const { isLoading, error } = useAppSelector(state => state.auth);
   const { showAlert } = useAlert();
 
+  const handlePhoneChange = (val: string) => {
+    setPhone(val);
+    if (val.length > 0) {
+      const result = phoneSchema.safeParse({ phone: val });
+      if (!result.success) {
+        setPhoneError(result.error.issues[0].message);
+      } else {
+        setPhoneError('');
+      }
+    } else {
+      setPhoneError('');
+    }
+  };
+
+  const handleOtpChange = (val: string) => {
+    setOtp(val);
+    if (val.length > 0) {
+      const result = otpSchema.safeParse({ otp: val });
+      if (!result.success) {
+        setOtpError(result.error.issues[0].message);
+      } else {
+        setOtpError('');
+      }
+    } else {
+      setOtpError('');
+    }
+  };
+
   const handleSendOtp = async () => {
-    if (!phone || phone.length < 10) {
-      showAlert({ title: 'Error', message: 'Please enter a valid phone number', type: 'error' });
+    const result = phoneSchema.safeParse({ phone });
+    if (!result.success) {
+      setPhoneError(result.error.issues[0].message);
       return;
     }
+    setPhoneError('');
 
     // Instantly bypass network call for ALL numbers during development to prevent hangs
     setOtpSent(true);
   };
 
   const handleLogin = async () => {
-    if (!otp || otp.length < 6) {
-      showAlert({ title: 'Error', message: 'Please enter the fully 6-digit OTP', type: 'error' });
+    const result = otpSchema.safeParse({ otp });
+    if (!result.success) {
+      setOtpError(result.error.issues[0].message);
       return;
     }
+    setOtpError('');
 
     // Treat '1234567890' as our existing tester account that goes to dashboard
     if (phone === '1234567890') {
-      const result = await dispatch(login({ email: phone, password: otp }));
-      if (login.fulfilled.match(result)) {
-        navigation.navigate('Home' as never);
+      const loginResult = await dispatch(login({ email: phone, password: otp }));
+      if (login.fulfilled.match(loginResult)) {
+        navigation.navigate('Main' as never);
       } else {
         showAlert({ title: 'Login Failed', message: error || 'Invalid OTP', type: 'error' });
       }
@@ -56,7 +91,7 @@ const LoginScreen = () => {
     }
 
     // Treat ANY OTHER NUMBER as a new unregistered partner and take them to Registration
-    navigation.navigate('Registration' as never, { phone } as never);
+    (navigation as any).navigate('Registration', { phone });
   };
 
   return (
@@ -113,9 +148,10 @@ const LoginScreen = () => {
                     keyboardType="phone-pad"
                     maxLength={10}
                     value={phone}
-                    onChangeText={setPhone}
+                    onChangeText={handlePhoneChange}
                   />
                 </View>
+                {phoneError ? <Text style={styles.errorText}>{phoneError}</Text> : null}
               </View>
 
               <TouchableOpacity 
@@ -151,7 +187,7 @@ const LoginScreen = () => {
                   <TextInput 
                     ref={otpInputRef}
                     value={otp}
-                    onChangeText={setOtp}
+                    onChangeText={handleOtpChange}
                     keyboardType="number-pad"
                     maxLength={6}
                     style={styles.hiddenOtpInput}
@@ -163,6 +199,7 @@ const LoginScreen = () => {
                    <Text style={styles.changePhoneText}>Change Number</Text>
                 </TouchableOpacity>
               </View>
+              {otpError ? <Text style={[styles.errorText, { marginTop: -10, marginBottom: 15 }]}>{otpError}</Text> : null}
 
               <TouchableOpacity 
                 style={[styles.button, (!otp || otp.length < 4 || isLoading) && styles.disabledButton]}
@@ -356,5 +393,12 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: 'bold',
     color: '#333'
+  },
+  errorText: {
+    color: '#EF4444',
+    fontSize: 12,
+    marginTop: 6,
+    marginLeft: 4,
+    fontWeight: '500'
   }
 });

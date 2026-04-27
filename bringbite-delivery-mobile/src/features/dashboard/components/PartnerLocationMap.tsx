@@ -683,7 +683,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     overflow: 'hidden',
-    borderRadius: 24,
     backgroundColor: '#1d2c4d',
   },
   mapWrapper: {

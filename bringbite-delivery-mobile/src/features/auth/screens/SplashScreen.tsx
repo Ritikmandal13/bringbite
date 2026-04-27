@@ -110,7 +110,7 @@ const SplashScreen = ({ navigation, onFinish }: any) => {
           if (onFinish) {
             onFinish();
           } else if (navigation) {
-            navigation.replace('Login');
+            navigation.replace('Main');
           }
         }, 200);
       });

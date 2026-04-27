@@ -8,6 +8,7 @@ import TasksScreen from '../features/tasks/screens/TasksScreen';
 import EarningsScreen from '../features/earnings/screens/EarningsScreen';
 import StatsScreen from '../features/stats/screens/StatsScreen';
 import ProfileScreen from '../features/profile/screens/ProfileScreen';
+import { useOrderModal } from '../context/OrderModalContext';
 
 const BRAND = {
   orange: '#E8500A',
@@ -19,13 +20,18 @@ const BRAND = {
 const Tab = createBottomTabNavigator();
 
 const TabNavigator = () => {
+  const { showOrderModal, activeOrder } = useOrderModal();
+
+  // Hide tab bar when the full-screen order overlay or active delivery sheet is showing
+  const hideTabBar = showOrderModal || !!activeOrder;
+
   return (
     <View style={{ flex: 1 }}>
       <Tab.Navigator
         screenOptions={{
           headerShown: false,
           tabBarShowLabel: true,
-          tabBarStyle: styles.tabBar,
+          tabBarStyle: hideTabBar ? { display: 'none' } : styles.tabBar,
           tabBarActiveTintColor: BRAND.orange,
           tabBarInactiveTintColor: '#94A3B8',
           tabBarLabelStyle: styles.tabBarLabel,

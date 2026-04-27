@@ -25,6 +25,11 @@ const ProfileScreen = () => {
     </TouchableOpacity>
   );
 
+  const toTitleCase = (str: string) => {
+    if (!str) return '';
+    return str.toLowerCase().split(' ').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       {/* Safe Area Header */}
@@ -40,7 +45,7 @@ const ProfileScreen = () => {
         <TouchableOpacity onPress={() => (navigation as any).navigate('ProfileDetails')} style={styles.profileHeaderContent}>
           <View>
              <View style={styles.nameRow}>
-                <Text style={styles.userName} numberOfLines={1}>{user?.fullName || 'User'}</Text>
+                <Text style={styles.userName} numberOfLines={1}>{toTitleCase(user?.fullName || 'Karan Mehta')}</Text>
                 <Ionicons name="chevron-forward" size={18} color="#0F172A" />
              </View>
              <Text style={styles.userId}>{user?.id || 'DEL000000'}</Text>
