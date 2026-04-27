@@ -38,6 +38,11 @@ const ProfileDetailsScreen = () => {
     <Text style={styles.sectionTitle}>{title}</Text>
   );
 
+  const toTitleCase = (str: string) => {
+    if (!str) return '';
+    return str.toLowerCase().split(' ').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+  };
+
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       {/* Top Banner / Avatar */}
@@ -56,7 +61,7 @@ const ProfileDetailsScreen = () => {
         <SectionHeader title="Rider details" />
         <View style={styles.card}>
           <InfoRow 
-            label={`${user?.fullName} (${user?.id})`} 
+            label={`${toTitleCase(user?.fullName || 'Karan Mehta')} (${user?.id || 'DEL000000'})`} 
             value="" 
             isLabelBold 
           />
@@ -98,7 +103,7 @@ const ProfileDetailsScreen = () => {
           <InfoRow label="Phone" value={`+91 ${user?.phone}`} />
           <InfoRow label="Email" value={user?.email} />
           <InfoRow label="Aadhar Card Number" value={user?.aadharNumber} />
-          <InfoRow label="Rating" value={user?.rating > 0 ? user.rating.toFixed(1) : '-'} />
+          <InfoRow label="Rating" value={user?.rating && user.rating > 0 ? user.rating.toFixed(1) : '-'} />
           <InfoRow label="Wallet Balance" value={`₹${user?.walletBalance ?? '0.00'}`} />
           <InfoRow label="Status" value={user?.isVerified ? 'Active' : 'Pending'} isLast />
         </View>

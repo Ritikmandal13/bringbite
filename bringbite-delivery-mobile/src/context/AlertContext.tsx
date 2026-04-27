@@ -53,7 +53,7 @@ export const AlertProvider = ({ children }: { children: ReactNode }) => {
 
   const getIcon = () => {
     switch (options.type) {
-      case 'success': return <Ionicons name="checkmark-circle" size={50} color="#10B981" />;
+      case 'success': return <Ionicons name="checkmark-circle" size={50} color={Colors.light.primary} />;
       case 'error': return <Ionicons name="close-circle" size={50} color="#EF4444" />;
       case 'warning': return <Ionicons name="alert-circle" size={50} color="#F59E0B" />;
       case 'info':
@@ -63,7 +63,7 @@ export const AlertProvider = ({ children }: { children: ReactNode }) => {
 
   const getButtonColor = () => {
     switch (options.type) {
-      case 'success': return '#10B981';
+      case 'success': return Colors.light.primary;
       case 'error': return '#EF4444';
       case 'warning': return '#F59E0B';
       case 'info':
