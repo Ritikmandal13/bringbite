@@ -1,2 +1,2 @@
-import DashboardScreen from '@/features/dashboard/DashboardScreen';
-export default DashboardScreen;
+import OrdersScreen from '@/features/orders/OrdersScreen';
+export default OrdersScreen;

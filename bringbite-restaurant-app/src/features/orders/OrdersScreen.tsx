@@ -1,162 +1,179 @@
 import React, { useState } from 'react';
 import {
-  View, Text, FlatList, TouchableOpacity,
-  RefreshControl, ActivityIndicator, StyleSheet,
+  View, Text, TouchableOpacity,
+  StyleSheet, ScrollView, SafeAreaView, Platform, StatusBar
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Clock, CheckCircle, Package } from 'lucide-react-native';
-import { useOrders } from '@/hooks';
-import { COLORS } from '@/constants/colors';
+import { 
+  Search, 
+  Menu, 
+  MapPin, 
+  ChevronRight,
+} from 'lucide-react-native';
+import { THEME } from '@/constants/theme';
 
-const STATUS_TABS = [
-  { key: undefined,   label: 'All' },
-  { key: 'PENDING',   label: 'Pending' },
-  { key: 'ACCEPTED',  label: 'Accepted' },
-  { key: 'PREPARING', label: 'Preparing' },
-  { key: 'READY',     label: 'Ready' },
-  { key: 'COMPLETED', label: 'Done' },
-] as const;
-
-const STATUS_COLOR: Record<string, string> = {
-  PENDING:   '#F59E0B',
-  ACCEPTED:  '#3B82F6',
-  PREPARING: '#8B5CF6',
-  READY:     '#10B981',
-  COMPLETED: '#6B7280',
-  CANCELLED: '#EF4444',
-};
+const STATUS_TABS = ['Preparing', 'Ready', 'Out for delivery'];
 
 export default function OrdersScreen() {
   const router = useRouter();
-  const [activeStatus, setActiveStatus] = useState<string | undefined>(undefined);
-  const { orders, loading, error, refetch, updateStatus, updating } = useOrders(activeStatus);
-
-  const renderOrder = ({ item }: { item: any }) => (
-    <TouchableOpacity
-      style={styles.card}
-      onPress={() => router.push(`/order/${item.id}`)}
-      activeOpacity={0.8}
-    >
-      <View style={styles.cardHeader}>
-        <Text style={styles.orderId}>#{item.id?.slice(-6).toUpperCase()}</Text>
-        <View style={[styles.badge, { backgroundColor: STATUS_COLOR[item.status] + '20' }]}>
-          <Text style={[styles.badgeText, { color: STATUS_COLOR[item.status] }]}>
-            {item.status}
-          </Text>
-        </View>
-      </View>
-
-      <Text style={styles.customerName}>{item.customerName}</Text>
-      <Text style={styles.address} numberOfLines={1}>{item.customerAddress}</Text>
-
-      <View style={styles.cardFooter}>
-        <Text style={styles.amount}>₹{item.totalAmount}</Text>
-        <View style={styles.actions}>
-          {item.status === 'PENDING' && (
-            <TouchableOpacity
-              style={[styles.actionBtn, { backgroundColor: '#10B981' }]}
-              onPress={() => updateStatus(item.id, 'ACCEPTED')}
-              disabled={updating}
-            >
-              <CheckCircle size={14} color="#fff" />
-              <Text style={styles.actionText}>Accept</Text>
-            </TouchableOpacity>
-          )}
-          {item.status === 'ACCEPTED' && (
-            <TouchableOpacity
-              style={[styles.actionBtn, { backgroundColor: '#8B5CF6' }]}
-              onPress={() => updateStatus(item.id, 'PREPARING')}
-              disabled={updating}
-            >
-              <Clock size={14} color="#fff" />
-              <Text style={styles.actionText}>Preparing</Text>
-            </TouchableOpacity>
-          )}
-          {item.status === 'PREPARING' && (
-            <TouchableOpacity
-              style={[styles.actionBtn, { backgroundColor: '#3B82F6' }]}
-              onPress={() => updateStatus(item.id, 'READY')}
-              disabled={updating}
-            >
-              <Package size={14} color="#fff" />
-              <Text style={styles.actionText}>Ready</Text>
-            </TouchableOpacity>
-          )}
-        </View>
-      </View>
-    </TouchableOpacity>
-  );
+  const [activeStatus, setActiveStatus] = useState('Preparing');
+  const [isOnline, setIsOnline] = useState(false);
 
   return (
-    <View style={styles.container}>
-      <FlatList
-        horizontal
-        data={STATUS_TABS}
-        keyExtractor={i => i.label}
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.tabs}
-        renderItem={({ item }) => (
-          <TouchableOpacity
-            style={[styles.tab, activeStatus === item.key && styles.tabActive]}
-            onPress={() => setActiveStatus(item.key)}
-          >
-            <Text style={[styles.tabText, activeStatus === item.key && styles.tabTextActive]}>
-              {item.label}
-            </Text>
-          </TouchableOpacity>
-        )}
-      />
-
-      {loading && orders.length === 0 ? (
-        <ActivityIndicator size="large" color={COLORS.primary} style={{ marginTop: 40 }} />
-      ) : error ? (
-        <View style={styles.center}>
-          <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity onPress={refetch} style={styles.retryBtn}>
-            <Text style={styles.retryText}>Retry</Text>
-          </TouchableOpacity>
-        </View>
-      ) : (
-        <FlatList
-          data={orders}
-          keyExtractor={i => i.id}
-          renderItem={renderOrder}
-          contentContainerStyle={styles.list}
-          refreshControl={<RefreshControl refreshing={loading} onRefresh={refetch} />}
-          ListEmptyComponent={
-            <View style={styles.center}>
-              <Text style={styles.emptyText}>No orders found</Text>
+    <View style={styles.outerContainer}>
+      <StatusBar barStyle="dark-content" />
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.container}>
+          {/* --- HEADER --- */}
+          <View style={styles.header}>
+            <View style={styles.headerInfo}>
+              <View style={styles.row}>
+                <Text style={styles.title}>Arjun</Text>
+                <ChevronRight size={20} color={THEME.colors.primary} strokeWidth={4} />
+              </View>
+              <View style={styles.locationRow}>
+                <MapPin size={12} color="#94A3B8" />
+                <Text style={styles.locationText} numberOfLines={1}>
+                  nagpur, wardha, Mah...
+                </Text>
+              </View>
             </View>
-          }
-        />
-      )}
+
+            <View style={styles.headerActions}>
+              <TouchableOpacity 
+                onPress={() => router.push('/manage/status')}
+                style={styles.statusPill}
+              >
+                <View style={[styles.dot, { backgroundColor: isOnline ? '#10B981' : '#94A3B8' }]} />
+                <Text style={styles.statusText}>{isOnline ? 'Online' : 'Offline'}</Text>
+                <ChevronRight size={14} color="#94A3B8" />
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.iconBtn}>
+                <Search size={26} color="#0F172A" strokeWidth={2.5} />
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.iconBtn}>
+                <Menu size={26} color="#0F172A" strokeWidth={2.5} />
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* --- TABS (PRIMARY ORANGE THEME) --- */}
+          <View style={styles.tabsContainer}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabsScroll}>
+              {STATUS_TABS.map(tab => (
+                <TouchableOpacity
+                  key={tab}
+                  onPress={() => setActiveStatus(tab)}
+                  style={[
+                    styles.tab,
+                    activeStatus === tab && styles.tabActive
+                  ]}
+                >
+                  <Text style={[
+                    styles.tabText,
+                    activeStatus === tab && styles.tabActiveText
+                  ]}>
+                    {tab}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+
+          {/* --- CONTENT --- */}
+          <View style={styles.content}>
+            <View style={styles.contentHeader}>
+              <Text style={styles.contentTitle}>{activeStatus} orders</Text>
+              <Text style={styles.countText}>0 active</Text>
+            </View>
+
+            <View style={styles.emptyContainer}>
+              <View style={styles.emptyIconCircle}>
+                 <MapPin size={40} color={THEME.colors.primary + '40'} />
+              </View>
+              <Text style={styles.emptyText}>No orders in {activeStatus.toLowerCase()}</Text>
+            </View>
+          </View>
+        </View>
+      </SafeAreaView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F9FAFB' },
-  tabs: { paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
-  tab: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20, backgroundColor: '#fff', borderWidth: 1, borderColor: '#E5E7EB' },
-  tabActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
-  tabText: { fontSize: 13, fontWeight: '600', color: '#6B7280' },
-  tabTextActive: { color: '#fff' },
-  list: { padding: 16, gap: 12 },
-  card: { backgroundColor: '#fff', borderRadius: 12, padding: 16, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 8, elevation: 2 },
-  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-  orderId: { fontSize: 15, fontWeight: '800', color: '#111827' },
-  badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
-  badgeText: { fontSize: 11, fontWeight: '700' },
-  customerName: { fontSize: 14, fontWeight: '600', color: '#374151', marginBottom: 2 },
-  address: { fontSize: 12, color: '#9CA3AF', marginBottom: 12 },
-  cardFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  amount: { fontSize: 16, fontWeight: '800', color: COLORS.primary },
-  actions: { flexDirection: 'row', gap: 8 },
-  actionBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8 },
-  actionText: { color: '#fff', fontSize: 12, fontWeight: '700' },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 60 },
-  errorText: { color: '#EF4444', fontSize: 14, marginBottom: 12 },
-  retryBtn: { backgroundColor: COLORS.primary, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 8 },
-  retryText: { color: '#fff', fontWeight: '700' },
-  emptyText: { color: '#9CA3AF', fontSize: 15 },
+  outerContainer: { flex: 1, backgroundColor: '#fff' },
+  safeArea: { 
+    flex: 1, 
+    paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0 
+  },
+  container: { flex: 1 },
+  
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  headerInfo: { flex: 1 },
+  row: { flexDirection: 'row', alignItems: 'center' },
+  title: { 
+    fontSize: 28, 
+    fontWeight: '900', 
+    color: THEME.colors.secondary, 
+    marginRight: 2,
+    letterSpacing: -1,
+  },
+  locationRow: { flexDirection: 'row', alignItems: 'center', marginTop: 2 },
+  locationText: { fontSize: 12, color: THEME.colors.text.muted, fontWeight: 'bold', marginLeft: 4, maxWidth: 160 },
+  
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  statusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: THEME.colors.white,
+    borderWidth: 1.5,
+    borderColor: '#E2E8F0',
+    borderRadius: THEME.borderRadius.lg,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    gap: 6,
+  },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  statusText: { fontSize: 13, fontWeight: '800', color: '#1E293B' },
+  iconBtn: { padding: 4 },
+
+  tabsContainer: { backgroundColor: THEME.colors.white },
+  tabsScroll: { paddingHorizontal: THEME.spacing.md, paddingVertical: 15, gap: 12 },
+  tab: {
+    paddingHorizontal: 28,
+    paddingVertical: 16,
+    borderRadius: THEME.borderRadius.xl,
+    backgroundColor: THEME.colors.background,
+    borderWidth: 1,
+    borderColor: '#F1F5F9',
+  },
+  tabActive: {
+    backgroundColor: THEME.colors.primary,
+    borderColor: THEME.colors.primary,
+  },
+  tabText: { fontSize: 15, fontWeight: '800', color: THEME.colors.text.light },
+  tabActiveText: { color: THEME.colors.white },
+
+  content: { flex: 1, paddingHorizontal: THEME.spacing.md, paddingTop: 30 },
+  contentHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 50 },
+  contentTitle: { fontSize: 20, fontWeight: '900', color: THEME.colors.text.main },
+  countText: { fontSize: 13, fontWeight: '800', color: THEME.colors.text.muted },
+  
+  emptyContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingBottom: 150 },
+  emptyIconCircle: { 
+    width: 80, 
+    height: 80, 
+    borderRadius: 40, 
+    backgroundColor: THEME.colors.primary + '10', 
+    alignItems: 'center', 
+    justifyContent: 'center',
+    marginBottom: 20 
+  },
+  emptyText: { fontSize: 18, fontWeight: '800', color: '#CBD5E1', textAlign: 'center' },
 });
