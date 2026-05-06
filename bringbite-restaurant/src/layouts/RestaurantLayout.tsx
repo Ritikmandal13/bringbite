@@ -5,7 +5,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Routes, Route, useNavigate, useLocation, Link } from 'react-router-dom';
 import {
     LayoutDashboard, ShoppingBag, Utensils, Settings as SettingsIcon,
-    BarChart3, HelpCircle, Menu, X, Wallet, LogOut
+    BarChart3, HelpCircle, X, Wallet, LogOut, Bell,
+    Clock, Smartphone
 } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { logout } from '../store/slices/authSlice';
@@ -25,6 +26,7 @@ const RestaurantLayout = () => {
     const { restaurant, isAuthenticated } = useAppSelector(state => state.auth);
     const { info: restaurantInfo } = useAppSelector(state => state.restaurant);
     const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+    const [hasNewNotifications, setHasNewNotifications] = useState(true);
 
     useEffect(() => {
         if (!isAuthenticated) {
@@ -32,7 +34,6 @@ const RestaurantLayout = () => {
         }
     }, [isAuthenticated, navigate]);
 
-    // Safety check - if not authenticated, don't render
     if (!isAuthenticated) {
         return null;
     }
@@ -44,7 +45,7 @@ const RestaurantLayout = () => {
 
     const menuItems = [
         { name: 'Dashboard', path: '/manage', icon: LayoutDashboard },
-        { name: 'Orders', path: '/manage/orders', icon: ShoppingBag },
+        { name: 'Active Orders', path: '/manage/orders', icon: ShoppingBag, count: 3 },
         { name: 'Menu Editor', path: '/manage/menu', icon: Utensils },
         { name: 'Earnings', path: '/manage/earnings', icon: Wallet },
         { name: 'Analytics', path: '/manage/analytics', icon: BarChart3 },
@@ -52,83 +53,134 @@ const RestaurantLayout = () => {
     ];
 
     const SidebarContent = () => (
-        <div className="p-6 md:p-8 flex flex-col h-full uppercase tracking-tighter">
-            {/* Restaurant Info */}
-            <div className="mb-4 pb-4 border-b border-slate-700/50">
-                <div className="w-16 h-16 bg-primary rounded-2xl flex items-center justify-center mb-4 shadow-xl shadow-primary/20">
-                    <Utensils size={32} className="text-white" />
+        <div className="flex flex-col h-full uppercase tracking-tighter">
+            {/* Brand Logo Section */}
+            <div className="p-8 pb-10">
+                <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 bg-gradient-to-tr from-primary to-primary-dark rounded-[1.2rem] flex items-center justify-center shadow-xl shadow-primary/20 animate-pulse-soft">
+                        <Utensils size={24} className="text-white" />
+                    </div>
+                    <div>
+                        <h3 className="font-bold text-xl text-white tracking-tighter leading-none mb-1">BRINGBITE</h3>
+                        <div className="flex items-center gap-2">
+                            <span className="flex h-2 w-2 rounded-full bg-emerald-500"></span>
+                            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Partner HQ</span>
+                        </div>
+                    </div>
                 </div>
-                <h3 className="font-semibold text-xl text-white mb-1 truncate">{restaurant?.businessName || restaurantInfo?.name || 'Restaurant'}</h3>
-                <p className="text-slate-400 text-[10px] font-bold uppercase tracking-widest">Restaurant Dashboard</p>
             </div>
 
-            {/* Navigation */}
-            <div className="mb-4 flex-1">
-                <p className="text-slate-500 text-[10px] font-semibold uppercase tracking-[0.2em] mb-4">Management</p>
-                <nav className="space-y-2">
-                    {menuItems.map((item) => {
-                        const isActive = location.pathname === item.path;
-                        return (
-                            <Link
-                                to={item.path}
-                                key={item.name}
-                                onClick={() => setIsMobileSidebarOpen(false)}
-                                className={`flex items-center gap-4 p-4 rounded-2xl cursor-pointer transition-all relative group overflow-hidden ${isActive
-                                    ? 'bg-primary text-white shadow-xl shadow-primary/30'
-                                    : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
-                                    }`}
-                            >
-                                <item.icon size={20} className={`relative z-10 ${isActive ? '' : 'group-hover:scale-110 transition-transform group-hover:text-primary'}`} />
-                                <span className="relative z-10 font-semibold text-[11px] uppercase tracking-[0.2em]">{item.name}</span>
-                                {isActive && (
-                                    <motion.div
-                                        layoutId="sidebar-bubble"
-                                        className="absolute inset-0 bg-primary shadow-inner"
-                                        transition={{ type: 'spring', bounce: 0.2, duration: 0.6 }}
-                                    />
-                                )}
-                            </Link>
-                        );
-                    })}
-                </nav>
+            {/* Navigation Management */}
+            <div className="flex-1 px-4 space-y-8">
+                <div>
+                    <p className="px-5 text-slate-500 text-[10px] font-bold uppercase tracking-[0.3em] mb-6 opacity-50">Operational Hub</p>
+                    <nav className="space-y-1.5">
+                        {menuItems.map((item) => {
+                            const isActive = location.pathname === item.path;
+                            return (
+                                <Link
+                                    to={item.path}
+                                    key={item.name}
+                                    onClick={() => setIsMobileSidebarOpen(false)}
+                                    className={`flex items-center justify-between p-4 rounded-2xl cursor-pointer transition-all relative group ${isActive
+                                        ? 'bg-primary text-white shadow-xl shadow-primary/30 ring-1 ring-white/10'
+                                        : 'text-slate-400 hover:text-white hover:bg-white/5'
+                                        }`}
+                                >
+                                    <div className="flex items-center gap-4 relative z-10">
+                                        <item.icon size={19} className={`${isActive ? '' : 'group-hover:scale-110 transition-transform group-hover:text-primary'}`} />
+                                        <span className="font-bold text-[11px] uppercase tracking-[0.15em]">{item.name}</span>
+                                    </div>
+                                    
+                                    {(item.count ?? 0) > 0 && (
+                                        <span className={`relative z-10 px-2 py-0.5 rounded-lg text-[9px] font-black ${isActive ? 'bg-white text-primary' : 'bg-primary/20 text-primary'}`}>
+                                            {item.count}
+                                        </span>
+                                    )}
+
+                                    {isActive && (
+                                        <motion.div
+                                            layoutId="sidebar-active-pill"
+                                            className="absolute inset-0 bg-primary rounded-2xl shadow-inner"
+                                            transition={{ type: 'spring', bounce: 0.15, duration: 0.5 }}
+                                        />
+                                    )}
+                                </Link>
+                            );
+                        })}
+                    </nav>
+                </div>
+
+                {/* Quick Shortcuts */}
+                <div className="px-5 pt-4">
+                     <p className="text-slate-500 text-[10px] font-bold uppercase tracking-[0.3em] mb-6 opacity-50">Quick Actions</p>
+                     <div className="grid grid-cols-2 gap-3">
+                         <button className="flex flex-col items-center justify-center p-4 rounded-2xl bg-white/5 border border-white/5 hover:border-white/10 hover:bg-white/10 transition-all gap-2 group">
+                             <Bell size={18} className="text-slate-400 group-hover:text-primary transition-colors" />
+                             <span className="text-[8px] font-bold text-slate-500 uppercase tracking-widest">Alerts</span>
+                         </button>
+                         <button className="flex flex-col items-center justify-center p-4 rounded-2xl bg-white/5 border border-white/5 hover:border-white/10 hover:bg-white/10 transition-all gap-2 group">
+                             <Smartphone size={18} className="text-slate-400 group-hover:text-primary transition-colors" />
+                             <span className="text-[8px] font-bold text-slate-500 uppercase tracking-widest">App</span>
+                         </button>
+                     </div>
+                </div>
             </div>
 
-            {/* Help Section */}
-            <div className="p-6 bg-white/5 rounded-3xl border border-white/10 backdrop-blur-sm">
-                <div className="w-10 h-10 bg-primary/20 rounded-xl flex items-center justify-center mb-4">
-                    <HelpCircle className="text-primary" size={20} />
+            {/* Bottom Actions - Logout & Profile */}
+            <div className="p-6 mt-auto">
+                <div className="p-5 bg-white/5 rounded-[2rem] border border-white/5 backdrop-blur-md mb-4 flex items-center gap-4">
+                    <div className="w-10 h-10 bg-slate-800 rounded-xl flex items-center justify-center font-bold text-primary border border-white/10">
+                        {restaurant?.businessName?.charAt(0) || 'R'}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                         <h4 className="text-xs font-bold text-white truncate">{restaurant?.businessName || 'Store Profile'}</h4>
+                         <p className="text-[8px] font-bold text-slate-500 uppercase tracking-widest truncate">Manage ID: #{restaurant?.id?.slice(-4) || '7721'}</p>
+                    </div>
                 </div>
-                <h4 className="font-semibold text-white mb-2 text-xs uppercase tracking-tight">Support Center</h4>
-                <p className="text-slate-400 text-[10px] font-bold mb-4 leading-relaxed uppercase tracking-wider">
-                    Access priority partner support 24/7.
-                </p>
-                <Button variant="primary" className="w-full py-3 text-[10px] font-semibold uppercase tracking-[0.2em] h-10 rounded-xl">
-                    Get Support
-                </Button>
-            </div>
-            {/* Bottom Actions - Logout */}
-            <div className="mt-auto pt-6 border-t border-slate-700/50 space-y-3">
+                
                 <button
-                    onClick={() => {
-                        handleLogout();
-                        setIsMobileSidebarOpen(false);
-                    }}
-                    className="w-full flex items-center gap-3 p-4 rounded-2xl bg-rose-500/10 text-rose-400 hover:text-white hover:bg-rose-500 transition-all font-bold text-[10px] uppercase tracking-widest group"
+                    onClick={handleLogout}
+                    className="w-full flex items-center justify-center gap-3 py-4 rounded-2xl bg-rose-500/10 text-rose-400 hover:text-white hover:bg-rose-500 transition-all font-bold text-[10px] uppercase tracking-widest group border border-rose-500/10"
                 >
-                    <LogOut size={18} className="group-hover:-translate-x-1 transition-transform" />
-                    Logout Account
+                    <LogOut size={16} className="group-hover:-translate-x-1 transition-transform" />
+                    Sign Out
                 </button>
             </div>
         </div>
     );
 
     return (
-        <div className="min-h-screen bg-[#FDFCFB] flex flex-col">
+        <div className="min-h-screen bg-[#FDFCFB] flex flex-col font-sans selection:bg-primary/20">
+            {/* Notification Banner - Premium Feature */}
+            <AnimatePresence>
+                {hasNewNotifications && (
+                    <motion.div 
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        className="bg-primary text-white overflow-hidden relative z-[70]"
+                    >
+                        <div className="max-w-[1600px] mx-auto px-8 py-3 flex items-center justify-between">
+                            <div className="flex items-center gap-4">
+                                <div className="w-2 h-2 bg-white rounded-full animate-ping"></div>
+                                <p className="text-[10px] font-black uppercase tracking-[0.3em] flex items-center gap-3">
+                                    <Clock size={12} strokeWidth={3} />
+                                    Live Order Stream Connected - 3 New Submissions Received
+                                </p>
+                            </div>
+                            <button onClick={() => setHasNewNotifications(false)} className="hover:bg-white/10 p-1.5 rounded-lg transition-colors">
+                                <X size={14} strokeWidth={3} />
+                            </button>
+                        </div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+
             <Navbar platform="restaurant" hideLoginButton={true} onMenuClick={() => setIsMobileSidebarOpen(true)} />
 
             <div className="flex flex-1 relative">
                 {/* Sidebar - Desktop */}
-                <aside className="w-80 bg-slate-900 text-white hidden lg:flex flex-col sticky top-[49px] h-[calc(100vh-49px)] overflow-y-auto no-scrollbar scroll-smooth">
+                <aside className="w-80 bg-slate-900 text-white hidden lg:flex flex-col sticky top-[49px] h-[calc(100vh-49px)] overflow-y-auto no-scrollbar scroll-smooth border-r border-white/5">
                     <SidebarContent />
                 </aside>
 
@@ -165,8 +217,8 @@ const RestaurantLayout = () => {
                 </AnimatePresence>
 
                 {/* Main Content */}
-                <main className="flex-1 overflow-x-hidden">
-                    <div className="p-4 md:p-6 lg:p-8 max-w-[1600px] mx-auto min-h-full">
+                <main className="flex-1 overflow-x-hidden pt-4 md:pt-8">
+                    <div className="px-4 md:px-8 lg:px-12 max-w-[1600px] mx-auto pb-20">
                         <Routes>
                             <Route path="/" element={<DashboardPage />} />
                             <Route path="/menu" element={<MenuPage />} />
@@ -183,3 +235,4 @@ const RestaurantLayout = () => {
 };
 
 export default RestaurantLayout;
+

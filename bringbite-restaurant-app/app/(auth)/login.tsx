@@ -1,31 +1,39 @@
-import { useState } from 'react';
+import * as React from 'react';
 import {
   View, Text, TextInput, TouchableOpacity,
-  StyleSheet, ScrollView, ActivityIndicator, Alert, Image,
+  StyleSheet, ScrollView, ActivityIndicator,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { loginRestaurant } from '../../store/slices/authSlice';
-import { Colors } from '../../constants/colors';
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { loginRestaurant } from '@/store/slices/authSlice';
+import { Colors } from '@/constants/colors';
 import { Mail, Lock, Eye, EyeOff, TrendingUp, BarChart3, ArrowRight, AlertCircle } from 'lucide-react-native';
+import { loginSchema, LoginInput } from '@/features/auth/registration/schemas';
 
 export default function LoginScreen() {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const { loading } = useAppSelector((s) => s.auth);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState('');
+  const [showPassword, setShowPassword] = React.useState(false);
+  const [serverError, setServerError] = React.useState('');
 
-  const handleLogin = async () => {
-    if (!email || !password) return setError('Please fill all fields');
-    setError('');
-    const result = await dispatch(loginRestaurant({ email: email.trim().toLowerCase(), password }));
+  const { control, handleSubmit, setValue, formState: { errors } } = useForm<LoginInput>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { email: '', password: '' },
+  });
+
+  const handleLogin = async (data: LoginInput) => {
+    setServerError('');
+    const result = await dispatch(loginRestaurant({ 
+      email: data.email.trim().toLowerCase(), 
+      password: data.password 
+    }));
     if (loginRestaurant.fulfilled.match(result)) {
       router.replace('/(tabs)');
     } else {
-      setError(result.payload as string || 'Login failed. Please try again.');
+      setServerError(result.payload as string || 'Login failed. Please try again.');
     }
   };
 
@@ -75,52 +83,81 @@ export default function LoginScreen() {
         <Text style={styles.cardTitle}>PARTNER LOGIN</Text>
         <Text style={styles.cardSub}>Manage your culinary operations efficiently.</Text>
 
-        {/* Error */}
-        {!!error && (
+        {/* Server Error */}
+        {!!serverError && (
           <View style={styles.errorBox}>
             <AlertCircle size={16} color={Colors.error} />
-            <Text style={styles.errorText}>{error}</Text>
+            <Text style={styles.errorText}>{serverError}</Text>
           </View>
         )}
+
+        {/* Dummy credentials hint */}
+        <TouchableOpacity
+          style={styles.dummyBtn}
+          onPress={() => {
+            setValue('email', 'demo@bringbite.com');
+            setValue('password', 'demo123');
+          }}
+        >
+          <Text style={styles.dummyBtnText}>🧪 Use Demo Credentials</Text>
+        </TouchableOpacity>
 
         {/* Email */}
         <View style={styles.field}>
           <Text style={styles.fieldLabel}>EMAIL ADDRESS</Text>
-          <View style={styles.inputWrap}>
-            <Mail size={18} color={Colors.textMuted} style={styles.inputIcon} />
-            <TextInput
-              style={styles.input}
-              value={email}
-              onChangeText={(v) => { setEmail(v); setError(''); }}
-              placeholder="partnership@bringbite.com"
-              placeholderTextColor={Colors.textMuted}
-              keyboardType="email-address"
-              autoCapitalize="none"
-            />
-          </View>
+          <Controller
+            control={control}
+            name="email"
+            render={({ field: { onChange, value } }) => (
+              <>
+                <View style={[styles.inputWrap, !!errors.email && styles.inputWrapError]}>
+                  <Mail size={18} color={errors.email ? Colors.error : Colors.textMuted} style={styles.inputIcon} />
+                  <TextInput
+                    style={styles.input}
+                    value={value}
+                    onChangeText={onChange}
+                    placeholder="partnership@bringbite.com"
+                    placeholderTextColor={Colors.textMuted}
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                  />
+                </View>
+                {errors.email && <Text style={styles.fieldError}>{errors.email.message}</Text>}
+              </>
+            )}
+          />
         </View>
 
         {/* Password */}
         <View style={styles.field}>
           <Text style={styles.fieldLabel}>SECURITY PASSWORD</Text>
-          <View style={styles.inputWrap}>
-            <Lock size={18} color={Colors.textMuted} style={styles.inputIcon} />
-            <TextInput
-              style={[styles.input, { paddingRight: 48 }]}
-              value={password}
-              onChangeText={(v) => { setPassword(v); setError(''); }}
-              placeholder="••••••••"
-              placeholderTextColor={Colors.textMuted}
-              secureTextEntry={!showPassword}
-            />
-            <TouchableOpacity style={styles.eyeBtn} onPress={() => setShowPassword(!showPassword)}>
-              {showPassword ? <EyeOff size={18} color={Colors.textMuted} /> : <Eye size={18} color={Colors.textMuted} />}
-            </TouchableOpacity>
-          </View>
+          <Controller
+            control={control}
+            name="password"
+            render={({ field: { onChange, value } }) => (
+              <>
+                <View style={[styles.inputWrap, !!errors.password && styles.inputWrapError]}>
+                  <Lock size={18} color={errors.password ? Colors.error : Colors.textMuted} style={styles.inputIcon} />
+                  <TextInput
+                    style={[styles.input, { paddingRight: 48 }]}
+                    value={value}
+                    onChangeText={onChange}
+                    placeholder="••••••••"
+                    placeholderTextColor={Colors.textMuted}
+                    secureTextEntry={!showPassword}
+                  />
+                  <TouchableOpacity style={styles.eyeBtn} onPress={() => setShowPassword(!showPassword)}>
+                    {showPassword ? <EyeOff size={18} color={Colors.textMuted} /> : <Eye size={18} color={Colors.textMuted} />}
+                  </TouchableOpacity>
+                </View>
+                {errors.password && <Text style={styles.fieldError}>{errors.password.message}</Text>}
+              </>
+            )}
+          />
         </View>
 
         {/* Submit */}
-        <TouchableOpacity style={styles.btn} onPress={handleLogin} disabled={loading}>
+        <TouchableOpacity style={styles.btn} onPress={handleSubmit(handleLogin)} disabled={loading}>
           {loading ? (
             <ActivityIndicator color={Colors.white} />
           ) : (
@@ -157,52 +194,43 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: Colors.cream },
   container: { padding: 24, paddingBottom: 48 },
-
   brandStrip: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 32, marginTop: 16 },
   logoBox: { width: 44, height: 44, borderRadius: 12, backgroundColor: Colors.dark, alignItems: 'center', justifyContent: 'center' },
   logoText: { color: Colors.white, fontSize: 16, fontWeight: '900', fontStyle: 'italic' },
   partnerBadge: { backgroundColor: Colors.primaryFaint, borderWidth: 1, borderColor: Colors.primaryLight, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 5 },
   partnerBadgeText: { fontSize: 9, fontWeight: '700', color: Colors.primary, letterSpacing: 1.5 },
-
   hero: { marginBottom: 28 },
   heroTitle: { fontSize: 36, fontWeight: '700', color: Colors.dark, lineHeight: 42, letterSpacing: -0.5, marginBottom: 12 },
   heroOrange: { color: Colors.primary },
   heroUpper: { textTransform: 'uppercase', opacity: 0.9 },
   heroSub: { fontSize: 14, color: Colors.textSecondary, lineHeight: 22, fontWeight: '500' },
-
   statsRow: { flexDirection: 'row', alignItems: 'center', gap: 20, marginBottom: 32 },
   statItem: { gap: 4 },
   statNum: { fontSize: 26, fontWeight: '700', color: Colors.dark },
   statLabel: { fontSize: 9, fontWeight: '700', color: Colors.textMuted, letterSpacing: 1.2 },
   statDivider: { width: 1, height: 36, backgroundColor: Colors.borderMid },
-
   card: { backgroundColor: Colors.white, borderRadius: 24, padding: 24, borderWidth: 1, borderColor: Colors.border, marginBottom: 24 },
   cardTitle: { fontSize: 22, fontWeight: '700', color: Colors.dark, letterSpacing: -0.3, textTransform: 'uppercase', marginBottom: 4 },
   cardSub: { fontSize: 13, color: Colors.textSecondary, fontWeight: '500', marginBottom: 20 },
-
   errorBox: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: Colors.errorLight, borderWidth: 1, borderColor: '#FECACA', borderRadius: 12, padding: 12, marginBottom: 16 },
   errorText: { flex: 1, fontSize: 13, color: Colors.error, fontWeight: '500' },
-
   field: { marginBottom: 16 },
   fieldLabel: { fontSize: 9, fontWeight: '700', color: Colors.textMuted, letterSpacing: 1.5, marginBottom: 6, textTransform: 'uppercase' },
+  fieldError: { fontSize: 10, color: Colors.error, fontWeight: '600', marginTop: 4, marginLeft: 4 },
   inputWrap: { flexDirection: 'row', alignItems: 'center', backgroundColor: Colors.white, borderWidth: 2, borderColor: Colors.border, borderRadius: 16 },
+  inputWrapError: { borderColor: Colors.error },
   inputIcon: { marginLeft: 14 },
   input: { flex: 1, paddingHorizontal: 12, paddingVertical: 14, fontSize: 14, fontWeight: '600', color: Colors.dark },
   eyeBtn: { position: 'absolute', right: 14, padding: 4 },
-
-  btn: {
-    backgroundColor: Colors.dark, borderRadius: 16, paddingVertical: 18,
-    alignItems: 'center', marginTop: 8,
-    shadowColor: Colors.dark, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.2, shadowRadius: 16, elevation: 8,
-  },
+  btn: { backgroundColor: Colors.dark, borderRadius: 16, paddingVertical: 18, alignItems: 'center', marginTop: 8, shadowColor: Colors.dark, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.2, shadowRadius: 16, elevation: 8 },
   btnInner: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   btnText: { color: Colors.white, fontWeight: '700', fontSize: 12, letterSpacing: 1.5 },
-
   divider: { height: 1, backgroundColor: Colors.border, marginVertical: 20 },
+  dummyBtn: { backgroundColor: Colors.primaryFaint, borderWidth: 1, borderColor: Colors.primaryLight, borderRadius: 12, paddingVertical: 10, alignItems: 'center', marginBottom: 16 },
+  dummyBtnText: { fontSize: 12, fontWeight: '700', color: Colors.primary },
   noAccount: { fontSize: 13, color: Colors.textMuted, fontWeight: '600', textAlign: 'center', marginBottom: 12 },
   registerBtn: { borderWidth: 2, borderColor: Colors.borderMid, borderRadius: 16, paddingVertical: 14, alignItems: 'center' },
   registerBtnText: { fontSize: 10, fontWeight: '700', color: Colors.slate600, letterSpacing: 1.5 },
-
   badges: { flexDirection: 'row', justifyContent: 'center', gap: 24 },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   badgeText: { fontSize: 9, fontWeight: '700', color: Colors.textMuted, letterSpacing: 1 },
