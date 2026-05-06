@@ -1,2 +1,2 @@
-import SettingsScreen from '@/features/settings/SettingsScreen';
-export default SettingsScreen;
+import FeedbackScreen from '@/features/feedback/FeedbackScreen';
+export default FeedbackScreen;
