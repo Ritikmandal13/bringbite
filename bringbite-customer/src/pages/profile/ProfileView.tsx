@@ -6,39 +6,80 @@ import {
     LogOut, Package, Heart,
     Plus, Edit2, ChevronRight,
     ShoppingBag, Bell, HelpCircle,
-    Settings, Star, Trash2, X, Calendar, UtensilsCrossed
+    Settings, Star, Trash2, X, Calendar, UtensilsCrossed, RotateCcw
 } from 'lucide-react';
 import Navbar from "../../components/layout/component/Navbar";
 import Button from "../../components/ui/component/Button";
 import { useUser } from "../../hooks/useUser";
 import api from '../../services/api';
+import { useAppDispatch } from '../../store/hooks';
+import { clearCart, addToCart } from '../../store/slices/cartSlice';
+import { Order } from '../../types';
 
 interface SavedAddress {
     id: string;
     type: string;
     address: string;
+    deliveryInstructions?: string;
     isDefault: boolean;
 }
 
 const ProfileView = () => {
     const navigate = useNavigate();
-    const { user, orders, logout } = useUser();
+    const dispatch = useAppDispatch();
+    const { user, orders, logout, setOrders } = useUser();
+    const [reorderingId, setReorderingId] = useState<string | null>(null);
     const [activeTab, setActiveTab] = useState('Orders');
     const [addresses, setAddresses] = useState<SavedAddress[]>([]);
     const [showAddForm, setShowAddForm] = useState(false);
-    const [newAddr, setNewAddr] = useState({ type: 'Home', address: '' });
+    const [newAddr, setNewAddr] = useState({ type: 'Home', address: '', deliveryInstructions: '' });
     const [addrLoading, setAddrLoading] = useState(false);
     const [subscriptions, setSubscriptions] = useState<any[]>([]);
     const [subsLoading, setSubsLoading] = useState(false);
+    const [ordersLoading, setOrdersLoading] = useState(false);
 
     useEffect(() => {
         if (!user) navigate('/auth');
     }, [user, navigate]);
 
     useEffect(() => {
+        if (activeTab === 'Orders' && user) fetchOrders();
         if (activeTab === 'Addresses' && user) fetchAddresses();
         if (activeTab === 'Tiffins' && user) fetchSubscriptions();
     }, [activeTab, user]);
+
+    const fetchOrders = async () => {
+        setOrdersLoading(true);
+        try {
+            const res = await api.get('/customer/orders');
+            const rawOrders = res.data.data;
+            
+            // Map backend data to the Order type expected by frontend
+            const mappedOrders = rawOrders.map((o: any) => ({
+                id: o.id,
+                date: o.createdAt,
+                restaurant: o.restaurant?.businessName || 'Unknown Restaurant',
+                restaurantId: o.restaurantId,
+                items: o.order_items.map((oi: any) => ({
+                    id: oi.menuItemId || oi.id,
+                    name: oi.name,
+                    qty: oi.quantity,
+                    price: oi.price
+                })),
+                total: o.totalAmount,
+                status: o.status,
+                paymentMethod: o.paymentMethod,
+                address: o.deliveryAddress,
+                deliveryInstructions: o.deliveryInstructions
+            }));
+            
+            setOrders(mappedOrders);
+        } catch (e) {
+            console.error('Failed to fetch orders:', e);
+        } finally {
+            setOrdersLoading(false);
+        }
+    };
 
     const fetchAddresses = async () => {
         try {
@@ -51,8 +92,12 @@ const ProfileView = () => {
         if (!newAddr.address.trim()) return;
         setAddrLoading(true);
         try {
-            await api.post('/customer/addresses', { type: newAddr.type, address: newAddr.address });
-            setNewAddr({ type: 'Home', address: '' });
+            await api.post('/customer/addresses', { 
+                type: newAddr.type, 
+                address: newAddr.address,
+                deliveryInstructions: newAddr.deliveryInstructions 
+            });
+            setNewAddr({ type: 'Home', address: '', deliveryInstructions: '' });
             setShowAddForm(false);
             fetchAddresses();
         } catch (e) { console.error(e); }
@@ -88,6 +133,45 @@ const ProfileView = () => {
             await api.delete(`/customer/tiffin/subscriptions/${id}`);
             fetchSubscriptions();
         } catch (e) { console.error(e); }
+    };
+
+    const handleCancelOrder = async (orderId: string) => {
+        try {
+            await api.patch(`/customer/orders/${orderId}/cancel`);
+            fetchOrders();
+        } catch (e) { console.error('Failed to cancel order:', e); }
+    };
+
+    const handleReorder = async (order: Order) => {
+        if (!order.restaurantId || !order.items.length) return;
+        setReorderingId(order.id);
+        try {
+            // Clear existing cart first
+            dispatch(clearCart());
+            // Add all items from the order back to cart
+            for (const item of order.items) {
+                dispatch(addToCart({
+                    item: {
+                        id: item.id,
+                        name: item.name,
+                        price: item.price,
+                        qty: item.qty,
+                        restaurantId: order.restaurantId,
+                    },
+                    restaurantId: order.restaurantId,
+                }));
+            }
+            // Navigate to checkout
+            navigate('/checkout');
+        } catch (e) {
+            console.error('Failed to reorder:', e);
+        } finally {
+            setReorderingId(null);
+        }
+    };
+
+    const handleTrackOrder = (orderId: string) => {
+        navigate(`/order-tracking/${orderId}`);
     };
 
     if (!user) return null;
@@ -237,7 +321,11 @@ const ProfileView = () => {
                                     {/* ORDERS TAB */}
                                     {activeTab === 'Orders' && (
                                         <div className="space-y-3 lg:space-y-4">
-                                            {orders && orders.length > 0 ? orders.map((order) => (
+                                            {ordersLoading ? (
+                                                <div className="bg-white rounded-2xl p-10 text-center border border-slate-100">
+                                                    <p className="text-slate-400 font-bold text-sm">Loading your orders...</p>
+                                                </div>
+                                            ) : orders && orders.length > 0 ? orders.map((order) => (
                                                 <div key={order.id} className="bg-white rounded-2xl lg:rounded-3xl p-4 lg:p-6 border border-slate-100 shadow-sm hover:shadow-md transition-all">
                                                     <div className="flex flex-row justify-between items-start lg:items-center gap-4 mb-4 lg:mb-6">
                                                         <div className="flex items-center gap-3 lg:gap-4">
@@ -266,8 +354,37 @@ const ProfileView = () => {
                                                             <span className="text-[#03081F] font-black">₹{order.total}</span>
                                                         </div>
                                                         <div className="flex gap-2 lg:gap-3 w-full sm:w-auto">
-                                                            <button className="flex-1 sm:flex-none text-[10px] lg:text-[11px] font-black uppercase tracking-wider text-[#03081F] hover:text-[#FF8A00] transition-colors py-2">Reorder</button>
-                                                            <button className="flex-1 sm:flex-none text-[10px] lg:text-[11px] font-black uppercase tracking-wider text-[#FF8A00] bg-white px-3 lg:px-4 py-2 rounded-lg lg:rounded-xl shadow-sm border border-slate-100">Track Order</button>
+                                                            <button
+                                                                onClick={() => handleReorder(order)}
+                                                                disabled={reorderingId === order.id}
+                                                                className="flex-1 sm:flex-none text-[10px] lg:text-[11px] font-black uppercase tracking-wider text-[#03081F] hover:text-[#FF8A00] transition-colors py-2 flex items-center justify-center gap-1.5 disabled:opacity-50"
+                                                            >
+                                                                <RotateCcw size={12} className={reorderingId === order.id ? 'animate-spin' : ''} />
+                                                                {reorderingId === order.id ? 'Adding...' : 'Reorder'}
+                                                            </button>
+                                                            {(order.status === 'PENDING' || order.status === 'PLACED') && (
+                                                                <button
+                                                                    onClick={() => handleCancelOrder(order.id)}
+                                                                    className="flex-1 sm:flex-none text-[10px] lg:text-[11px] font-black uppercase tracking-wider text-red-500 bg-white px-3 lg:px-4 py-2 rounded-lg lg:rounded-xl shadow-sm border border-red-100 hover:bg-red-50 transition-all"
+                                                                >
+                                                                    Cancel
+                                                                </button>
+                                                            )}
+                                                            {order.status !== 'DELIVERED' && order.status !== 'CANCELLED' ? (
+                                                                <button
+                                                                    onClick={() => handleTrackOrder(order.id)}
+                                                                    className="flex-1 sm:flex-none text-[10px] lg:text-[11px] font-black uppercase tracking-wider text-[#FF8A00] bg-white px-3 lg:px-4 py-2 rounded-lg lg:rounded-xl shadow-sm border border-slate-100 hover:border-[#FF8A00] transition-all"
+                                                                >
+                                                                    Track Order
+                                                                </button>
+                                                            ) : (
+                                                                <button
+                                                                    onClick={() => handleTrackOrder(order.id)}
+                                                                    className="flex-1 sm:flex-none text-[10px] lg:text-[11px] font-black uppercase tracking-wider text-slate-500 bg-white px-3 lg:px-4 py-2 rounded-lg lg:rounded-xl shadow-sm border border-slate-100 hover:border-slate-300 transition-all"
+                                                                >
+                                                                    View Details
+                                                                </button>
+                                                            )}
                                                         </div>
                                                     </div>
                                                 </div>
@@ -362,9 +479,9 @@ const ProfileView = () => {
                                                         <button onClick={() => setShowAddForm(false)}><X size={18} className="text-slate-400" /></button>
                                                     </div>
                                                     <div className="flex gap-2">
-                                                        {['Home', 'Work', 'Other'].map(t => (
+                                                        {['Home', 'Work', 'Gym', 'Other'].map(t => (
                                                             <button key={t} onClick={() => setNewAddr(p => ({ ...p, type: t }))}
-                                                                className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all ${newAddr.type === t ? 'bg-primary/10 border-primary text-primary' : 'border-slate-200 text-slate-500'}`}>
+                                                                className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all ${newAddr.type === t ? 'bg-[#FF8A00]/10 border-[#FF8A00] text-[#FF8A00]' : 'border-slate-200 text-slate-500'}`}>
                                                                 {t}
                                                             </button>
                                                         ))}
@@ -374,7 +491,13 @@ const ProfileView = () => {
                                                         onChange={e => setNewAddr(p => ({ ...p, address: e.target.value }))}
                                                         placeholder="Enter full address..."
                                                         rows={2}
-                                                        className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-primary resize-none"
+                                                        className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-[#FF8A00] resize-none"
+                                                    />
+                                                    <input
+                                                        value={newAddr.deliveryInstructions}
+                                                        onChange={e => setNewAddr(p => ({ ...p, deliveryInstructions: e.target.value }))}
+                                                        placeholder="Delivery Instructions (Optional)"
+                                                        className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-[#FF8A00]"
                                                     />
                                                     <button onClick={handleAddAddress} disabled={addrLoading}
                                                         className="w-full py-3 bg-[#03081F] text-white rounded-xl font-bold text-sm disabled:opacity-50">
@@ -402,6 +525,12 @@ const ProfileView = () => {
                                                             </button>
                                                         </div>
                                                         <p className="text-slate-500 text-xs font-medium leading-relaxed">{addr.address}</p>
+                                                        {addr.deliveryInstructions && (
+                                                            <div className="mt-3 pt-3 border-t border-slate-100">
+                                                                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">Instructions:</p>
+                                                                <p className="text-xs text-slate-600 italic">"{addr.deliveryInstructions}"</p>
+                                                            </div>
+                                                        )}
                                                     </div>
                                                 )) : (
                                                     !showAddForm && (

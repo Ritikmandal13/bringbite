@@ -20,7 +20,7 @@ model delivery_partners {
   drivingLicenseNumber   String?
   
   // Vehicle Details
-  vehicleType            delivery_partners_vehicleType @default(BIKE)
+  vehicleType            VehicleType                   @default(BIKE)
   vehicleNumber          String?
   vehicleBrand           String?
   vehicleModel           String?
@@ -39,7 +39,7 @@ model delivery_partners {
   isAvailable            Boolean                       @default(false)
   isVerified             Boolean                       @default(false)
   isActive               Boolean                       @default(true)
-  status                 delivery_partners_status      @default(PENDING)
+  status                 DeliveryPartnerStatus         @default(PENDING)
   
   // Stats
   totalDeliveries        Int                           @default(0)
@@ -62,10 +62,10 @@ model delivery_partners {
   updatedAt              DateTime                      @updatedAt
   
   // Relations
-  delivery_earnings      delivery_earnings[]
-  delivery_location_logs delivery_location_logs[]
+  delivery_earnings      deliveryEarning[]
+  delivery_location_logs deliveryLocationLog[]
   orders                 orders[]
-  payout_requests        payout_requests[]
+  payout_requests        payoutRequest[]
   cash_settlements       cash_settlements[]
   delivery_partner_zones delivery_partner_zones[]
 
@@ -77,53 +77,56 @@ model delivery_partners {
   @@index([city])
 }
 
-model delivery_location_logs {
-  id                String            @id
+model deliveryLocationLog {
+  id                String            @id @default(uuid())
   deliveryPartnerId String
   orderId           String?
   latitude          Float
   longitude         Float
   recordedAt        DateTime          @default(now())
-  delivery_partners delivery_partners @relation(fields: [deliveryPartnerId], references: [id], onDelete: Cascade)
+  delivery_partner  delivery_partners @relation(fields: [deliveryPartnerId], references: [id], onDelete: Cascade)
 
   @@index([deliveryPartnerId])
   @@index([orderId])
-  @@index([recordedAt])
+  @@map("delivery_location_logs")
 }
 
-model delivery_earnings {
-  id                String                        @id
+model deliveryEarning {
+  id                String            @id @default(uuid())
   deliveryPartnerId String
-  orderId           String                        @unique
+  orderId           String            @unique
   baseAmount        Float
-  bonusAmount       Float                         @default(0)
+  bonusAmount       Float             @default(0)
   totalAmount       Float
-  earningType       delivery_earnings_earningType @default(DELIVERY)
-  status            delivery_earnings_status      @default(PENDING)
+  earningType       EarningType       @default(DELIVERY)
+  status            EarningStatus     @default(PENDING)
   settlementDate    DateTime?
-  createdAt         DateTime                      @default(now())
-  updatedAt         DateTime
-  delivery_partners delivery_partners             @relation(fields: [deliveryPartnerId], references: [id])
-  orders            orders                        @relation(fields: [orderId], references: [id])
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  delivery_partner  delivery_partners @relation(fields: [deliveryPartnerId], references: [id])
+  order             orders            @relation(fields: [orderId], references: [id])
 
   @@index([createdAt])
   @@index([deliveryPartnerId])
   @@index([orderId])
   @@index([status])
+  @@map("delivery_earnings")
 }
 
-model payout_requests {
-  id                String                     @id
+model payoutRequest {
+  id                String                @id @default(uuid())
   deliveryPartnerId String
   amount            Float
-  status            payout_requests_status     @default(PENDING)
-  requestedAt       DateTime                   @default(now())
+  status            PayoutStatus        @default(PENDING)
+  createdAt         DateTime              @default(now())
   processedAt       DateTime?
-  remarks           String?                    @db.Text
-  delivery_partners delivery_partners          @relation(fields: [deliveryPartnerId], references: [id])
+  remarks           String?               @db.Text
+  delivery_partner  delivery_partners     @relation(fields: [deliveryPartnerId], references: [id])
 
   @@index([deliveryPartnerId])
   @@index([status])
+  @@index([createdAt])
+  @@map("payout_requests")
 }
 
 model cash_settlements {

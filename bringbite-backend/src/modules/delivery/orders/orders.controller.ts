@@ -65,12 +65,8 @@ export class DeliveryOrdersController {
               phone: true,
             },
           },
-          items: {
-            select: {
-              name: true,
-              quantity: true,
-              price: true,
-            },
+          order_items: {
+            select: { name: true, quantity: true, price: true },
           },
         },
         orderBy: { createdAt: 'asc' }, // oldest first
@@ -146,7 +142,7 @@ export class DeliveryOrdersController {
               longitude: true,
             },
           },
-          items: {
+          order_items: {
             select: { name: true, quantity: true, price: true },
           },
         },
@@ -207,7 +203,7 @@ export class DeliveryOrdersController {
               longitude: true,
             },
           },
-          items: {
+          order_items: {
             select: { name: true, quantity: true, price: true },
           },
         },
@@ -342,7 +338,7 @@ export class DeliveryOrdersController {
               longitude: true,
             },
           },
-          items: {
+          order_items: {
             select: { name: true, quantity: true, price: true },
           },
         },

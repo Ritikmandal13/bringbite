@@ -1,11 +1,13 @@
 // ========== ORDERS ==========
 model orders {
-  id                    String                @id
+  id                    String                @id @default(uuid())
   orderNumber           String                @unique
   restaurantId          String
+  customerId            String?
   customerName          String
   customerPhone         String
   deliveryAddress       String                @db.Text
+  deliveryInstructions  String?               @db.Text
   deliveryLat           Float?
   deliveryLng           Float?
   subtotal              Float
@@ -17,24 +19,27 @@ model orders {
   platformCommission    Float                 @default(0)
   commissionRate        Float                 @default(15)
   deliveryEarningAmount Float                 @default(0)
-  paymentMethod         orders_paymentMethod
-  paymentStatus         orders_paymentStatus  @default(PENDING)
-  status                orders_status         @default(PENDING)
-  deliveryStatus        orders_deliveryStatus @default(UNASSIGNED)
+  paymentMethod         PaymentMethod
+  paymentStatus         PaymentStatus         @default(PENDING)
+  status                OrderStatus           @default(PENDING)
+  deliveryStatus        DeliveryStatus        @default(UNASSIGNED)
   deliveryPartnerId     String?
   cancelReason          String?               @db.Text
   createdAt             DateTime              @default(now())
-  updatedAt             DateTime
+  updatedAt             DateTime              @updatedAt
   acceptedAt            DateTime?
   pickedUpAt            DateTime?
   deliveredAt           DateTime?
-  delivery_earnings     delivery_earnings?
-  order_items           order_items[]
-  delivery_partners     delivery_partners?    @relation(fields: [deliveryPartnerId], references: [id])
-  restaurants           restaurants           @relation(fields: [restaurantId], references: [id])
-  restaurant_payouts    restaurant_payouts?
+  
+  // Relations - renamed to singular to match controllers
+  delivery_earnings     deliveryEarning?
+  order_items           order_items[]         // Was items
+  delivery_partner      delivery_partners?    @relation(fields: [deliveryPartnerId], references: [id])
+  restaurant            restaurants           @relation(fields: [restaurantId], references: [id])
+  restaurant_payouts    restaurantPayout?
 
   @@index([createdAt])
+  @@index([customerId])
   @@index([deliveryPartnerId])
   @@index([deliveryStatus])
   @@index([orderNumber])
@@ -43,7 +48,7 @@ model orders {
 }
 
 model order_items {
-  id         String   @id
+  id         String   @id @default(uuid())
   orderId    String
   menuItemId String
   name       String

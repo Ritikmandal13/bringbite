@@ -26,6 +26,7 @@ export class SettingsController {
           ifscCode: true,
           accountHolderName: true,
           isActive: true,
+          profileImage: true,
         },
       });
 
@@ -47,6 +48,7 @@ export class SettingsController {
           bankName: restaurant.bankName || '',
           accountHolderName: restaurant.accountHolderName || '',
           acceptingOrders: restaurant.isActive,
+          profileImage: restaurant.profileImage || '',
         },
       });
     } catch (error) {
@@ -63,7 +65,7 @@ export class SettingsController {
       const {
         restaurantName, email, phone, address, city, state, pincode,
         fssaiLicense, bankAccountNumber, bankIfsc, bankName, accountHolderName,
-        acceptingOrders,
+        acceptingOrders, profileImage,
       } = req.body;
 
       const updated = await prisma.restaurants.update({
@@ -82,6 +84,7 @@ export class SettingsController {
           bankName,
           accountHolderName,
           isActive: acceptingOrders,
+          profileImage,
         },
       });
 

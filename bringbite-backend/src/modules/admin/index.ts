@@ -8,6 +8,8 @@ import orderRoutes from './orders/orders.routes';
 import authRoutes from './auth/auth.routes';
 import { adminSettingsRoutes } from './settings/settings.routes';
 import zonesRoutes from './zones/zones.routes';
+import promotionsRoutes from './promotions/promotions.routes';
+import addonsRoutes from './addons/addons.routes';
 
 
 const router = Router();
@@ -22,6 +24,8 @@ router.use('/categories', categoriesRoutes);
 router.use('/menu', menuRoutes);
 router.use('/settings', adminSettingsRoutes);
 router.use('/zones', zonesRoutes);
+router.use('/promotions', promotionsRoutes);
+router.use('/addons', addonsRoutes);
 
 
 export default router;
