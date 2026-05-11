@@ -1,7 +1,0 @@
-{
-  "name": "BringmartDeliveryPartner",
-  "displayName": "BringmartDeliveryPartner",
-  "android": {
-    "package": "com.bringmart.delivery_partner"
-  }
-}
