@@ -1,0 +1,10 @@
+export { default as LocationModal } from './LocationModal';
+export { default as LocationStep } from './LocationStep';
+export { default as AreaModal } from './AreaModal';
+export { default as AreaStep } from './AreaStep';
+export { default as PersonalInfoStep } from './PersonalInfoStep';
+export { default as VehicleStep } from './VehicleStep';
+export { default as DocumentUploadStep } from './DocumentUploadStep';
+export { default as JobTypeStep } from './JobTypeStep';
+export { default as ShiftStep } from './ShiftStep';
+export { default as AccountDetailsStep } from './AccountDetailsStep';

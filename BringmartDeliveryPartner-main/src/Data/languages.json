@@ -1,0 +1,187 @@
+{
+    "languages": [
+      {
+        "code": "en",
+        "name": "English",
+        "nativeName": "English",
+        "flag": "🇺🇸",
+        "region": "International",
+        "isRecommended": true
+      },
+      {
+        "code": "hi",
+        "name": "Hindi",
+        "nativeName": "हिन्दी",
+        "flag": "🇮🇳",
+        "region": "National",
+        "isRecommended": true
+      },
+      {
+        "code": "mr",
+        "name": "Marathi",
+        "nativeName": "मराठी",
+        "flag": "🇮🇳",
+        "region": "Maharashtra",
+        "isRecommended": true
+      },
+      {
+        "code": "ta",
+        "name": "Tamil",
+        "nativeName": "தமிழ்",
+        "flag": "🇮🇳",
+        "region": "Tamil Nadu",
+        "isRecommended": true
+      },
+      {
+        "code": "kn",
+        "name": "Kannada",
+        "nativeName": "ಕನ್ನಡ",
+        "flag": "🇮🇳",
+        "region": "Karnataka",
+        "isRecommended": true
+      },
+      {
+        "code": "te",
+        "name": "Telugu",
+        "nativeName": "తెలుగు",
+        "flag": "🇮🇳",
+        "region": "Telangana / Andhra Pradesh",
+        "isRecommended": true
+      },
+      {
+        "code": "ml",
+        "name": "Malayalam",
+        "nativeName": "മലയാളം",
+        "flag": "🇮🇳",
+        "region": "Kerala",
+        "isRecommended": true
+      },
+      {
+        "code": "gu",
+        "name": "Gujarati",
+        "nativeName": "ગુજરાતી",
+        "flag": "🇮🇳",
+        "region": "Gujarat",
+        "isRecommended": true
+      },
+      {
+        "code": "bn",
+        "name": "Bengali",
+        "nativeName": "বাংলা",
+        "flag": "🇮🇳",
+        "region": "West Bengal",
+        "isRecommended": true
+      },
+      {
+        "code": "pa",
+        "name": "Punjabi",
+        "nativeName": "ਪੰਜਾਬੀ",
+        "flag": "🇮🇳",
+        "region": "Punjab",
+        "isRecommended": true
+      },
+      {
+        "code": "or",
+        "name": "Odia",
+        "nativeName": "ଓଡ଼ିଆ",
+        "flag": "🇮🇳",
+        "region": "Odisha",
+        "isRecommended": true
+      },
+      {
+        "code": "as",
+        "name": "Assamese",
+        "nativeName": "অসমীয়া",
+        "flag": "🇮🇳",
+        "region": "Assam",
+        "isRecommended": false
+      },
+      {
+        "code": "ur",
+        "name": "Urdu",
+        "nativeName": "اردو",
+        "flag": "🇮🇳",
+        "region": "Jammu & Kashmir",
+        "isRecommended": false
+      },
+      {
+        "code": "ne",
+        "name": "Nepali",
+        "nativeName": "नेपाली",
+        "flag": "🇮🇳",
+        "region": "Sikkim",
+        "isRecommended": false
+      },
+      {
+        "code": "sa",
+        "name": "Sanskrit",
+        "nativeName": "संस्कृतम्",
+        "flag": "🇮🇳",
+        "region": "Classical",
+        "isRecommended": false
+      }
+    ],
+    "regions": [
+      {
+        "name": "International",
+        "languages": ["en"]
+      },
+      {
+        "name": "National",
+        "languages": ["hi"]
+      },
+      {
+        "name": "Maharashtra",
+        "languages": ["mr"]
+      },
+      {
+        "name": "Tamil Nadu",
+        "languages": ["ta"]
+      },
+      {
+        "name": "Karnataka",
+        "languages": ["kn"]
+      },
+      {
+        "name": "Telangana / Andhra Pradesh",
+        "languages": ["te"]
+      },
+      {
+        "name": "Kerala",
+        "languages": ["ml"]
+      },
+      {
+        "name": "Gujarat",
+        "languages": ["gu"]
+      },
+      {
+        "name": "West Bengal",
+        "languages": ["bn"]
+      },
+      {
+        "name": "Punjab",
+        "languages": ["pa"]
+      },
+      {
+        "name": "Odisha",
+        "languages": ["or"]
+      },
+      {
+        "name": "Assam",
+        "languages": ["as"]
+      },
+      {
+        "name": "Jammu & Kashmir",
+        "languages": ["ur"]
+      },
+      {
+        "name": "Sikkim",
+        "languages": ["ne"]
+      },
+      {
+        "name": "Classical",
+        "languages": ["sa"]
+      }
+    ]
+  }
+  
