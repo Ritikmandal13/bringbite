@@ -25,7 +25,8 @@
     "start": "node dist/server.js",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
-    "prisma:studio": "prisma studio"
+    "prisma:studio": "prisma studio",
+    "seed:idfy": "ts-node src/scripts/seed-idfy-credentials.ts"
   },
   "keywords": [],
   "author": "",

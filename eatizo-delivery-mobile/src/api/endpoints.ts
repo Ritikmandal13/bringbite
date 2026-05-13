@@ -131,6 +131,11 @@ export const API_ENDPOINTS = {
     PROCESS: (returnId: string) => `/delivery/returns/${returnId}/process`,
   },
 
+  // ─── Bank Verification ──────────────────────────────────────────────────────
+  VERIFICATION: {
+    BANK_ACCOUNT: '/delivery/verify/bank-account',
+  },
+
   // ─── Settings ──────────────────────────────────────────────────────────────
   SETTINGS: {
     GET: '/delivery/settings',

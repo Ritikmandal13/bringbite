@@ -9,4 +9,5 @@ export const config = {
   databaseUrl: process.env.DATABASE_URL || '',
   jwtSecret: (process.env.JWT_SECRET || 'your-secret-key-change-in-production') as Secret,
   jwtExpire: (process.env.JWT_EXPIRE || '7d') as SignOptions['expiresIn'],
+  encryptionKey: process.env.ENCRYPTION_KEY || '',
 } as const;
