@@ -60,6 +60,7 @@ import Banners from './pages/Settings/Banners';
 import FoodReports from './pages/Settings/FoodReports';
 import Disbursements from './pages/Settings/Disbursements';
 import ThirdPartyConfig from './pages/Settings/ThirdPartyConfig';
+import VerificationApis from './pages/Settings/VerificationApis';
 import Support from './pages/Settings/Support';
 import AdminLogin from './pages/Auth/AdminLogin';
 import DeliveryCashLimit from './pages/DeliverymanManagement/DeliveryCashLimit';
@@ -326,6 +327,7 @@ const AdminPlatform = () => {
             title: "System Management",
             items: [
                 { path: "/settings", icon: Settings, label: "Business Settings" },
+                { path: "/verification-apis", icon: ShieldCheck, label: "Verification APIs" },
                 { path: "/3rd-party", icon: Globe, label: "3rd Party Config" },
                 { path: "/support", icon: Headphones, label: "Help & Support" }
             ]
@@ -558,6 +560,7 @@ const AdminPlatform = () => {
                         <Route path="/food-reports" element={<FoodReports />} />
                         <Route path="/disbursement" element={<Disbursements />} />
                         <Route path="/settings" element={<SystemSettings />} />
+                        <Route path="/verification-apis" element={<VerificationApis />} />
                         <Route path="/3rd-party" element={<ThirdPartyConfig />} />
                         <Route path="/support" element={<Support />} />
                     </Routes>
