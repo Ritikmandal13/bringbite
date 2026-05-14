@@ -7,6 +7,8 @@ import {
   Easing,
   Dimensions,
   Platform,
+  Image,
+  ImageBackground,
 } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 import MapViewDirections from 'react-native-maps-directions';
@@ -183,136 +185,11 @@ const DARK_MAP_STYLE = [
 ];
 
 // ─── Branded Avatar Marker Component ──────────────────────────────────────────
+// Uses the eatizo_delivery_splash.png (top-down rider illustration) as a
+// custom map marker, similar to how Zomato/Swiggy show the delivery partner.
 
-const AVATAR_SIZE = 52;
-const ARROW_SIZE = 10;
-
-interface AvatarMarkerProps {
-  showPulse: boolean;
-  bearing: number;
-  onImageLoad?: () => void;
-}
-
-const AvatarMarker: React.FC<AvatarMarkerProps> = ({ showPulse, bearing, onImageLoad }) => {
-  const pulseAnim = useRef(new Animated.Value(0)).current;
-  const pulseRef = useRef<Animated.CompositeAnimation | null>(null);
-
-  useEffect(() => {
-    // Signal ready immediately since we use vector icons (no image to load)
-    onImageLoad?.();
-  }, []);
-
-  useEffect(() => {
-    if (showPulse) {
-      pulseRef.current = Animated.loop(
-        Animated.sequence([
-          Animated.timing(pulseAnim, {
-            toValue: 1,
-            duration: 1500,
-            easing: Easing.out(Easing.ease),
-            useNativeDriver: true,
-          }),
-          Animated.timing(pulseAnim, {
-            toValue: 0,
-            duration: 0,
-            useNativeDriver: true,
-          }),
-        ])
-      );
-      pulseRef.current.start();
-    } else {
-      pulseRef.current?.stop();
-      pulseAnim.setValue(0);
-    }
-
-    return () => {
-      pulseRef.current?.stop();
-    };
-  }, [showPulse, pulseAnim]);
-
-  const pulseScale = pulseAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [1.0, 1.8],
-  });
-
-  const pulseOpacity = pulseAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0.5, 0],
-  });
-
-  return (
-    <View style={avatarStyles.wrapper}>
-      {/* Pulsing ring — only when waiting for orders */}
-      {showPulse && (
-        <Animated.View
-          style={[
-            avatarStyles.pulseRing,
-            {
-              transform: [{ scale: pulseScale }],
-              opacity: pulseOpacity,
-            },
-          ]}
-        />
-      )}
-
-      {/* Orange circle with delivery icon */}
-      <View style={avatarStyles.circle}>
-        <View style={avatarStyles.innerCircle}>
-          <Ionicons name="bicycle" size={24} color="#FFFFFF" />
-        </View>
-      </View>
-
-      {/* Downward pointing arrow/pin anchor */}
-      <View style={avatarStyles.arrow} />
-    </View>
-  );
-};
-
-const avatarStyles = StyleSheet.create({
-  wrapper: {
-    width: AVATAR_SIZE + 30,
-    height: AVATAR_SIZE + ARROW_SIZE + 20,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  pulseRing: {
-    position: 'absolute',
-    width: AVATAR_SIZE + 6,
-    height: AVATAR_SIZE + 6,
-    borderRadius: (AVATAR_SIZE + 6) / 2,
-    backgroundColor: BRAND.orange,
-    top: 7,
-  },
-  circle: {
-    width: AVATAR_SIZE,
-    height: AVATAR_SIZE,
-    borderRadius: AVATAR_SIZE / 2,
-    backgroundColor: BRAND.orange,
-    borderWidth: 3,
-    borderColor: '#FFFFFF',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  innerCircle: {
-    width: AVATAR_SIZE - 12,
-    height: AVATAR_SIZE - 12,
-    borderRadius: (AVATAR_SIZE - 12) / 2,
-    backgroundColor: 'rgba(255,255,255,0.15)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  arrow: {
-    width: 0,
-    height: 0,
-    borderLeftWidth: 8,
-    borderRightWidth: 8,
-    borderTopWidth: ARROW_SIZE,
-    borderLeftColor: 'transparent',
-    borderRightColor: 'transparent',
-    borderTopColor: BRAND.orange,
-    marginTop: -1,
-  },
-});
+// The rider image is portrait-oriented (~3:5 aspect ratio)
+// The rider image logic has been moved inline to native markers.
 
 // ─── Animated Ellipsis Component ──────────────────────────────────────────────
 
@@ -611,20 +488,38 @@ const PartnerLocationMap: React.FC<PartnerLocationMapProps> = ({
           onMapReady={() => setMapReady(true)}
           onPanDrag={handleMapPanDrag}
         >
-          {/* Partner Avatar Marker */}
+          {/* Partner Avatar Marker — Eatizo rider illustration */}
           {displayCoords && (
-            <Marker
-              coordinate={displayCoords}
-              anchor={{ x: 0.5, y: 0.9 }}
-              tracksViewChanges={true}
-              title="You"
-            >
-              <AvatarMarker
-                showPulse={showPulse}
-                bearing={bearing}
-                onImageLoad={() => setAvatarLoaded(true)}
+            <>
+              {/* Static background ring for pulse effect */}
+              {showPulse && (
+                <Marker
+                  coordinate={displayCoords}
+                  anchor={{ x: 0.5, y: 0.5 }}
+                  flat={true}
+                  tracksViewChanges={false}
+                >
+                  <View
+                    style={{
+                      width: 65,
+                      height: 65,
+                      borderRadius: 32.5,
+                      backgroundColor: 'rgba(232, 80, 10, 0.4)',
+                    }}
+                  />
+                </Marker>
+              )}
+
+              {/* Delivery Partner natively rendered map icon */}
+              <Marker
+                coordinate={displayCoords}
+                anchor={{ x: 0.5, y: 0.5 }}
+                title="You"
+                rotation={bearing}
+                flat={true}
+                icon={require('../../../../assets/eatizo_delivery_map_icon.png')}
               />
-            </Marker>
+            </>
           )}
 
           {/* Show incoming order path and restaurant */}
