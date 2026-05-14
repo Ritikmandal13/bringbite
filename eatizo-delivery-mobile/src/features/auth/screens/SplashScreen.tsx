@@ -9,6 +9,8 @@ import {
   StatusBar,
   Easing
 } from 'react-native';
+import { store } from '../../../store/store';
+import { login } from '../../../store/slices/authSlice';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const { width, height } = Dimensions.get('window');
@@ -106,11 +108,11 @@ const SplashScreen = ({ navigation, onFinish }: any) => {
         useNativeDriver: false, // Animates width
       }).start(() => {
         // 6. Complete -> wait 200ms -> call onFinish
-        setTimeout(() => {
-          if (onFinish) {
-            onFinish();
-          } else if (navigation) {
-            navigation.replace('Login');
+        setTimeout(async () => {
+          // ── DEV BYPASS: Skip login and go straight to dashboard ──
+          await store.dispatch(login({ email: '1234567890', password: '123456' }));
+          if (navigation) {
+            navigation.replace('Main');
           }
         }, 200);
       });
