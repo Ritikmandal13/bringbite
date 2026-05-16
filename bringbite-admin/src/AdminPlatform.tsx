@@ -50,7 +50,7 @@ import NewJoinRequests from './pages/RestaurantManagement/Restaurants/NewJoinReq
 import RestaurantCommission from './pages/RestaurantManagement/Restaurants/RestaurantCommission';
 import RestaurantComplaints from './pages/RestaurantManagement/Restaurants/RestaurantComplaints';import MenuAdd from './pages/RestaurantManagement/Restaurants/MenuAdd';
 import RestaurantFoodsList from './pages/FoodManagement/Foods/RestaurantFoodsList';
-import RestaurantAddonsList from './pages/FoodManagement/Foods/RestaurantAddonsList';
+import RestaurantAddonsList from './pages/FoodManagement/Addons';
 import FoodApproval from './pages/FoodManagement/FoodApproval';
 import RefundRequests from './pages/Orders/RefundRequests';
 import DispatchManagement from './pages/Orders/DispatchManagement';
@@ -60,6 +60,7 @@ import Banners from './pages/Settings/Banners';
 import FoodReports from './pages/Settings/FoodReports';
 import Disbursements from './pages/Settings/Disbursements';
 import ThirdPartyConfig from './pages/Settings/ThirdPartyConfig';
+import VerificationApis from './pages/Settings/VerificationApis';
 import Support from './pages/Settings/Support';
 import AdminLogin from './pages/Auth/AdminLogin';
 import DeliveryCashLimit from './pages/DeliverymanManagement/DeliveryCashLimit';
@@ -80,6 +81,7 @@ import DeliveryEarning from './pages/DeliverymanManagement/DeliveryEarning';
 
 
 const SidebarItem = ({ item, isActive, isCollapsed }) => {
+    const location = useLocation();
     const [isOpen, setIsOpen] = useState(false);
     const hasSubItems = item.subItems && item.subItems.length > 0;
 
@@ -121,7 +123,7 @@ const SidebarItem = ({ item, isActive, isCollapsed }) => {
                                     <li key={sub.path}>
                                         <Link
                                             to={sub.path}
-                                            className={`block px-3 py-1.5 text-sm transition-colors rounded-md ${window.location.pathname === sub.path ? 'text-primary bg-primary/10' : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+                                            className={`block px-3 py-1.5 text-sm transition-colors rounded-md ${location.pathname === sub.path ? 'text-primary bg-primary/10' : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
                                                 }`}
                                         >
                                             {sub.label}
@@ -155,6 +157,7 @@ const SidebarItem = ({ item, isActive, isCollapsed }) => {
 };
 
 const AdminPlatform = () => {
+    const location = useLocation();
     const [isAuthenticated, setIsAuthenticated] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
     const [isSidebarOpen, setSidebarOpen] = useState(false);
@@ -324,6 +327,7 @@ const AdminPlatform = () => {
             title: "System Management",
             items: [
                 { path: "/settings", icon: Settings, label: "Business Settings" },
+                { path: "/verification-apis", icon: ShieldCheck, label: "Verification APIs" },
                 { path: "/3rd-party", icon: Globe, label: "3rd Party Config" },
                 { path: "/support", icon: Headphones, label: "Help & Support" }
             ]
@@ -556,6 +560,7 @@ const AdminPlatform = () => {
                         <Route path="/food-reports" element={<FoodReports />} />
                         <Route path="/disbursement" element={<Disbursements />} />
                         <Route path="/settings" element={<SystemSettings />} />
+                        <Route path="/verification-apis" element={<VerificationApis />} />
                         <Route path="/3rd-party" element={<ThirdPartyConfig />} />
                         <Route path="/support" element={<Support />} />
                     </Routes>

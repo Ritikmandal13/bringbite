@@ -1,233 +1,213 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-    Tag,
-    Image as ImageIcon,
-    Plus,
-    Trash2,
-    Edit3,
-    Search,
-    Calendar,
-    ChevronRight,
-    Megaphone,
-    Percent,
-    Ticket,
-    CheckCircle2,
-    XCircle,
-    Copy,
-    TrendingUp,
-    User
+    Tag, Image as ImageIcon, Plus, Trash2, Edit3, Search, Calendar,
+    Megaphone, Percent, Ticket, CheckCircle2, XCircle, Copy, TrendingUp,
+    User, X, Upload, Pause, Play
 } from 'lucide-react';
+import { useAppDispatch, useAppSelector } from '../../store/hooks';
+import {
+    fetchCampaigns, createCampaign, updateCampaign, deleteCampaign, toggleCampaignStatus,
+    type Campaign, type CreateCampaignData
+} from '../../store/slices/promotionsSlice';
 
 const Promotions = () => {
-    const [activeTab, setActiveTab] = useState('Coupons');
+    const dispatch = useAppDispatch();
+    const { campaigns, loading, error, campaignsPagination } = useAppSelector(s => s.promotions);
+    const [search, setSearch] = useState('');
+    const [showModal, setShowModal] = useState(false);
+    const [editingCampaign, setEditingCampaign] = useState<Campaign | null>(null);
+    const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
+    const [form, setForm] = useState<CreateCampaignData>({ title: '', banner: '', activeZones: '', duration: '', status: 'active' });
 
-    const coupons = [
-        { id: 'CPN-10', code: 'WELCOME50', discount: '50% OFF', type: 'Percentage', minOrder: 200, maxDiscount: 100, expiry: '30 Jan 2026', usage: '1.2k', status: 'active' },
-        { id: 'CPN-11', code: 'BRINGBITE20', discount: '₹100 OFF', type: 'Fixed', minOrder: 500, maxDiscount: 100, expiry: '25 Jan 2026', usage: '840', status: 'active' },
-        { id: 'CPN-12', code: 'FESTIVE30', discount: '30% OFF', type: 'Percentage', minOrder: 300, maxDiscount: 150, expiry: '15 Jan 2026', usage: '2.5k', status: 'expired' }
-    ];
+    useEffect(() => { dispatch(fetchCampaigns({})); }, [dispatch]);
 
-    const campaigns = [
-        { id: 'CMP-01', title: 'Winter Food Festival', banner: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?q=80&w=600&auto=format&fit=crop', activeZones: 'All Delhi', duration: '15-30 Jan', status: 'active' },
-        { id: 'CMP-02', title: 'Midnight Cravings', banner: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?q=80&w=600&auto=format&fit=crop', activeZones: 'Noida, Gurgaon', duration: 'Ongoing', status: 'active' }
-    ];
+    useEffect(() => {
+        const t = setTimeout(() => { dispatch(fetchCampaigns({ search })); }, 300);
+        return () => clearTimeout(t);
+    }, [search, dispatch]);
+
+    const openCreate = () => {
+        setEditingCampaign(null);
+        setForm({ title: '', banner: '', activeZones: '', duration: '', status: 'active' });
+        setShowModal(true);
+    };
+
+    const openEdit = (c: Campaign) => {
+        setEditingCampaign(c);
+        setForm({ title: c.title, banner: c.banner, activeZones: c.activeZones, duration: c.duration, status: c.status });
+        setShowModal(true);
+    };
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (editingCampaign) {
+            await dispatch(updateCampaign({ id: editingCampaign.id, data: form }));
+        } else {
+            await dispatch(createCampaign(form));
+        }
+        setShowModal(false);
+        dispatch(fetchCampaigns({}));
+    };
+
+    const handleDelete = async (id: string) => {
+        await dispatch(deleteCampaign(id));
+        setDeleteConfirm(null);
+    };
+
+    const handleBannerUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onloadend = () => setForm(p => ({ ...p, banner: reader.result as string }));
+        reader.readAsDataURL(file);
+    };
+
+    const statusColor = (s: string) => s === 'active' ? 'bg-emerald-50 text-emerald-600' : s === 'paused' ? 'bg-amber-50 text-amber-600' : 'bg-slate-100 text-slate-500';
 
     return (
         <div className="space-y-8 max-w-[1600px] mx-auto">
             {/* Header */}
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>
-                    <h2 className="text-3xl font-black text-slate-900 tracking-tight">Promotional Command</h2>
-                    <p className="text-slate-500 font-bold text-sm mt-1 uppercase tracking-wider">Configure coupons, campaigns, and display banners</p>
+                    <h2 className="text-3xl font-black text-slate-900 tracking-tight">Campaign Management</h2>
+                    <p className="text-slate-500 font-bold text-sm mt-1 uppercase tracking-wider">Create and manage marketing campaigns</p>
                 </div>
-                <button className="bg-primary text-white px-6 py-3 rounded-2xl font-black shadow-lg shadow-primary/20 flex items-center gap-2 text-sm uppercase tracking-widest hover:bg-primary/90 transition-all">
-                    <Plus size={18} /> {activeTab === 'Coupons' ? 'Create New Coupon' : 'New Campaign'}
+                <button onClick={openCreate} className="bg-primary text-white px-6 py-3 rounded-2xl font-black shadow-lg shadow-primary/20 flex items-center gap-2 text-sm uppercase tracking-widest hover:bg-primary/90 transition-all">
+                    <Plus size={18} /> New Campaign
                 </button>
             </div>
 
-            {/* Strategy Tabs */}
-            <div className="flex bg-white p-1.5 rounded-2xl border border-slate-200 w-fit">
-                {['Coupons', 'Campaigns', 'Banners', 'Push Notifications'].map((tab) => (
-                    <button
-                        key={tab}
-                        onClick={() => setActiveTab(tab)}
-                        className={`px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${activeTab === tab
-                            ? 'bg-slate-900 text-white shadow-lg shadow-slate-900/20'
-                            : 'text-slate-400 hover:text-slate-600'
-                            }`}
-                    >
-                        {tab}
-                    </button>
+            {/* Search */}
+            <div className="bg-white p-4 rounded-[1.5rem] border border-slate-200">
+                <div className="relative">
+                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+                    <input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search campaigns..." className="w-full bg-slate-50 border-none rounded-xl py-3 pl-12 pr-4 text-sm font-bold focus:ring-2 focus:ring-primary/20 outline-none" />
+                </div>
+            </div>
+
+            {error && <div className="bg-rose-50 text-rose-600 p-4 rounded-2xl text-sm font-bold">{error}</div>}
+
+            {/* Loading */}
+            {loading && campaigns.length === 0 && (
+                <div className="flex justify-center py-20">
+                    <div className="w-10 h-10 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
+                </div>
+            )}
+
+            {/* Empty */}
+            {!loading && campaigns.length === 0 && (
+                <div className="text-center py-20">
+                    <Megaphone size={48} className="mx-auto text-slate-300 mb-4" />
+                    <p className="text-slate-400 font-bold">No campaigns yet</p>
+                    <button onClick={openCreate} className="mt-4 text-primary font-black text-sm uppercase tracking-widest hover:underline">Create your first campaign</button>
+                </div>
+            )}
+
+            {/* Campaigns Grid */}
+            <div className="space-y-6">
+                {campaigns.map((camp) => (
+                    <motion.div key={camp.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="bg-white rounded-[2.5rem] p-6 border border-slate-100 shadow-sm flex flex-col md:flex-row items-start md:items-center gap-6 group hover:shadow-xl transition-all">
+                        <div className="w-full md:w-48 h-32 bg-slate-100 rounded-3xl overflow-hidden flex-shrink-0">
+                            {camp.banner ? (
+                                <img src={camp.banner} alt={camp.title} className="w-full h-full object-cover" />
+                            ) : (
+                                <div className="w-full h-full flex items-center justify-center text-slate-300"><ImageIcon size={32} /></div>
+                            )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between mb-2 gap-3">
+                                <h3 className="text-xl font-black text-slate-900 truncate">{camp.title}</h3>
+                                <div className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest flex-shrink-0 ${statusColor(camp.status)}`}>{camp.status}</div>
+                            </div>
+                            <div className="grid grid-cols-2 gap-6 mt-4">
+                                <div className="flex items-center gap-3">
+                                    <div className="w-8 h-8 bg-slate-50 rounded-lg flex items-center justify-center text-slate-400"><Megaphone size={16} /></div>
+                                    <div>
+                                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Zones</p>
+                                        <p className="text-xs font-bold text-slate-700">{camp.activeZones}</p>
+                                    </div>
+                                </div>
+                                <div className="flex items-center gap-3">
+                                    <div className="w-8 h-8 bg-slate-50 rounded-lg flex items-center justify-center text-slate-400"><Calendar size={16} /></div>
+                                    <div>
+                                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Duration</p>
+                                        <p className="text-xs font-bold text-slate-700">{camp.duration}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div className="flex md:flex-col gap-2">
+                            <button onClick={() => dispatch(toggleCampaignStatus(camp.id))} className="p-3 bg-slate-50 hover:bg-slate-100 rounded-2xl transition-colors" title={camp.status === 'active' ? 'Pause' : 'Activate'}>
+                                {camp.status === 'active' ? <Pause size={18} className="text-amber-500" /> : <Play size={18} className="text-emerald-500" />}
+                            </button>
+                            <button onClick={() => openEdit(camp)} className="p-3 bg-slate-50 hover:bg-slate-100 rounded-2xl transition-colors"><Edit3 size={18} /></button>
+                            <button onClick={() => setDeleteConfirm(camp.id)} className="p-3 bg-rose-50 text-rose-500 hover:bg-rose-100 rounded-2xl transition-colors"><Trash2 size={18} /></button>
+                        </div>
+                    </motion.div>
                 ))}
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-                {/* Main Content Area */}
-                <div className="lg:col-span-8 space-y-6">
-                    {activeTab === 'Coupons' && (
-                        <div className="space-y-4">
-                            <div className="bg-white p-4 rounded-[1.5rem] border border-slate-200">
-                                <div className="relative">
-                                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-                                    <input
-                                        type="text"
-                                        placeholder="Search coupons by code..."
-                                        className="w-full bg-slate-50 border-none rounded-xl py-3 pl-12 pr-4 text-sm font-bold focus:ring-2 focus:ring-primary/20"
-                                    />
+            {/* Create/Edit Modal */}
+            <AnimatePresence>
+                {showModal && (
+                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[100] flex items-center justify-center p-4" onClick={() => setShowModal(false)}>
+                        <motion.div initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }} onClick={e => e.stopPropagation()} className="bg-white rounded-3xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl">
+                            <div className="p-8">
+                                <div className="flex justify-between items-center mb-6">
+                                    <h3 className="text-xl font-black text-slate-900">{editingCampaign ? 'Edit Campaign' : 'New Campaign'}</h3>
+                                    <button onClick={() => setShowModal(false)} className="p-2 hover:bg-slate-100 rounded-xl"><X size={20} /></button>
                                 </div>
+                                <form onSubmit={handleSubmit} className="space-y-5">
+                                    <div>
+                                        <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Campaign Title *</label>
+                                        <input required value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} className="w-full bg-slate-50 border border-slate-200 rounded-xl py-3 px-4 text-sm font-bold focus:ring-2 focus:ring-primary/20 outline-none" placeholder="e.g. Winter Food Festival" />
+                                    </div>
+                                    <div>
+                                        <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Banner Image *</label>
+                                        {form.banner && <img src={form.banner} alt="Preview" className="w-full h-32 object-cover rounded-xl mb-2" />}
+                                        <label className="flex items-center gap-2 justify-center py-3 bg-slate-50 border-2 border-dashed border-slate-200 rounded-xl cursor-pointer hover:border-primary/50 transition-colors">
+                                            <Upload size={16} className="text-slate-400" />
+                                            <span className="text-xs font-bold text-slate-500">Upload banner image</span>
+                                            <input type="file" accept="image/*" onChange={handleBannerUpload} className="hidden" />
+                                        </label>
+                                    </div>
+                                    <div>
+                                        <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Active Zones *</label>
+                                        <input required value={form.activeZones} onChange={e => setForm(p => ({ ...p, activeZones: e.target.value }))} className="w-full bg-slate-50 border border-slate-200 rounded-xl py-3 px-4 text-sm font-bold focus:ring-2 focus:ring-primary/20 outline-none" placeholder="e.g. All Delhi, Noida" />
+                                    </div>
+                                    <div>
+                                        <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Duration *</label>
+                                        <input required value={form.duration} onChange={e => setForm(p => ({ ...p, duration: e.target.value }))} className="w-full bg-slate-50 border border-slate-200 rounded-xl py-3 px-4 text-sm font-bold focus:ring-2 focus:ring-primary/20 outline-none" placeholder="e.g. 15 Jan - 30 Jan" />
+                                    </div>
+                                    <button type="submit" disabled={loading} className="w-full bg-primary text-white py-3.5 rounded-xl font-black text-sm uppercase tracking-widest shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all disabled:opacity-50">
+                                        {loading ? 'Saving...' : editingCampaign ? 'Update Campaign' : 'Create Campaign'}
+                                    </button>
+                                </form>
                             </div>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                {coupons.map((coupon) => (
-                                    <motion.div
-                                        key={coupon.id}
-                                        whileHover={{ y: -5 }}
-                                        className="bg-white border border-slate-100 rounded-[2.5rem] p-8 shadow-sm hover:shadow-xl transition-all relative overflow-hidden group"
-                                    >
-                                        <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full -mr-16 -mt-16 group-hover:scale-150 transition-transform duration-700"></div>
-
-                                        <div className="flex justify-between items-start mb-6">
-                                            <div className="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center">
-                                                <Ticket size={24} />
-                                            </div>
-                                            <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${coupon.status === 'active' ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'
-                                                }`}>
-                                                {coupon.status === 'active' ? <CheckCircle2 size={12} /> : <XCircle size={12} />}
-                                                {coupon.status}
-                                            </div>
-                                        </div>
-
-                                        <div className="mb-8">
-                                            <h3 className="text-3xl font-black text-slate-900 group-hover:text-primary transition-colors">{coupon.discount}</h3>
-                                            <div className="flex items-center gap-2 mt-2">
-                                                <span className="bg-slate-100 text-slate-900 px-3 py-1.5 rounded-lg text-sm font-black tracking-widest">{coupon.code}</span>
-                                                <button className="p-1.5 text-slate-400 hover:text-slate-900"><Copy size={16} /></button>
-                                            </div>
-                                        </div>
-
-                                        <div className="grid grid-cols-2 gap-4 pt-6 border-t border-slate-50">
-                                            <div>
-                                                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Min Order</p>
-                                                <p className="text-sm font-black text-slate-900">₹{coupon.minOrder}</p>
-                                            </div>
-                                            <div>
-                                                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Total Usage</p>
-                                                <p className="text-sm font-black text-indigo-600">{coupon.usage} Times</p>
-                                            </div>
-                                        </div>
-
-                                        <div className="mt-6 flex gap-2">
-                                            <button className="flex-1 py-3 bg-slate-50 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-100 transition-colors">Edit Coupon</button>
-                                            <button className="p-3 bg-rose-50 text-rose-500 rounded-xl hover:bg-rose-100"><Trash2 size={18} /></button>
-                                        </div>
-                                    </motion.div>
-                                ))}
+            {/* Delete Confirmation */}
+            <AnimatePresence>
+                {deleteConfirm && (
+                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[100] flex items-center justify-center p-4" onClick={() => setDeleteConfirm(null)}>
+                        <motion.div initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }} onClick={e => e.stopPropagation()} className="bg-white rounded-3xl p-8 w-full max-w-sm shadow-2xl text-center">
+                            <div className="w-16 h-16 bg-rose-50 rounded-full flex items-center justify-center mx-auto mb-4"><Trash2 size={28} className="text-rose-500" /></div>
+                            <h3 className="text-lg font-black text-slate-900 mb-2">Delete Campaign?</h3>
+                            <p className="text-sm text-slate-500 mb-6">This action cannot be undone.</p>
+                            <div className="flex gap-3">
+                                <button onClick={() => setDeleteConfirm(null)} className="flex-1 py-3 bg-slate-100 rounded-xl font-black text-sm hover:bg-slate-200 transition-colors">Cancel</button>
+                                <button onClick={() => handleDelete(deleteConfirm)} className="flex-1 py-3 bg-rose-500 text-white rounded-xl font-black text-sm hover:bg-rose-600 transition-colors">Delete</button>
                             </div>
-                        </div>
-                    )}
-
-                    {activeTab === 'Campaigns' && (
-                        <div className="space-y-6">
-                            {campaigns.map((camp) => (
-                                <div key={camp.id} className="bg-white rounded-[2.5rem] p-6 border border-slate-100 shadow-sm flex items-center gap-8 group">
-                                    <div className="w-48 h-32 bg-slate-100 rounded-3xl overflow-hidden relative">
-                                        <img src={camp.banner} alt={camp.title} className="w-full h-full object-cover" />
-                                    </div>
-                                    <div className="flex-1">
-                                        <div className="flex items-center justify-between mb-2">
-                                            <h3 className="text-xl font-black text-slate-900">{camp.title}</h3>
-                                            <div className="bg-emerald-50 text-emerald-600 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest">Active</div>
-                                        </div>
-                                        <div className="grid grid-cols-2 gap-8 mt-4">
-                                            <div className="flex items-center gap-3">
-                                                <div className="w-8 h-8 bg-slate-50 rounded-lg flex items-center justify-center text-slate-400">
-                                                    <Megaphone size={16} />
-                                                </div>
-                                                <div>
-                                                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Zones</p>
-                                                    <p className="text-xs font-bold text-slate-700">{camp.activeZones}</p>
-                                                </div>
-                                            </div>
-                                            <div className="flex items-center gap-3">
-                                                <div className="w-8 h-8 bg-slate-50 rounded-lg flex items-center justify-center text-slate-400">
-                                                    <Calendar size={16} />
-                                                </div>
-                                                <div>
-                                                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Duration</p>
-                                                    <p className="text-xs font-bold text-slate-700">{camp.duration}</p>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div className="flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                                        <button className="p-3 bg-slate-50 hover:bg-slate-100 rounded-2xl transition-colors"><Edit3 size={18} /></button>
-                                        <button className="p-3 bg-rose-50 text-rose-500 hover:bg-rose-100 rounded-2xl transition-colors"><Trash2 size={18} /></button>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </div>
-
-                {/* Sidebar Performance Side */}
-                <div className="lg:col-span-4 space-y-8">
-                    <div className="bg-slate-900 rounded-[2.5rem] p-8 text-white">
-                        <h3 className="text-lg font-black mb-1">Impact Analytics</h3>
-                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-8">Performance of active offers</p>
-
-                        <div className="space-y-6">
-                            {[
-                                { label: 'Revenue Boost', value: '₹2.4L', growth: '+18%', icon: TrendingUp },
-                                { label: 'Redemption Rate', value: '42.5%', growth: '+5.2%', icon: Percent },
-                                { label: 'New Customer Mix', value: '15%', growth: '+2%', icon: User }
-                            ].map((stat, idx) => (
-                                <div key={idx}>
-                                    <div className="flex justify-between items-end mb-2">
-                                        <div className="flex items-center gap-3">
-                                            <div className="w-8 h-8 bg-white/10 rounded-lg flex items-center justify-center">
-                                                <stat.icon size={16} />
-                                            </div>
-                                            <span className="text-xs font-bold">{stat.label}</span>
-                                        </div>
-                                        <span className="text-emerald-400 text-[10px] font-black">{stat.growth}</span>
-                                    </div>
-                                    <div className="h-2 bg-white/10 rounded-full overflow-hidden">
-                                        <motion.div
-                                            initial={{ width: 0 }}
-                                            animate={{ width: '70%' }}
-                                            className="h-full bg-primary"
-                                        />
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-
-                    <div className="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm">
-                        <h4 className="text-sm font-black text-slate-900 mb-6">Recent Redemptions</h4>
-                        <div className="space-y-4">
-                            {[1, 2, 3].map((i) => (
-                                <div key={i} className="flex items-center justify-between py-2 border-b border-slate-50 last:border-0">
-                                    <div className="flex items-center gap-3">
-                                        <div className="w-8 h-8 rounded-full bg-slate-100"></div>
-                                        <div>
-                                            <p className="text-[11px] font-black text-slate-900">WELCOME50</p>
-                                            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">by Ritik S.</p>
-                                        </div>
-                                    </div>
-                                    <span className="text-[10px] font-black text-slate-400">Just now</span>
-                                </div>
-                            ))}
-                        </div>
-                        <button className="w-full mt-6 py-3 text-[10px] font-black uppercase tracking-widest text-primary hover:bg-primary/5 rounded-xl transition-all">View All Activity</button>
-                    </div>
-                </div>
-            </div>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
         </div>
     );
 };
-
-
 
 export default Promotions;

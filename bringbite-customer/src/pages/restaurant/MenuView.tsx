@@ -146,7 +146,7 @@ const MenuView = () => {
         if (product.customizable) {
             setShowCustomModal(true);
         } else {
-            addToCart({ ...product, qty: 1, note: '', restaurantId: mockRestaurant.id });
+            addToCart({ ...product, qty: 1, note: '', restaurantId: restaurantDisplay.id });
         }
     };
 
@@ -183,18 +183,18 @@ const MenuView = () => {
         );
     }
 
-    // Create mock restaurant object for components that expect old format
-    const mockRestaurant = {
-        id: restaurant.id, // Keep UUID string
+    // Use real restaurant data from backend
+    const restaurantDisplay = restaurant ? {
+        id: restaurant.id,
         name: restaurant.businessName,
-        logo: '/logo.svg',
-        bannerImage: '/images/thali.png',
-        featuredMeal: '/images/thali.png',
-        cuisines: ['Indian', 'North Indian'],
-        rating: 4.5,
-        reviews: 100,
-        deliveryTime: 30,
-        minOrder: '₹150',
+        logo: restaurant.profileImage || '/logo.svg',
+        bannerImage: restaurant.bannerImage || '/images/thali.png',
+        featuredMeal: restaurant.bannerImage || '/images/thali.png',
+        cuisines: restaurant.cuisines?.split(',').map(c => c.trim()) || ['Indian', 'North Indian'],
+        rating: restaurant.rating || 4.5,
+        reviews: restaurant.reviewsCount || 100,
+        deliveryTime: restaurant.minDeliveryTime || 30,
+        minOrder: `₹${restaurant.minOrderAmount || 150}`,
         address: restaurant.address,
         city: restaurant.city,
         state: restaurant.state,
@@ -202,7 +202,9 @@ const MenuView = () => {
         phone: restaurant.phone || '',
         latitude: restaurant.latitude || 0,
         longitude: restaurant.longitude || 0
-    };
+    } : null;
+
+    if (!restaurantDisplay) return null;
 
     return (
         <div className="min-h-screen bg-[#FAFAFA]">
@@ -265,8 +267,8 @@ const MenuView = () => {
                 <div className="relative h-[280px] w-full bg-[#03081F]">
                     {/* Immersive Background */}
                     <img
-                        src={mockRestaurant.featuredMeal || mockRestaurant.bannerImage}
-                        alt={mockRestaurant.name}
+                        src={restaurantDisplay.featuredMeal || restaurantDisplay.bannerImage}
+                        alt={restaurantDisplay.name}
                         className="absolute inset-0 w-full h-full object-cover opacity-80"
                     />
 
@@ -279,14 +281,14 @@ const MenuView = () => {
                         {/* Elegant Logo Box */}
                         <div className="w-[84px] h-[84px] bg-white rounded-2xl p-1.5 shadow-2xl shrink-0 border border-white/20 transform translate-y-2">
                             <div className="w-full h-full bg-slate-50 rounded-xl overflow-hidden flex items-center justify-center">
-                                <img src={mockRestaurant.logo} alt="Logo" className="w-full h-full object-contain" />
+                                <img src={restaurantDisplay.logo} alt="Logo" className="w-full h-full object-contain" />
                             </div>
                         </div>
 
                         {/* Text Content */}
                         <div className="flex-1 pb-1">
                             <div className="flex items-center gap-2 mb-1.5">
-                                <h1 className="text-[26px] font-black text-white font-bold text-white mb-2 leading-none drop-shadow-md tracking-tight">{mockRestaurant.name}</h1>
+                                <h1 className="text-[26px] font-black text-white font-bold text-white mb-2 leading-none drop-shadow-md tracking-tight">{restaurantDisplay.name}</h1>
                                 <div className="bg-emerald-500/20 backdrop-blur-md border border-emerald-500/30 px-2 py-0.5 rounded flex items-center gap-1">
                                     <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                                     <span className="text-white text-[9px] font-black uppercase tracking-widest hidden sm:inline-block">Open</span>
@@ -294,23 +296,23 @@ const MenuView = () => {
                             </div>
 
                             <p className="text-white/80 text-xs font-semibold mb-3 truncate pr-2">
-                                {mockRestaurant.cuisines?.join(' • ')}
+                                {restaurantDisplay.cuisines?.join(' • ')}
                             </p>
 
                             {/* Floating Information Badges */}
                             <div className="flex items-center gap-2 flex-wrap">
                                 <div className="flex items-center gap-1.5 bg-white/10 backdrop-blur-md rounded-lg px-2.5 py-1.5 border border-white/10 shadow-sm">
                                     <Star size={12} className="fill-[#FF8A00] text-[#FF8A00]" />
-                                    <span className="text-white text-xs font-bold leading-none mt-0.5">{mockRestaurant.rating}</span>
-                                    <span className="text-white/60 text-[10px] uppercase font-bold tracking-wider leading-none mt-0.5">({mockRestaurant.reviews})</span>
+                                    <span className="text-white text-xs font-bold leading-none mt-0.5">{restaurantDisplay.rating}</span>
+                                    <span className="text-white/60 text-[10px] uppercase font-bold tracking-wider leading-none mt-0.5">({restaurantDisplay.reviews})</span>
                                 </div>
                                 <div className="flex items-center gap-1.5 bg-white/10 backdrop-blur-md rounded-lg px-2.5 py-1.5 border border-white/10 shadow-sm">
                                     <Bike size={12} className="text-white/90" />
-                                    <span className="text-white text-xs font-bold leading-none mt-0.5">{mockRestaurant.deliveryTime}m</span>
+                                    <span className="text-white text-xs font-bold leading-none mt-0.5">{restaurantDisplay.deliveryTime}m</span>
                                 </div>
                                 <div className="flex items-center gap-1.5 bg-white/10 backdrop-blur-md rounded-lg px-2.5 py-1.5 border border-white/10 shadow-sm">
                                     <ReceiptText size={12} className="text-white/90" />
-                                    <span className="text-white text-xs font-bold leading-none mt-0.5">{mockRestaurant.minOrder}</span>
+                                    <span className="text-white text-xs font-bold leading-none mt-0.5">{restaurantDisplay.minOrder}</span>
                                 </div>
                             </div>
                         </div>
@@ -341,7 +343,7 @@ const MenuView = () => {
             {/* Desktop Header */}
             <div className="hidden md:block pt-6">
                 <RestaurantHeader
-                    restaurant={mockRestaurant}
+                    restaurant={restaurantDisplay}
                     onSearch={setSearchQuery}
                 />
             </div>
@@ -392,7 +394,7 @@ const MenuView = () => {
                             <div className="flex items-center gap-3">
                                 <span className="text-gray-400 text-sm">Home</span>
                                 <ChevronRight size={14} className="text-gray-300" />
-                                <span className="text-gray-400 text-sm">{mockRestaurant.name}</span>
+                                <span className="text-gray-400 text-sm">{restaurantDisplay.name}</span>
                                 <ChevronRight size={14} className="text-gray-300" />
                                 <span className="font-bold text-[#1E1E1E]">Menu</span>
                             </div>
@@ -404,7 +406,7 @@ const MenuView = () => {
 
                     {/* Offers Section */}
                     <div ref={el => { categoryRefs.current["Offers"] = el; }}>
-                        <RestaurantOffers restaurant={mockRestaurant} />
+                        <RestaurantOffers restaurant={restaurantDisplay} />
                     </div>
 
                     {/* Categorized Menu */}
@@ -545,10 +547,13 @@ const MenuView = () => {
                 </div>
             </main>
 
-            <InformationSection restaurant={mockRestaurant} />
-            <MapSection restaurant={mockRestaurant} />
-            <ReviewsSection restaurant={mockRestaurant} />
-            <SimilarRestaurants onRestaurantClick={(res: any) => navigate(`/menu/${res.id}`)} />
+            <InformationSection restaurant={restaurantDisplay} />
+            <MapSection restaurant={restaurantDisplay} />
+            <ReviewsSection restaurant={restaurantDisplay} />
+            <SimilarRestaurants 
+                onRestaurantClick={(res: any) => navigate(`/menu/${res.id}`)} 
+                currentRestaurantCuisines={restaurantDisplay.cuisines}
+            />
 
             <CustomizationModal
                 isOpen={showCustomModal}
@@ -566,7 +571,7 @@ const MenuView = () => {
                 product={selectedProduct}
                 onAdd={(instructions: string) => {
                     if (selectedProduct) {
-                        addToCart({ ...selectedProduct, qty: 1, note: instructions, restaurantId: mockRestaurant.id });
+                        addToCart({ ...selectedProduct, qty: 1, note: instructions, restaurantId: restaurantDisplay.id });
                     }
                     setShowSpecialModal(false);
                 }}

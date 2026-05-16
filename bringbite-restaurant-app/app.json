@@ -21,14 +21,16 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.arjungupta12.bringbiterestaurantapp"
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
     "scheme": "bringbite-restaurant",
     "plugins": [
-      "expo-router"
+      "expo-router",
+      "@react-native-community/datetimepicker"
     ]
   }
 }

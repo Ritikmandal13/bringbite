@@ -1,128 +1,61 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { DealCard } from "../../../components/ui/component/Card";
 import { Deal } from "../../../types";
+import { dealsService, Deal as BackendDeal } from "../../../services/dealsService";
 
 interface DealsCarouselProps {
     deals?: Deal[];
     onDealClick?: (deal: Deal) => void;
 }
 
-const DealsCarousel = ({ deals, onDealClick }: DealsCarouselProps) => {
+const DealsCarousel = ({ deals: initialDeals, onDealClick }: DealsCarouselProps) => {
     const navigate = useNavigate();
     const scrollRef = useRef<HTMLDivElement>(null);
-    const [activeCategory, setActiveCategory] = useState('South Indian & Thalis');
-
-    // Mock deals data with categories and restaurant IDs
-    const defaultDeals = [
-        {
-            id: 1,
-            restaurantId: 'punjab-grill',
-            title: 'Punjab Grill & Tandoor',
-            image: 'https://images.unsplash.com/photo-1585937421612-70a008356fbe?q=80&w=600&auto=format&fit=crop',
-            category: 'North Indian',
-            discount: 40,
-            rating: 4.5,
-            deliveryTime: '25-35 min'
-        },
-        {
-            id: 2,
-            restaurantId: 'biryani-kilo',
-            title: 'Biryani by Kilo Delhi',
-            image: 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?q=80&w=600&auto=format&fit=crop',
-            category: 'others',
-            discount: 20,
-            rating: 4.3,
-            deliveryTime: '30-40 min'
-        },
-        {
-            id: 3,
-            restaurantId: 'south-indian-delights',
-            title: 'South Indian Delights',
-            image: 'https://images.unsplash.com/photo-1630383249896-424e482df921?q=80&w=600&auto=format&fit=crop',
-            category: 'South Indian & Thalis',
-            discount: 17,
-            rating: 4.6,
-            deliveryTime: '20-30 min'
-        },
-        {
-            id: 4,
-            restaurantId: 'great-indian-pizza',
-            title: 'The Great Indian Pizza',
-            image: 'https://images.unsplash.com/photo-1604382355076-af4b0eb60143?q=80&w=600&auto=format&fit=crop',
-            category: 'others',
-            discount: 30,
-            rating: 4.2,
-            deliveryTime: '25-35 min'
-        },
-        {
-            id: 5,
-            restaurantId: 'royal-sweets',
-            title: 'Royal Sweets & Snacks',
-            image: 'https://images.unsplash.com/photo-1589927986089-35812388d1f4?q=80&w=600&auto=format&fit=crop',
-            category: 'Pure Veg',
-            discount: 25,
-            rating: 4.4,
-            deliveryTime: '15-25 min'
-        },
-        {
-            id: 6,
-            restaurantId: 'saravana-bhavan',
-            title: 'Saravana Bhavan',
-            image: 'https://images.unsplash.com/photo-1589301760014-d929f3979dbc?q=80&w=600&auto=format&fit=crop',
-            category: 'South Indian & Thalis',
-            discount: 15,
-            rating: 4.7,
-            deliveryTime: '20-30 min'
-        },
-        {
-            id: 7,
-            restaurantId: 'haldirams',
-            title: 'Haldirams Executive Thali',
-            image: '/images/haldiram thali.jpg',
-            category: 'South Indian & Thalis',
-            discount: 25,
-            rating: 4.5,
-            deliveryTime: '25-35 min'
-        },
-        {
-            id: 8,
-            restaurantId: 'sagar-ratna',
-            title: 'Sagar Ratna',
-            image: 'https://images.unsplash.com/photo-1601050690597-df0568f70950?q=80&w=600&auto=format&fit=crop',
-            category: 'Pure Veg',
-            discount: 20,
-            rating: 4.6,
-            deliveryTime: '20-30 min'
-        },
-        {
-            id: 9,
-            restaurantId: 'delhi-darbar',
-            title: 'Delhi Darbar',
-            image: 'https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?q=80&w=600&auto=format&fit=crop',
-            category: 'North Indian',
-            discount: 35,
-            rating: 4.4,
-            deliveryTime: '30-40 min'
-        },
-        {
-            id: 10,
-            restaurantId: 'vaishno-dhaba',
-            title: 'Vaishno Dhaba',
-            image: 'https://images.unsplash.com/photo-1505253758473-96b7015fcd40?q=80&w=600&auto=format&fit=crop',
-            category: 'Pure Veg',
-            discount: 30,
-            rating: 4.3,
-            deliveryTime: '25-35 min'
-        }
-    ];
+    const [activeCategory, setActiveCategory] = useState('Pure Veg');
+    const [fetchedDeals, setFetchedDeals] = useState<Deal[]>([]);
+    const [loading, setLoading] = useState(true);
 
     const categories = ['Pure Veg', 'North Indian', 'South Indian & Thalis', 'others'];
 
-    // Filter deals based on active category
-    const baseDeals = deals || defaultDeals;
-    const filteredDeals = baseDeals.filter(deal => deal.category === activeCategory);
+    useEffect(() => {
+        const fetchDeals = async () => {
+            setLoading(true);
+            try {
+                const params: any = {};
+                if (activeCategory === 'Pure Veg') {
+                    params.veg = true;
+                } else {
+                    params.category = activeCategory;
+                }
+
+                const data = await dealsService.getDeals(params);
+                
+                // Map backend data to frontend Deal interface
+                const mappedDeals: Deal[] = data.map((item: BackendDeal) => ({
+                    id: parseInt(item.id.split('-')[0]) || Math.floor(Math.random() * 1000), // Hack for number id if needed
+                    restaurantId: item.restaurantId,
+                    title: item.name,
+                    image: item.image,
+                    category: item.categories?.name || 'Food',
+                    discount: item.discountPercentage || 0,
+                    rating: 4.5, // Default rating if not in menu item
+                    deliveryTime: '25-35 min'
+                }));
+
+                setFetchedDeals(mappedDeals);
+            } catch (error) {
+                console.error("Error fetching deals:", error);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchDeals();
+    }, [activeCategory]);
+
+    const displayDeals = (initialDeals || fetchedDeals).slice(0, 3);
 
     const handleDealClick = (deal: any) => {
         // Navigate to the restaurant menu page with the deal info
@@ -174,9 +107,16 @@ const DealsCarousel = ({ deals, onDealClick }: DealsCarouselProps) => {
 
                 {/* Mobile Carousel - Horizontal Scroll */}
                 <div className="md:hidden overflow-x-auto scrollbar-hide -mx-4 px-4 pb-2">
-                    <div className="flex gap-4" style={{ width: 'max-content' }}>
-                        <AnimatePresence>
-                            {filteredDeals.map((deal, index) => (
+                    {loading ? (
+                        <div className="flex gap-4 py-8">
+                             {[1,2,3].map(i => (
+                                 <div key={i} className="w-[280px] h-[180px] bg-gray-100 animate-pulse rounded-2xl shrink-0" />
+                             ))}
+                        </div>
+                    ) : (
+                        <div className="flex gap-4" style={{ width: 'max-content' }}>
+                            <AnimatePresence mode="wait">
+                                {displayDeals.map((deal, index) => (
                                 <motion.div
                                     key={`${activeCategory}-${deal.id}`}
                                     initial={{ opacity: 0, x: 20 }}
@@ -194,7 +134,8 @@ const DealsCarousel = ({ deals, onDealClick }: DealsCarouselProps) => {
                                 </motion.div>
                             ))}
                         </AnimatePresence>
-                    </div>
+                        </div>
+                    )}
                 </div>
 
                 {/* Desktop Grid */}
@@ -202,8 +143,15 @@ const DealsCarousel = ({ deals, onDealClick }: DealsCarouselProps) => {
                     ref={scrollRef}
                     className="hidden md:grid grid-cols-1 md:grid-cols-3 gap-8 pb-4 min-h-[280px]"
                 >
-                    <AnimatePresence>
-                        {filteredDeals.map((deal, index) => (
+                    {loading ? (
+                        <>
+                            {[1,2,3].map(i => (
+                                <div key={i} className="w-full h-[220px] bg-gray-50 animate-pulse rounded-3xl" />
+                            ))}
+                        </>
+                    ) : (
+                        <AnimatePresence mode="wait">
+                            {displayDeals.map((deal, index) => (
                             <motion.div
                                 key={`${activeCategory}-${deal.id}`}
                                 initial={{ opacity: 0, y: 20 }}
@@ -220,11 +168,12 @@ const DealsCarousel = ({ deals, onDealClick }: DealsCarouselProps) => {
                                 />
                             </motion.div>
                         ))}
-                    </AnimatePresence>
+                        </AnimatePresence>
+                    )}
                 </div>
 
                 {/* Empty State */}
-                {filteredDeals.length === 0 && (
+                {!loading && displayDeals.length === 0 && (
                     <div className="flex flex-col items-center justify-center py-12 text-center">
                         <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4">
                             <span className="text-2xl">🍽️</span>

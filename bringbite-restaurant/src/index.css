@@ -6,14 +6,22 @@
   --color-primary: #FF8A00;
   --color-primary-dark: #FF4D00;
   --color-primary-foreground: #FFFFFF;
+  --color-secondary: #03081F;
+  --color-accent: #6366F1;
   --color-cream: #FDFCFB;
   --color-dark: #03081F;
   --color-muted: #6B7280;
   --color-success: #10B981;
+  --color-warning: #F59E0B;
+  --color-danger: #EF4444;
 
   /* Typography - Modern & Premium */
   --font-display: "Outfit", "Space Grotesk", sans-serif;
   --font-sans: "Inter", system-ui, sans-serif;
+
+  /* Premium Shadows */
+  --shadow-premium: 0 20px 50px -12px rgba(0, 0, 0, 0.08);
+  --shadow-primary-glow: 0 10px 30px -5px rgba(255, 138, 0, 0.3);
 }
 
 :root {
@@ -37,49 +45,56 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
-  font-weight: 400;
-  /* Default weight */
+  background: var(--color-cream);
+  color: var(--color-dark);
 }
 
-@media (max-width: 768px) {
-  body {
-    font-weight: 300;
-    /* Lighter font for mobile devices */
-  }
-}
-
-h1,
-h2,
-h3,
-h4,
-h5,
-h6,
-.font-display {
+h1, h2, h3, h4, h5, h6, .font-display {
   font-family: var(--font-display);
 }
 
-/* Custom Scrollbar Utilities */
-.no-scrollbar::-webkit-scrollbar {
-  display: none !important;
+/* Glassmorphism Evolution */
+.glass-premium {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.04);
 }
 
-.no-scrollbar {
-  -ms-overflow-style: none !important;
-  scrollbar-width: none !important;
+.glass-dark-premium {
+  background: rgba(3, 8, 31, 0.75);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
 }
 
-/* Alias for convenience */
-.scrollbar-hide {
-  -ms-overflow-style: none !important;
-  scrollbar-width: none !important;
+/* Animations */
+@keyframes pulse-soft {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.05); opacity: 0.8; }
 }
 
-.scrollbar-hide::-webkit-scrollbar {
-  display: none !important;
+.animate-pulse-soft {
+  animation: pulse-soft 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+.animate-float {
+  animation: float 3s ease-in-out infinite;
+}
+
+/* Custom Scrollbars */
+.no-scrollbar::-webkit-scrollbar { display: none !important; }
+.no-scrollbar { -ms-overflow-style: none !important; scrollbar-width: none !important; }
 
 .premium-scrollbar::-webkit-scrollbar {
-  height: 4px;
+  width: 5px;
 }
 
 .premium-scrollbar::-webkit-scrollbar-track {
@@ -95,66 +110,15 @@ h6,
   background: var(--color-primary);
 }
 
-/* Custom Dark Scrollbar for Admin Panel */
-.custom-scrollbar::-webkit-scrollbar {
-  width: 6px;
+/* Card Depth */
+.card-depth-1 {
+  background: white;
+  border: 1px solid rgba(0, 0, 0, 0.03);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.01), 0 8px 16px rgba(0, 0, 0, 0.01);
 }
 
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.02);
-  border-radius: 10px;
-}
-
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(255, 138, 0, 0.3);
-  border-radius: 10px;
-  transition: background 0.2s ease;
-}
-
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 138, 0, 0.6);
-}
-
-/* Firefox */
-.custom-scrollbar {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 138, 0, 0.3) rgba(255, 255, 255, 0.02);
-}
-
-/* Glassmorphism utilities */
-.glass {
-  background: rgba(255, 255, 255, 0.7);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-}
-
-.glass-dark {
-  background: rgba(3, 8, 31, 0.6);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.05);
-}
-
-/* Thin scrollbar for compact forms */
-.scrollbar-thin::-webkit-scrollbar {
-  width: 4px;
-}
-
-.scrollbar-thin::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.scrollbar-thin::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.1);
-  border-radius: 20px;
-}
-
-.scrollbar-thin:hover::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.2);
-}
-
-.scrollbar-thin {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(0, 0, 0, 0.1) transparent;
-}
+.card-depth-2 {
+  background: white;
+  border: 1px solid rgba(0, 0, 0, 0.04);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.02), 0 16px 32px rgba(0, 0, 0, 0.03);
+}
