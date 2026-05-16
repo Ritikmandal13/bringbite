@@ -63,7 +63,18 @@ export class OrdersController {
 
       const orders = await prisma.orders.findMany({
         where,
-        include: { order_items: true },
+        include: { 
+          order_items: true,
+          delivery_partners: {
+            select: {
+              id: true,
+              fullName: true,
+              phone: true,
+              vehicleNumber: true,
+              avatar: true
+            }
+          }
+        },
         orderBy: { createdAt: 'desc' }
       });
 
@@ -79,7 +90,7 @@ export class OrdersController {
         orderTime: order.createdAt,
         total: order.totalAmount,
         customerAddress: order.deliveryAddress,
-        items: order.order_items.map(item => ({ ...item, qty: item.quantity }))
+        items: (order as any).order_items?.map((item: any) => ({ ...item, qty: item.quantity })) || []
       }));
 
       res.json({ success: true, data: transformedOrders });
