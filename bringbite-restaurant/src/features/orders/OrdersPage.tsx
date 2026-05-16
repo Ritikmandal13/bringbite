@@ -26,6 +26,12 @@ interface Order {
         qty: number;
         price: number;
     }>;
+    deliveryPartner?: {
+        fullName: string;
+        phone: string;
+        vehicleNumber: string;
+        avatarUrl?: string;
+    };
 }
 
 const OrderManagement = () => {
@@ -67,7 +73,13 @@ const OrderManagement = () => {
                     name: item.name,
                     qty: item.qty,
                     price: item.price
-                }))
+                })),
+                deliveryPartner: order.delivery_partner ? {
+                    fullName: order.delivery_partner.fullName,
+                    phone: order.delivery_partner.phone,
+                    vehicleNumber: order.delivery_partner.vehicleNumber,
+                    avatarUrl: order.delivery_partner.avatarUrl
+                } : undefined
             }));
             setOrderList(backendOrders);
             setError(null);
@@ -275,13 +287,42 @@ const OrderManagement = () => {
                                 {/* Address Quick View */}
                                 <div className="px-8 py-5 border-t border-slate-50 group-hover:bg-slate-50/50 transition-colors">
                                      <div className="flex items-start gap-4">
-                                          <MapPin size={18} className="text-primary shrink-0 mt-0.5" />
-                                          <p className="text-[10px] font-bold text-slate-500 leading-relaxed uppercase tracking-tight line-clamp-2">{order.customer.address}</p>
-                                          <button className="ml-auto w-10 h-10 rounded-xl bg-white border border-slate-100 flex items-center justify-center text-slate-400 hover:text-primary transition-all shadow-sm">
-                                               <ExternalLink size={16} />
-                                          </button>
-                                     </div>
-                                </div>
+                                         <MapPin size={18} className="text-primary shrink-0 mt-0.5" />
+                                         <p className="text-[10px] font-bold text-slate-500 leading-relaxed uppercase tracking-tight line-clamp-2">{order.customer.address}</p>
+                                         <button className="ml-auto w-10 h-10 rounded-xl bg-white border border-slate-100 flex items-center justify-center text-slate-400 hover:text-primary transition-all shadow-sm">
+                                              <ExternalLink size={16} />
+                                         </button>
+                                    </div>
+                               </div>
+
+                               {/* Delivery Partner Info */}
+                               {order.deliveryPartner && (
+                                   <div className="px-8 py-5 bg-emerald-50/50 border-t border-emerald-100/50 flex items-center justify-between">
+                                        <div className="flex items-center gap-4">
+                                             <div className="w-12 h-12 rounded-2xl bg-white border-2 border-emerald-200 overflow-hidden shadow-sm">
+                                                  {order.deliveryPartner.avatarUrl ? (
+                                                      <img src={order.deliveryPartner.avatarUrl} alt="Partner" className="w-full h-full object-cover" />
+                                                  ) : (
+                                                      <div className="w-full h-full flex items-center justify-center bg-emerald-100 text-emerald-600 font-black text-xs">
+                                                          {order.deliveryPartner.fullName.charAt(0)}
+                                                      </div>
+                                                  )}
+                                             </div>
+                                             <div className="space-y-1">
+                                                  <p className="text-[10px] font-black text-slate-900 uppercase tracking-tight">{order.deliveryPartner.fullName}</p>
+                                                  <div className="flex items-center gap-2">
+                                                       <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[8px] font-black uppercase">{order.deliveryPartner.vehicleNumber}</span>
+                                                       <span className="w-1 h-1 rounded-full bg-slate-300"></span>
+                                                       <span className="text-[9px] font-bold text-slate-500">{order.deliveryPartner.phone}</span>
+                                                  </div>
+                                             </div>
+                                        </div>
+                                        <button className="h-10 px-4 rounded-xl bg-white border border-emerald-200 text-emerald-600 flex items-center gap-2 hover:bg-emerald-600 hover:text-white transition-all shadow-sm">
+                                             <Phone size={14} />
+                                             <span className="text-[9px] font-black uppercase tracking-widest">Call Partner</span>
+                                        </button>
+                                   </div>
+                               )}
 
                                 {/* Execution Strip */}
                                 <div className="p-8 pt-0 flex gap-4">

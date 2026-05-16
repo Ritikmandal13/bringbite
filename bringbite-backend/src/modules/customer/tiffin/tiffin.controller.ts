@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { PrismaClient, TiffinSubscriptionPlan, TiffinSubscriptionMealSlot, TiffinSubscriptionStatus } from '@prisma/client';
+import { PrismaClient, tiffin_subscriptions_plan as TiffinSubscriptionPlan, tiffin_subscriptions_mealSlot as TiffinSubscriptionMealSlot, tiffin_subscriptions_status as TiffinSubscriptionStatus } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
@@ -125,7 +125,7 @@ export const getMySubscriptions = async (req: Request, res: Response) => {
     const subs = await prisma.tiffin_subscriptions.findMany({
       where: { customerId },
       include: {
-        restaurant: { select: { businessName: true, address: true, city: true } }
+        restaurants: { select: { businessName: true, address: true, city: true } }
       },
       orderBy: { createdAt: 'desc' },
     });

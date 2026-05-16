@@ -38,7 +38,7 @@ export class RestaurantsController {
             take: 10
           }
         }
-      });
+      } as any);
 
       res.json({ success: true, data: restaurants });
     } catch (error) {
@@ -78,13 +78,13 @@ export class RestaurantsController {
             include: {
               categories: true,
               menu_customizations: {
-                where: { status: 'APPROVED' }
+                where: { status: 'APPROVED' } as any
               }
             },
             orderBy: { categories: { sortOrder: 'asc' } }
           }
         }
-      });
+      } as any);
 
       if (!restaurant) {
         res.status(404).json({ message: 'Restaurant not found' });
@@ -113,7 +113,7 @@ export class RestaurantsController {
         include: { 
           categories: true, 
           menu_customizations: {
-            where: { status: 'APPROVED' }
+            where: { status: 'APPROVED' } as any
           } 
         },
         orderBy: { popular: 'desc' }
@@ -160,7 +160,7 @@ export class RestaurantsController {
         },
         include: {
           categories: true,
-          restaurant: {
+          restaurants: {
             select: {
               id: true,
               businessName: true,
@@ -169,7 +169,7 @@ export class RestaurantsController {
           }
         },
         orderBy: [
-          { discountPercentage: 'desc' },
+          { discountPercentage: 'desc' } as any,
           { popular: 'desc' }
         ],
         take: 20
