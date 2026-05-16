@@ -6,7 +6,7 @@ export const fetchRestaurants = createAsyncThunk(
     async (_, { rejectWithValue }) => {
         try {
             console.log('Fetching restaurants...');
-            const response = await restaurantService.getAllRestaurants();
+            const response: any = await restaurantService.getAllRestaurants();
             if (response.success) {
                 // Map the backend data to match the frontend RestaurantCard component props
                 const mappedData = response.data.map((rest: any, index: number) => {
@@ -60,7 +60,7 @@ export const fetchRestaurantDetails = createAsyncThunk(
     async (id: string, { rejectWithValue }) => {
         try {
             console.log(`Fetching details for restaurant ${id}...`);
-            const response = await restaurantService.getRestaurantById(id);
+            const response: any = await restaurantService.getRestaurantById(id);
             if (response.success) {
                 const rest = response.data;
                 

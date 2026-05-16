@@ -1,14 +1,74 @@
-import { createSlice, Middleware } from '@reduxjs/toolkit';
+import { createSlice, createAsyncThunk, Middleware } from '@reduxjs/toolkit';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { addressService } from '~/src/services/addressService';
 
-const initialState = {
-    // Current active location
+export const fetchAddressesThunk = createAsyncThunk(
+    'location/fetchAddresses',
+    async (_, { rejectWithValue }) => {
+        try {
+            const response: any = await addressService.getAddresses();
+            if (response.success) {
+                return response.data;
+            }
+            return rejectWithValue(response.message || 'Failed to fetch addresses');
+        } catch (error: any) {
+            return rejectWithValue(error.message || 'Failed to fetch addresses');
+        }
+    }
+);
+
+export const deleteAddressThunk = createAsyncThunk(
+    'location/deleteAddress',
+    async (id: string, { rejectWithValue }) => {
+        try {
+            const response: any = await addressService.deleteAddress(id);
+            if (response.success) {
+                return id;
+            }
+            return rejectWithValue(response.message || 'Failed to delete address');
+        } catch (error: any) {
+            return rejectWithValue(error.message || 'Failed to delete address');
+        }
+    }
+);
+
+export const createAddressThunk = createAsyncThunk(
+    'location/createAddress',
+    async (addressData: any, { rejectWithValue }) => {
+        try {
+            const response: any = await addressService.createAddress(addressData);
+            if (response.success) {
+                return response.data;
+            }
+            return rejectWithValue(response.message || 'Failed to save address');
+        } catch (error: any) {
+            return rejectWithValue(error.message || 'Failed to save address');
+        }
+    }
+);
+
+const initialState: {
+    address: string | null;
+    lat: number | null;
+    lng: number | null;
+    title: string | null;
+    subtitle: string | null;
+    savedAddresses: any[];
+    isLocationModalOpen: boolean;
+    modalDismissed: boolean;
+    hasInitiatedLocationFlow: boolean;
+    locationBannerVisible: boolean;
+    locationBannerHeight: number;
+    isCheckingLocationPermission: boolean;
+    isSplashAnimationComplete: boolean;
+    loading: boolean;
+    error: string | null;
+} = {
     address: null,
     lat: null,
     lng: null,
     title: null,
     subtitle: null,
-    // All saved addresses
     savedAddresses: [],
     isLocationModalOpen: false,
     modalDismissed: false,
@@ -17,6 +77,8 @@ const initialState = {
     locationBannerHeight: 0,
     isCheckingLocationPermission: true,
     isSplashAnimationComplete: false,
+    loading: false,
+    error: null,
 };
 
 const locationSlice = createSlice({
@@ -30,21 +92,6 @@ const locationSlice = createSlice({
             state.title = action.payload.title || "Selected Location";
             state.subtitle = action.payload.subtitle || action.payload.address;
             state.isLocationModalOpen = false;
-            
-            // Also add to saved addresses if not already there
-            const exists = state.savedAddresses.find(
-                a => a.lat === action.payload.lat && a.lng === action.payload.lng
-            );
-            if (!exists) {
-                state.savedAddresses.push({
-                    id: Date.now().toString(),
-                    address: state.address,
-                    lat: state.lat,
-                    lng: state.lng,
-                    title: state.title,
-                    subtitle: state.subtitle,
-                });
-            }
         },
         loadSavedAddresses: (state, action) => {
             state.savedAddresses = action.payload || [];
@@ -74,6 +121,34 @@ const locationSlice = createSlice({
         setSplashAnimationCompleteState: (state, action) => {
             state.isSplashAnimationComplete = action.payload;
         }
+    },
+    extraReducers: (builder) => {
+        builder.addCase(fetchAddressesThunk.pending, (state) => {
+            state.loading = true;
+        });
+        builder.addCase(fetchAddressesThunk.fulfilled, (state, action) => {
+            state.loading = false;
+            state.savedAddresses = action.payload.map((addr: any) => ({
+                ...addr,
+                title: addr.type,
+                subtitle: addr.address
+            }));
+        });
+        builder.addCase(fetchAddressesThunk.rejected, (state, action) => {
+            state.loading = false;
+            state.error = action.payload as string;
+        });
+        builder.addCase(deleteAddressThunk.fulfilled, (state, action) => {
+            state.savedAddresses = state.savedAddresses.filter(a => a.id !== action.payload);
+        });
+        builder.addCase(createAddressThunk.fulfilled, (state, action) => {
+            const newAddr = {
+                ...action.payload,
+                title: action.payload.type,
+                subtitle: action.payload.address
+            };
+            state.savedAddresses = [newAddr, ...state.savedAddresses];
+        });
     }
 });
 
@@ -83,11 +158,11 @@ export const locationPersistenceMiddleware: Middleware = (store) => (next) => (a
     if (
         action.type === 'location/setLocation' ||
         action.type === 'location/removeSavedAddress' ||
-        action.type === 'location/loadSavedAddresses'
+        action.type === 'location/loadSavedAddresses' ||
+        action.type === 'location/fetchAddresses/fulfilled'
     ) {
         const state = store.getState().location;
         
-        // Only persist if we have a valid location
         if (state.lat && state.lng) {
             AsyncStorage.setItem('bringbite_location', JSON.stringify({
                 address: state.address,

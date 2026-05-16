@@ -20,5 +20,12 @@ export const authService = {
      */
     setupProfile: async (name: string, email: string) => {
         return apiClient.post('/auth/setup-profile', { name, email });
+    },
+
+    /**
+     * Fetches the current user profile
+     */
+    getProfile: async () => {
+        return apiClient.get('/auth/profile');
     }
 };

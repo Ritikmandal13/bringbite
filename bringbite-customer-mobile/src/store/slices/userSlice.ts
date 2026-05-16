@@ -1,6 +1,7 @@
 import { createSlice, createAsyncThunk, Middleware } from '@reduxjs/toolkit';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { authService } from '~/src/services/authService';
+import { orderService } from '~/src/services/orderService';
 
 export const sendOtpThunk = createAsyncThunk(
     'user/sendOtp',
@@ -35,6 +36,51 @@ export const verifyOtpThunk = createAsyncThunk(
     }
 );
 
+export const fetchProfileThunk = createAsyncThunk(
+    'user/fetchProfile',
+    async (_, { rejectWithValue }) => {
+        try {
+            const response: any = await authService.getProfile();
+            if (response.success) {
+                return response.data;
+            }
+            return rejectWithValue(response.message || 'Failed to fetch profile');
+        } catch (error: any) {
+            return rejectWithValue(error.message || 'Failed to fetch profile');
+        }
+    }
+);
+
+export const fetchOrdersThunk = createAsyncThunk(
+    'user/fetchOrders',
+    async (_, { rejectWithValue }) => {
+        try {
+            const response: any = await orderService.getOrders();
+            if (response.success) {
+                return response.data;
+            }
+            return rejectWithValue(response.message || 'Failed to fetch orders');
+        } catch (error: any) {
+            return rejectWithValue(error.message || 'Failed to fetch orders');
+        }
+    }
+);
+
+export const updateProfileThunk = createAsyncThunk(
+    'user/updateProfile',
+    async ({ name, email }: { name: string, email: string }, { rejectWithValue }) => {
+        try {
+            const response: any = await authService.setupProfile(name, email);
+            if (response.success) {
+                return response.data.customer;
+            }
+            return rejectWithValue(response.message || 'Failed to update profile');
+        } catch (error: any) {
+            return rejectWithValue(error.message || 'Failed to update profile');
+        }
+    }
+);
+
 const defaultUser = {
     name: 'Ritik',
     email: 'ritik@example.com',
@@ -45,10 +91,16 @@ const defaultUser = {
     ]
 };
 
-const initialState = {
+const initialState: {
+    user: any;
+    orders: any[];
+    loading: boolean;
+    error: string | null;
+} = {
     user: null,
     orders: [],
-    showAuthModal: false,
+    loading: false,
+    error: null,
 };
 
 const userSlice = createSlice({
@@ -83,6 +135,37 @@ const userSlice = createSlice({
                 };
             }
         });
+        builder.addCase(fetchProfileThunk.pending, (state) => {
+            state.loading = true;
+        });
+        builder.addCase(fetchProfileThunk.fulfilled, (state, action) => {
+            state.loading = false;
+            state.user = {
+                ...defaultUser,
+                ...action.payload
+            };
+        });
+        builder.addCase(fetchProfileThunk.rejected, (state, action) => {
+            state.loading = false;
+            state.error = action.payload as string;
+        });
+        builder.addCase(fetchOrdersThunk.fulfilled, (state, action) => {
+            state.orders = action.payload;
+        });
+        builder.addCase(updateProfileThunk.pending, (state) => {
+            state.loading = true;
+        });
+        builder.addCase(updateProfileThunk.fulfilled, (state, action) => {
+            state.loading = false;
+            state.user = {
+                ...state.user,
+                ...action.payload
+            };
+        });
+        builder.addCase(updateProfileThunk.rejected, (state, action) => {
+            state.loading = false;
+            state.error = action.payload as string;
+        });
     }
 });
 
@@ -94,6 +177,7 @@ export const userPersistenceMiddleware: Middleware = (store) => (next) => (actio
         action.type === 'user/setUser' ||
         action.type === 'user/login' ||
         action.type === 'user/verifyOtp/fulfilled' ||
+        action.type === 'user/fetchProfile/fulfilled' ||
         action.type === 'user/addAddress'
     ) {
         const { user } = store.getState().user;

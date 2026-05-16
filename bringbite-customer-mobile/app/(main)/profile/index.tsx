@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { View, Text, ScrollView, TouchableOpacity, Image, StyleSheet, Platform, Linking, Modal, Pressable } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { 
@@ -7,7 +7,7 @@ import {
 import { useRouter } from "expo-router";
 import { useSelector, useDispatch } from "react-redux";
 import { RootState } from "~/src/store/store";
-import { logout } from "~/src/store/slices/userSlice";
+import { logout, fetchProfileThunk, fetchOrdersThunk } from "~/src/store/slices/userSlice";
 import { LinearGradient } from "expo-linear-gradient";
 import triggerHaptic from "~/src/utils/haptics";
 import { StatusBar } from "expo-status-bar";
@@ -22,8 +22,15 @@ export default function ProfileScreen() {
   const { showToast } = useAppUI();
   
   // Real or mock user state
-  const { user } = useSelector((state: RootState) => state.user);
+  const { user, orders, loading } = useSelector((state: RootState) => state.user);
   const isLoggedIn = !!user;
+
+  useEffect(() => {
+    if (isLoggedIn) {
+      dispatch(fetchProfileThunk() as any);
+      dispatch(fetchOrdersThunk() as any);
+    }
+  }, [isLoggedIn, dispatch]);
 
   const [showLogoutModal, setShowLogoutModal] = useState(false);
 
@@ -58,7 +65,7 @@ export default function ProfileScreen() {
   ];
 
   const stats = [
-    { label: 'ORDERS', value: isLoggedIn ? '24' : '—', id: 'orders', toast: null },
+    { label: 'ORDERS', value: isLoggedIn ? String(orders?.length || 0) : '—', id: 'orders', toast: null },
     { label: 'SAVED', value: isLoggedIn ? '₹2,840' : '—', id: 'saved', toast: 'Your savings from BringBite!' },
     { label: 'REVIEWS', value: isLoggedIn ? '4 ★' : '—', id: 'reviews', toast: null },
   ];

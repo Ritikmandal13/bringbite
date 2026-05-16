@@ -5,6 +5,7 @@ import locationReducer, { locationPersistenceMiddleware } from './slices/locatio
 import favoritesReducer from './slices/favoritesSlice';
 import categoryReducer from './slices/categorySlice';
 import restaurantReducer from './slices/restaurantSlice';
+import tiffinReducer from './slices/tiffinSlice';
 
 export const store = configureStore({
     reducer: {
@@ -14,6 +15,7 @@ export const store = configureStore({
         favorites: favoritesReducer,
         category: categoryReducer,
         restaurant: restaurantReducer,
+        tiffin: tiffinReducer,
     },
     middleware: (getDefaultMiddleware) =>
         getDefaultMiddleware().concat(userPersistenceMiddleware, locationPersistenceMiddleware),

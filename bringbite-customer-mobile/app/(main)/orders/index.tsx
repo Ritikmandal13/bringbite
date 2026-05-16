@@ -1,10 +1,12 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { View, Text, TouchableOpacity, Image, FlatList, ScrollView, StyleSheet } from "react-native";
 import { ShoppingBag, ChevronLeft, Package, UtensilsCrossed } from "lucide-react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { mockOrders } from "~/src/data/mockOrders";
+import { useSelector, useDispatch } from "react-redux";
+import { RootState } from "~/src/store/store";
+import { fetchOrdersThunk } from "~/src/store/slices/userSlice";
 import triggerHaptic from "~/src/utils/haptics";
 
 const OrderCard = ({ order, onPress }: { order: any, onPress: () => void }) => {
@@ -90,12 +92,18 @@ const OrderCard = ({ order, onPress }: { order: any, onPress: () => void }) => {
 
 export default function OrdersScreen() {
     const router = useRouter();
+    const dispatch = useDispatch();
+    const { orders, loading } = useSelector((state: RootState) => state.user);
     const { subscribed } = useLocalSearchParams();
     
+    useEffect(() => {
+        dispatch(fetchOrdersThunk() as any);
+    }, [dispatch]);
+
     const [activeFilter, setActiveFilter] = useState('All');
     const filters = ['All', 'Active', 'Delivered', 'Cancelled'];
 
-    const filteredOrders = mockOrders.filter(order => {
+    const filteredOrders = orders.filter(order => {
         if (activeFilter === 'All') return true;
         return order.status === activeFilter;
     });
@@ -179,8 +187,8 @@ export default function OrdersScreen() {
             <View style={styles.emptyIconContainer}>
                 <Package size={36} color="#9CA3AF" />
             </View>
-            <Text style={styles.emptyTitle}>No orders yet</Text>
-            <Text style={styles.emptyDescription}>Your past orders will appear here</Text>
+            <Text style={styles.emptyTitle}>{loading ? 'Fetching orders...' : 'No orders yet'}</Text>
+            <Text style={styles.emptyDescription}>{loading ? 'Please wait a moment' : 'Your past orders will appear here'}</Text>
 
             <TouchableOpacity 
                 style={styles.browseButton}

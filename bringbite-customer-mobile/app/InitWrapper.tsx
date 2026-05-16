@@ -7,7 +7,8 @@ import { useDispatch, useSelector } from "react-redux";
 import { RootState, AppDispatch } from "~/src/store/store";
 import { setLocation, loadSavedAddresses, setSplashAnimationCompleteState } from "~/src/store/slices/locationSlice";
 import { restoreCart } from "~/src/store/slices/cartSlice";
-import { setUser } from "~/src/store/slices/userSlice";
+import { setUser, fetchProfileThunk, fetchOrdersThunk } from "~/src/store/slices/userSlice";
+import { fetchAddressesThunk } from "~/src/store/slices/locationSlice";
 import AnimatedSplash from "~/src/features/home/components/AnimatedSplash";
 import { AppUIProvider } from "~/src/context/AppUIProvider";
 
@@ -42,7 +43,12 @@ export default function InitWrapper({ children }: { children: ReactNode }) {
         }
 
         if (savedUserStr) {
-          dispatch(setUser(JSON.parse(savedUserStr)));
+          const user = JSON.parse(savedUserStr);
+          dispatch(setUser(user));
+          // Refresh profile and orders in background
+          dispatch(fetchProfileThunk() as any);
+          dispatch(fetchOrdersThunk() as any);
+          dispatch(fetchAddressesThunk() as any);
         }
 
         dispatch(restoreCart());
