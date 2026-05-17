@@ -10,7 +10,8 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: 'Orders' }} />
       <Tabs.Screen name="menu" options={{ title: 'Inventory' }} />
       <Tabs.Screen name="feedback" options={{ title: 'Feedback' }} />
-      <Tabs.Screen name="analytics" options={{ title: 'Explore' }} />
+      <Tabs.Screen name="explore" options={{ title: 'Explore' }} />
+      <Tabs.Screen name="analytics" options={{ href: null }} />
       
       {/* Hidden legacy tabs */}
       <Tabs.Screen name="earnings" options={{ href: null }} />

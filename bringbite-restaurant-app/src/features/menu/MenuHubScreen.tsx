@@ -182,7 +182,7 @@ const styles = StyleSheet.create({
 
   floatingContainer: {
     position: 'absolute',
-    bottom: 20,
+    bottom: 120,
     right: 20,
     alignItems: 'flex-end',
     gap: 12,

@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, StyleSheet, SafeAreaView, Platform, StatusBar,
-  TouchableOpacity, ScrollView
+  TouchableOpacity, ScrollView, Modal, Pressable
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { Utensils } from 'lucide-react-native';
+import { Utensils, X } from 'lucide-react-native';
 import { THEME } from '@/constants/theme';
 import { useMenu } from '@/hooks';
 
@@ -21,10 +21,10 @@ export default function MenuScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
   
-  // mode can be 'inventory' (default) or 'hub' (the screen from screenshot)
   const [mode, setMode] = useState<'inventory' | 'hub'>('inventory');
   const [activeTab, setActiveTab] = useState('All items');
   const [isFilterVisible, setIsFilterVisible] = useState(false);
+  const [isMenuModalVisible, setIsMenuModalVisible] = useState(false);
   const { items, loading } = useMenu();
 
   useEffect(() => {
@@ -59,7 +59,7 @@ export default function MenuScreen() {
               itemCount={items.length} 
             />
 
-            <EditMenuBanner onEditPress={() => setMode('hub')} />
+            <EditMenuBanner onEditPress={() => router.setParams({ mode: 'hub' })} />
 
             <MenuSearchBar onFilterPress={() => setIsFilterVisible(true)} />
 
@@ -85,10 +85,46 @@ export default function MenuScreen() {
 
 
           {/* --- FLOATING MENU BUTTON --- */}
-          <TouchableOpacity style={styles.floatingMenuBtn} activeOpacity={0.9}>
-            <Utensils size={20} color={THEME.colors.primary} strokeWidth={2.5} />
-            <Text style={styles.floatingMenuText}>Menu</Text>
-          </TouchableOpacity>
+          {!isMenuModalVisible && (
+            <TouchableOpacity 
+              style={styles.floatingMenuBtn} 
+              activeOpacity={0.9}
+              onPress={() => setIsMenuModalVisible(true)}
+            >
+              <Utensils size={20} color={THEME.colors.primary} strokeWidth={2.5} />
+              <Text style={styles.floatingMenuText}>Menu</Text>
+            </TouchableOpacity>
+          )}
+
+          {/* --- MENU MODAL --- */}
+          <Modal
+            visible={isMenuModalVisible}
+            transparent={true}
+            animationType="fade"
+            onRequestClose={() => setIsMenuModalVisible(false)}
+          >
+            <View style={styles.modalOverlay}>
+              <Pressable style={StyleSheet.absoluteFill} onPress={() => setIsMenuModalVisible(false)} />
+              
+              <View style={styles.menuModalContent}>
+                <Text style={styles.menuModalTitle}>Menu</Text>
+                <View style={styles.menuModalDivider} />
+                {/* ScrollView for menu items can go here later */}
+                <ScrollView showsVerticalScrollIndicator={false}>
+                   {/* Empty state as per requirement */}
+                </ScrollView>
+              </View>
+
+              <TouchableOpacity 
+                style={styles.floatingCloseBtn} 
+                activeOpacity={0.9}
+                onPress={() => setIsMenuModalVisible(false)}
+              >
+                <X size={20} color="#0F172A" strokeWidth={2.5} />
+                <Text style={styles.floatingCloseText}>Close</Text>
+              </TouchableOpacity>
+            </View>
+          </Modal>
 
           <MenuFilterModal 
             visible={isFilterVisible}
@@ -114,7 +150,7 @@ const styles = StyleSheet.create({
   floatingMenuBtn: {
     position: 'absolute',
     right: 16,
-    bottom: 20,
+    bottom: 110,
     flexDirection: 'row',
     backgroundColor: THEME.colors.white,
     paddingHorizontal: 20,
@@ -134,5 +170,58 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '800',
     color: THEME.colors.primary,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+    justifyContent: 'flex-end',
+  },
+  menuModalContent: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
+    marginHorizontal: 16,
+    marginBottom: 170, // Leave space for close button and bottom nav
+    height: '45%', // Take up some space like in the image
+    padding: 24,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.1,
+    shadowRadius: 20,
+    elevation: 10,
+  },
+  menuModalTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#0F172A',
+    marginBottom: 16,
+  },
+  menuModalDivider: {
+    height: 1,
+    backgroundColor: '#F1F5F9',
+    marginBottom: 16,
+  },
+  floatingCloseBtn: {
+    position: 'absolute',
+    right: 16,
+    bottom: 110, // Same as floatingMenuBtn
+    flexDirection: 'row',
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 30,
+    alignItems: 'center',
+    gap: 8,
+    borderWidth: 1.5,
+    borderColor: '#E2E8F0',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 10,
+    elevation: 8,
+  },
+  floatingCloseText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#0F172A',
   },
 });
