@@ -40,6 +40,7 @@ export default function RootLayout() {
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="(auth)" />
           <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="switch-outlet" options={{ headerShown: false }} />
           <Stack.Screen name="settings" options={{ headerShown: true, title: 'Settings', headerBackTitle: 'Back' }} />
           <Stack.Screen name="notifications" options={{ headerShown: true, title: 'Notifications', headerBackTitle: 'Back' }} />
           <Stack.Screen name="order/[id]" options={{ headerShown: true, title: 'Order Details', headerBackTitle: 'Back' }} />

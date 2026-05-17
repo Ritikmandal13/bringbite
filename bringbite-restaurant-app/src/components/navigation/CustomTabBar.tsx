@@ -10,18 +10,21 @@ const { width } = Dimensions.get('window');
  * Professional Navigation Tab Bar Component
  */
 export function CustomTabBar({ state, descriptors, navigation }: any) {
-  // Determine if we are in the "Hub" section (starts from analytics at index 3)
-  const isHubSection = state.index >= 3;
+  // Check if current route has mode='hub' in params
+  const currentRoute = state.routes[state.index];
+  const routeParams = currentRoute.params as any;
+  const isHubModeParam = routeParams?.mode === 'hub';
+
+  // Determine if we are in the "Hub" section (starts from analytics at index 4)
+  const isHubSection = state.index >= 4 || isHubModeParam;
   
   // Select the set of routes to display based on the section
   // Home: index, menu, feedback, analytics (Explore)
   // Hub: analytics (Hub), profile (Growth), orders (Menu), earnings (Finance)
   const displayRoutes = isHubSection 
-    ? state.routes.filter((r: any) => ['analytics', 'profile', 'orders', 'earnings'].includes(r.name))
+    ? state.routes.filter((r: any) => ['analytics', 'profile', 'menu', 'earnings'].includes(r.name))
     : state.routes.slice(0, 4);
 
-
-  
   return (
     <View style={[styles.tabContainer, isHubSection && { flexDirection: 'row-reverse' }]}>
       {/* Main Pill - Dynamic Content */}
@@ -37,7 +40,13 @@ export function CustomTabBar({ state, descriptors, navigation }: any) {
             });
             
             if (!isFocused && !event.defaultPrevented) {
-                navigation.navigate(route.name);
+                if (isHubSection && route.name === 'menu') {
+                    navigation.navigate('menu', { mode: 'hub' });
+                } else if (!isHubSection && route.name === 'menu') {
+                    navigation.navigate('menu', { mode: 'inventory' });
+                } else {
+                    navigation.navigate(route.name);
+                }
             }
           };
 
@@ -104,6 +113,7 @@ const getRouteIcon = (name: string, isHub: boolean) => {
         case 'index': return FileText;
         case 'menu': return Package;
         case 'feedback': return MessageSquare;
+        case 'explore': return LayoutDashboard;
         case 'analytics': return LayoutDashboard;
         default: return LayoutDashboard;
     }
@@ -123,6 +133,7 @@ const getRouteLabel = (name: string, isHub: boolean) => {
         case 'index': return 'Orders';
         case 'menu': return 'Inventory';
         case 'feedback': return 'Feedback';
+        case 'explore': return 'Explore';
         case 'analytics': return 'Explore';
         default: return 'Explore';
     }

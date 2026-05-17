@@ -1,11 +1,11 @@
 import React, { useRef, useEffect, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Animated, Platform, Modal, TouchableWithoutFeedback } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Animated, Platform, Modal, TouchableWithoutFeedback, ActivityIndicator } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { ChevronLeft, MapPin, Home, Briefcase, Trash2, Plus, ArrowLeft } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import { useSelector, useDispatch } from 'react-redux';
-import { setLocation, removeSavedAddress } from '~/src/store/slices/locationSlice';
+import { setLocation, removeSavedAddress, fetchAddressesThunk, deleteAddressThunk } from '~/src/store/slices/locationSlice';
 import triggerHaptic from '~/src/utils/haptics';
 import { useAppUI } from '~/src/context/AppUIProvider';
 
@@ -15,7 +15,7 @@ export default function AddressesScreen() {
     const router = useRouter();
     const dispatch = useDispatch();
     const insets = useSafeAreaInsets();
-    const { savedAddresses, lat, lng } = useSelector((state: any) => state.location);
+    const { savedAddresses, lat, lng, loading } = useSelector((state: any) => state.location);
     const [addressToDelete, setAddressToDelete] = useState<string | null>(null);
     const { showToast } = useAppUI();
 
@@ -23,7 +23,8 @@ export default function AddressesScreen() {
 
     useEffect(() => {
         Animated.timing(fadeAnim, { toValue: 1, duration: 600, useNativeDriver: true }).start();
-    }, []);
+        dispatch(fetchAddressesThunk() as any);
+    }, [dispatch]);
 
     const handleSelectAddress = (addr) => {
         triggerHaptic('selection');
@@ -43,11 +44,12 @@ export default function AddressesScreen() {
         setAddressToDelete(id);
     };
 
-    const confirmDelete = () => {
+    const confirmDelete = async () => {
         if (addressToDelete) {
             triggerHaptic('success');
-            dispatch(removeSavedAddress(addressToDelete));
+            await dispatch(deleteAddressThunk(addressToDelete) as any);
             setAddressToDelete(null);
+            showToast({ type: 'success', message: 'Address removed!' });
         }
     };
 
@@ -76,7 +78,12 @@ export default function AddressesScreen() {
                    contentContainerStyle={{ padding: 20, paddingBottom: 100 }} 
                    showsVerticalScrollIndicator={false}
                 >
-                    {savedAddresses && savedAddresses.length > 0 ? (
+                    {loading ? (
+                        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', marginTop: 100 }}>
+                            <ActivityIndicator size="large" color={THEME.orange} />
+                            <Text style={{ marginTop: 16, color: THEME.gray, fontWeight: '600' }}>Loading your addresses...</Text>
+                        </View>
+                    ) : savedAddresses && savedAddresses.length > 0 ? (
                         <View>
                             <Text style={{ fontSize: 11, fontWeight: '800', color: THEME.orange, letterSpacing: 1.5, marginBottom: 20, textTransform: 'uppercase' }}>Saved Locations</Text>
                             {savedAddresses.map((addr) => {
