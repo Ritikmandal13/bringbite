@@ -1,87 +1,54 @@
-import { useState } from 'react';
-import { Search, FileDown, FileSpreadsheet, User, Eye, Trash2, Settings, X, MapPin, Phone, Mail, Calendar, FileText } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Search, FileDown, FileSpreadsheet, User, Eye, Trash2, Settings, X, MapPin, Phone, Mail, Calendar, FileText, Loader2 } from 'lucide-react';
+import { useAppDispatch, useAppSelector } from '../../store/hooks';
+import {
+  fetchApprovedPartners,
+  deletePartner,
+  clearError,
+} from '../../store/slices/deliverySlice';
 
 const DeliverymanList = () => {
+  const dispatch = useAppDispatch();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDelivery, setSelectedDelivery] = useState<any>(null);
 
-  const deliveryPartners = [
-    {
-      id: 1,
-      name: 'Kalu ram',
-      email: 'N/A',
-      phone: '+91 9680252379',
-      zone: 'Sanchore, Rajasthan, India',
-      totalOrders: 0,
-      activeStatus: 'Online',
-      deliveryId: 'DEL00136',
-      avatar: null,
-      status: 'Approved',
-      address: 'Sanchore',
-      city: 'Sanchore',
-      state: 'Rajasthan',
-      vehicleBrand: '2025',
-      vehicleModel: '2025',
-      vehicleNumber: 'RJ46CA0925',
-      vehicleType: 'Bike',
-      aadharNumber: '123456789012',
-      panNumber: 'DENPG5815K',
-      drivingLicense: 'Available',
-      signupMethod: 'Phone',
-      phoneVerified: true,
-      joinedDate: '20 Mar 2026'
-    },
-    {
-      id: 2,
-      name: 'Raushan',
-      email: 'raushankumargupta701@gmail.com',
-      phone: '+91 9123343823',
-      zone: 'Muzaffarpur, Bihar, India',
-      totalOrders: 0,
-      activeStatus: 'Offline',
-      deliveryId: 'DEL00137',
-      avatar: null,
-      status: 'Approved',
-      address: 'Muzaffarpur',
-      city: 'Muzaffarpur',
-      state: 'Bihar',
-      vehicleBrand: 'Hero',
-      vehicleModel: 'Splendor',
-      vehicleNumber: 'BR01AB1234',
-      vehicleType: 'Bike',
-      aadharNumber: '987654321098',
-      panNumber: 'ABCDE1234F',
-      drivingLicense: 'Available',
-      signupMethod: 'Email',
-      phoneVerified: true,
-      joinedDate: '18 Mar 2026'
-    },
-    {
-      id: 3,
-      name: 'Ashik Yadav',
-      email: 'ag808424@gmail.com',
-      phone: '+91 9193213222',
-      zone: 'Moradpur, Uttar Pradesh, India',
-      totalOrders: 0,
-      activeStatus: 'Online',
-      deliveryId: 'DEL00138',
-      avatar: null,
-      status: 'Approved',
-      address: 'Moradpur',
-      city: 'Mainpuri',
-      state: 'Uttar Pradesh',
-      vehicleBrand: 'Bajaj',
-      vehicleModel: 'Pulsar',
-      vehicleNumber: 'UP84AV0846',
-      vehicleType: 'Bike',
-      aadharNumber: '460551640453',
-      panNumber: 'FTYPA5900S',
-      drivingLicense: 'Available',
-      signupMethod: 'Phone',
-      phoneVerified: true,
-      joinedDate: '15 Mar 2026'
+  // Redux state
+  const { approvedPartners, loading, error } = useAppSelector((state) => state.delivery);
+
+  // Fetch approved delivery partners on component mount
+  useEffect(() => {
+    dispatch(fetchApprovedPartners({}));
+  }, [dispatch]);
+
+  // Clear slice errors on unmount
+  useEffect(() => {
+    return () => {
+      dispatch(clearError());
+    };
+  }, [dispatch]);
+
+  // Handle active partner deletion
+  const handleDelete = async (partner: any) => {
+    if (!window.confirm(`Are you sure you want to delete delivery partner ${partner.fullName}?`)) {
+      return;
     }
-  ];
+    try {
+      await dispatch(deletePartner(partner.id)).unwrap();
+      alert(`${partner.fullName} has been deleted successfully!`);
+    } catch (err: any) {
+      alert(`Failed to delete partner: ${err}`);
+    }
+  };
+
+  // Filter approved partners based on the search query
+  const filteredPartners = approvedPartners.filter(partner => {
+    const query = searchQuery.toLowerCase();
+    const matchesName = partner.fullName?.toLowerCase().includes(query);
+    const matchesEmail = partner.email?.toLowerCase().includes(query);
+    const matchesPhone = partner.phone?.toLowerCase().includes(query);
+    const matchesZone = partner.zone?.toLowerCase().includes(query);
+    return matchesName || matchesEmail || matchesPhone || matchesZone;
+  });
 
   return (
     <div className="space-y-6">
@@ -92,7 +59,7 @@ const DeliverymanList = () => {
             Deliveryman List
           </h1>
           <div className="mt-2 text-sm text-slate-600">
-            Deliveryman <span className="ml-2 px-2 py-0.5 bg-slate-100 rounded text-slate-700 font-medium">13</span>
+            Deliveryman <span className="ml-2 px-2 py-0.5 bg-slate-100 rounded text-slate-700 font-medium">{approvedPartners.length}</span>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -110,6 +77,13 @@ const DeliverymanList = () => {
         </div>
       </div>
 
+      {/* Error Banner */}
+      {error && (
+        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
+          {error}
+        </div>
+      )}
+
       <div className="bg-white rounded-lg shadow">
         <div className="p-6">
           <div className="mb-6">
@@ -117,7 +91,7 @@ const DeliverymanList = () => {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
               <input
                 type="text"
-                placeholder="Search by name or restaurant..."
+                placeholder="Search by name, email, phone or zone..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
@@ -126,62 +100,77 @@ const DeliverymanList = () => {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-slate-200">
-                  <th className="text-left py-3 px-4 text-xs font-semibold text-slate-600 uppercase tracking-wider">SI</th>
-                  <th className="text-left py-3 px-4 text-xs font-semibold text-slate-600 uppercase tracking-wider">Name</th>
-                  <th className="text-left py-3 px-4 text-xs font-semibold text-slate-600 uppercase tracking-wider">Contact</th>
-                  <th className="text-left py-3 px-4 text-xs font-semibold text-slate-600 uppercase tracking-wider">Zone</th>
-                  <th className="text-left py-3 px-4 text-xs font-semibold text-slate-600 uppercase tracking-wider">Total Orders</th>
-                  <th className="text-left py-3 px-4 text-xs font-semibold text-slate-600 uppercase tracking-wider">Availability Status</th>
-                  <th className="text-left py-3 px-4 text-xs font-semibold text-slate-600 uppercase tracking-wider">Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {deliveryPartners.map((partner) => (
-                  <tr key={partner.id} className="border-b border-slate-100 hover:bg-slate-50 transition-colors">
-                    <td className="py-4 px-4 text-sm text-slate-900">{partner.id}</td>
-                    <td className="py-4 px-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-slate-200 flex items-center justify-center">
-                          <User size={18} className="text-slate-600" />
-                        </div>
-                        <span className="text-sm font-medium text-slate-900">{partner.name}</span>
-                      </div>
-                    </td>
-                    <td className="py-4 px-4 text-sm text-slate-600">
-                      <div>{partner.email}</div>
-                      <div className="text-slate-500">{partner.phone}</div>
-                    </td>
-                    <td className="py-4 px-4 text-sm text-slate-600">{partner.zone}</td>
-                    <td className="py-4 px-4 text-sm font-medium text-slate-900">{partner.totalOrders}</td>
-                    <td className="py-4 px-4">
-                      <div className="text-sm text-slate-900">
-                        Active Status: <span className="text-primary font-medium">{partner.activeStatus}</span>
-                      </div>
-                    </td>
-                    <td className="py-4 px-4">
-                      <div className="flex items-center gap-2">
-                        <button 
-                          onClick={() => setSelectedDelivery(partner)}
-                          className="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 transition-colors flex items-center justify-center"
-                          title="View Details"
-                        >
-                          <Eye size={18} />
-                        </button>
-                        <button 
-                          className="w-9 h-9 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition-colors flex items-center justify-center"
-                          title="Delete"
-                        >
-                          <Trash2 size={18} />
-                        </button>
-                      </div>
-                    </td>
+            {loading ? (
+              <div className="flex items-center justify-center py-12">
+                <Loader2 className="animate-spin text-primary" size={32} />
+              </div>
+            ) : filteredPartners.length === 0 ? (
+              <div className="text-center py-12 text-slate-500">
+                No approved delivery partners found
+              </div>
+            ) : (
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-slate-200">
+                    <th className="text-left py-3 px-4 text-xs font-semibold text-slate-600 uppercase tracking-wider">SI</th>
+                    <th className="text-left py-3 px-4 text-xs font-semibold text-slate-600 uppercase tracking-wider">Name</th>
+                    <th className="text-left py-3 px-4 text-xs font-semibold text-slate-600 uppercase tracking-wider">Contact</th>
+                    <th className="text-left py-3 px-4 text-xs font-semibold text-slate-600 uppercase tracking-wider">Zone</th>
+                    <th className="text-left py-3 px-4 text-xs font-semibold text-slate-600 uppercase tracking-wider">Total Orders</th>
+                    <th className="text-left py-3 px-4 text-xs font-semibold text-slate-600 uppercase tracking-wider">Availability Status</th>
+                    <th className="text-left py-3 px-4 text-xs font-semibold text-slate-600 uppercase tracking-wider">Action</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {filteredPartners.map((partner, index) => (
+                    <tr key={partner.id} className="border-b border-slate-100 hover:bg-slate-50 transition-colors">
+                      <td className="py-4 px-4 text-sm text-slate-900">{index + 1}</td>
+                      <td className="py-4 px-4">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-full bg-slate-200 flex items-center justify-center overflow-hidden">
+                            {partner.avatar ? (
+                              <img src={partner.avatar} alt={partner.fullName} className="w-full h-full object-cover" />
+                            ) : (
+                              <User size={18} className="text-slate-600" />
+                            )}
+                          </div>
+                          <span className="text-sm font-medium text-slate-900">{partner.fullName}</span>
+                        </div>
+                      </td>
+                      <td className="py-4 px-4 text-sm text-slate-600">
+                        <div>{partner.email}</div>
+                        <div className="text-slate-500">{partner.phone}</div>
+                      </td>
+                      <td className="py-4 px-4 text-sm text-slate-600">{partner.zone || 'N/A'}</td>
+                      <td className="py-4 px-4 text-sm font-medium text-slate-900">{partner.totalDeliveries}</td>
+                      <td className="py-4 px-4">
+                        <div className="text-sm text-slate-900">
+                          Active Status: <span className="text-primary font-medium">{partner.isAvailable ? 'Online' : 'Offline'}</span>
+                        </div>
+                      </td>
+                      <td className="py-4 px-4">
+                        <div className="flex items-center gap-2">
+                          <button 
+                            onClick={() => setSelectedDelivery(partner)}
+                            className="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 transition-colors flex items-center justify-center"
+                            title="View Details"
+                          >
+                            <Eye size={18} />
+                          </button>
+                          <button 
+                            onClick={() => handleDelete(partner)}
+                            className="w-9 h-9 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition-colors flex items-center justify-center"
+                            title="Delete"
+                          >
+                            <Trash2 size={18} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
           </div>
         </div>
       </div>
@@ -205,13 +194,13 @@ const DeliverymanList = () => {
               <div className="flex items-start gap-4">
                 <div className="w-20 h-20 rounded-full bg-slate-200 flex items-center justify-center overflow-hidden">
                   {selectedDelivery.avatar ? (
-                    <img src={selectedDelivery.avatar} alt={selectedDelivery.name} className="w-full h-full object-cover" />
+                    <img src={selectedDelivery.avatar} alt={selectedDelivery.fullName} className="w-full h-full object-cover" />
                   ) : (
                     <User size={32} className="text-slate-600" />
                   )}
                 </div>
                 <div className="flex-1">
-                  <h3 className="text-lg font-bold text-slate-900 mb-1">{selectedDelivery.name}</h3>
+                  <h3 className="text-lg font-bold text-slate-900 mb-1">{selectedDelivery.fullName}</h3>
                   <div className="space-y-1 text-sm text-slate-600">
                     <div className="flex items-center gap-2">
                       <Mail size={14} className="text-slate-400" />
@@ -223,7 +212,7 @@ const DeliverymanList = () => {
                     </div>
                   </div>
                   <div className="mt-2 flex items-center gap-3">
-                    <div className="text-xs text-slate-500">DELIVERY ID: <span className="text-slate-700 font-medium">{selectedDelivery.deliveryId}</span></div>
+                    <div className="text-xs text-slate-500">DELIVERY ID: <span className="text-slate-700 font-medium">{selectedDelivery.id.slice(0, 8).toUpperCase()}</span></div>
                     <span className="px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-700">
                       STATUS: {selectedDelivery.status}
                     </span>
@@ -240,16 +229,16 @@ const DeliverymanList = () => {
                 <div className="space-y-3">
                   <div>
                     <div className="text-xs text-slate-500 uppercase tracking-wide mb-1">Address Line 1</div>
-                    <div className="text-sm text-slate-900">{selectedDelivery.address}</div>
+                    <div className="text-sm text-slate-900">{selectedDelivery.address || 'N/A'}</div>
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <div className="text-xs text-slate-500 uppercase tracking-wide mb-1">City</div>
-                      <div className="text-sm text-slate-900">{selectedDelivery.city}</div>
+                      <div className="text-sm text-slate-900">{selectedDelivery.city || 'N/A'}</div>
                     </div>
                     <div>
                       <div className="text-xs text-slate-500 uppercase tracking-wide mb-1">State</div>
-                      <div className="text-sm text-slate-900">{selectedDelivery.state}</div>
+                      <div className="text-sm text-slate-900">{selectedDelivery.state || 'N/A'}</div>
                     </div>
                   </div>
                 </div>
@@ -265,20 +254,20 @@ const DeliverymanList = () => {
                   <div className="grid grid-cols-3 gap-4">
                     <div>
                       <div className="text-xs text-slate-500 uppercase tracking-wide mb-1">Brand</div>
-                      <div className="text-sm text-slate-900">{selectedDelivery.vehicleBrand}</div>
+                      <div className="text-sm text-slate-900">{selectedDelivery.vehicleBrand || 'N/A'}</div>
                     </div>
                     <div>
                       <div className="text-xs text-slate-500 uppercase tracking-wide mb-1">Model</div>
-                      <div className="text-sm text-slate-900">{selectedDelivery.vehicleModel}</div>
+                      <div className="text-sm text-slate-900">{selectedDelivery.vehicleModel || 'N/A'}</div>
                     </div>
                     <div>
                       <div className="text-xs text-slate-500 uppercase tracking-wide mb-1">Vehicle Number</div>
-                      <div className="text-sm text-slate-900">{selectedDelivery.vehicleNumber}</div>
+                      <div className="text-sm text-slate-900">{selectedDelivery.vehicleNumber || 'N/A'}</div>
                     </div>
                   </div>
                   <div>
                     <div className="text-xs text-slate-500 uppercase tracking-wide mb-1">Vehicle Type</div>
-                    <div className="text-sm text-slate-900">{selectedDelivery.vehicleType}</div>
+                    <div className="text-sm text-slate-900">{selectedDelivery.vehicleType || 'N/A'}</div>
                   </div>
                 </div>
               </div>
@@ -293,17 +282,18 @@ const DeliverymanList = () => {
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <div className="text-xs text-slate-500 uppercase tracking-wide mb-1">Aadhar Card</div>
-                      <div className="text-sm text-slate-900 mb-1">Number: {selectedDelivery.aadharNumber}</div>
+                      <div className="text-sm text-slate-900 mb-1">Number: {selectedDelivery.aadharNumber || 'N/A'}</div>
                       <a href="#" className="text-xs text-primary hover:underline">View Document</a>
                     </div>
                     <div>
                       <div className="text-xs text-slate-500 uppercase tracking-wide mb-1">Pan Card</div>
-                      <div className="text-sm text-slate-900 mb-1">Number: {selectedDelivery.panNumber}</div>
+                      <div className="text-sm text-slate-900 mb-1">Number: {selectedDelivery.panNumber || 'N/A'}</div>
                       <a href="#" className="text-xs text-primary hover:underline">View Document</a>
                     </div>
                   </div>
                   <div>
                     <div className="text-xs text-slate-500 uppercase tracking-wide mb-1">Driving License</div>
+                    <div className="text-sm text-slate-900 mb-1">Number: {selectedDelivery.drivingLicenseNumber || 'Available'}</div>
                     <a href="#" className="text-xs text-primary hover:underline">View Document</a>
                   </div>
                 </div>
@@ -313,7 +303,7 @@ const DeliverymanList = () => {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <div className="text-xs text-slate-500 uppercase tracking-wide mb-1">Signup Method</div>
-                  <div className="text-sm text-slate-900">{selectedDelivery.signupMethod}</div>
+                  <div className="text-sm text-slate-900">{selectedDelivery.signupMethod || 'Email'}</div>
                 </div>
                 <div>
                   <div className="text-xs text-slate-500 uppercase tracking-wide mb-1">Phone Verified</div>
@@ -332,7 +322,9 @@ const DeliverymanList = () => {
                   <Calendar size={14} />
                   Joined Date
                 </div>
-                <div className="text-sm text-slate-900">{selectedDelivery.joinedDate}</div>
+                <div className="text-sm text-slate-900">
+                  {selectedDelivery.createdAt ? new Date(selectedDelivery.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : 'N/A'}
+                </div>
               </div>
             </div>
 

@@ -22,6 +22,11 @@ interface OrderDetail {
     createdAt: string;
     restaurant?: { businessName: string; address?: string; phone?: string };
     order_items: { id: string; name: string; quantity: number; price: number; subtotal: number }[];
+    delivery_partner?: {
+        fullName: string;
+        phone: string;
+        avatar?: string | null;
+    } | null;
 }
 
 // Map backend order status to tracking steps
@@ -260,23 +265,37 @@ const OrderTrackingView = () => {
                                 </div>
                             )}
 
-                            {/* Rider Card - only show when order is active and not cancelled */}
-                            {!isDelivered && !isCancelled && (
+                            {/* Rider Card - only show when order is active, not cancelled, and rider is assigned */}
+                            {!isDelivered && !isCancelled && order?.delivery_partner && (
                                 <div className="bg-[#03081F] rounded-[2rem] p-6 text-white mb-6 shadow-xl relative overflow-hidden group">
                                     <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2 transition-transform group-hover:scale-110" />
 
                                     <div className="flex items-center gap-4 mb-6 relative">
                                         <div className="w-14 h-14 bg-white/10 rounded-2xl overflow-hidden border border-white/10 ring-4 ring-white/5">
-                                            <img src="https://ui-avatars.com/api/?name=Rahul+Singh&background=FF8A00&color=fff" className="w-full h-full object-cover" />
+                                            <img 
+                                                src={order.delivery_partner.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(order.delivery_partner.fullName)}&background=FF8A00&color=fff`} 
+                                                className="w-full h-full object-cover" 
+                                                alt={order.delivery_partner.fullName}
+                                            />
                                         </div>
                                         <div className="flex-1">
                                             <p className="text-[9px] font-black uppercase tracking-[0.2em] text-[#FF8A00] mb-0.5">Your Delivery Hero</p>
-                                            <h4 className="text-lg font-black tracking-tight">Rahul Singh</h4>
+                                            <h4 className="text-lg font-black tracking-tight">{order.delivery_partner.fullName}</h4>
                                         </div>
                                         <div className="flex gap-2">
-                                            <button className="w-10 h-10 bg-white/10 rounded-xl flex items-center justify-center hover:bg-white/20 transition-all active:scale-95">
-                                                <Phone size={18} className="text-white" />
-                                            </button>
+                                            {order.delivery_partner.phone ? (
+                                                <a 
+                                                    href={`tel:${order.delivery_partner.phone}`} 
+                                                    className="w-10 h-10 bg-white/10 rounded-xl flex items-center justify-center hover:bg-white/20 transition-all active:scale-95"
+                                                    title="Call Rider"
+                                                >
+                                                    <Phone size={18} className="text-white" />
+                                                </a>
+                                            ) : (
+                                                <button className="w-10 h-10 bg-white/10 rounded-xl flex items-center justify-center hover:bg-white/20 transition-all active:scale-95">
+                                                    <Phone size={18} className="text-white" />
+                                                </button>
+                                            )}
                                             <button className="w-10 h-10 bg-white/10 rounded-xl flex items-center justify-center hover:bg-white/20 transition-all active:scale-95">
                                                 <MessageSquare size={18} className="text-white" />
                                             </button>
@@ -284,7 +303,7 @@ const OrderTrackingView = () => {
                                     </div>
                                     <div className="flex items-start gap-3 bg-white/5 p-3 rounded-2xl border border-white/5">
                                         <ShieldCheck className="text-green-400 shrink-0 mt-0.5" size={16} />
-                                        <p className="text-[10px] font-bold text-white/60 leading-relaxed uppercase tracking-wider">Rahul is following all BringBite safety protocols for your delivery.</p>
+                                        <p className="text-[10px] font-bold text-white/60 leading-relaxed uppercase tracking-wider">{order.delivery_partner.fullName} is following all BringBite safety protocols for your delivery.</p>
                                     </div>
                                 </div>
                             )}

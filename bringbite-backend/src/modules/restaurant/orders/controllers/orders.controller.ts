@@ -112,9 +112,33 @@ export class OrdersController {
       const order = await prisma.orders.findFirst({ where: { id, restaurantId } });
       if (!order) { res.status(404).json({ message: 'Order not found' }); return; }
 
+      let targetStatus = status.toUpperCase();
+      let targetDeliveryStatus = order.deliveryStatus;
+
+      if (targetStatus === 'COMPLETED') {
+        // If the restaurant confirms handover (clicks Confirm Handover):
+        // 1. If no rider is assigned yet (deliveryStatus is UNASSIGNED),
+        //    we should make the order available to riders by keeping status as READY and deliveryStatus as UNASSIGNED.
+        if (order.deliveryStatus === 'UNASSIGNED') {
+          targetStatus = 'READY';
+          targetDeliveryStatus = 'UNASSIGNED';
+        } 
+        // 2. If a rider is already assigned (deliveryStatus is ASSIGNED),
+        //    it means we are handing it over to that rider!
+        //    So we update status to OUT_FOR_DELIVERY and deliveryStatus to PICKED_UP.
+        else if (order.deliveryStatus === 'ASSIGNED') {
+          targetStatus = 'OUT_FOR_DELIVERY';
+          targetDeliveryStatus = 'PICKED_UP';
+        }
+        // 3. If already picked up/delivered, keep as is
+      }
+
       const updated = await prisma.orders.update({
         where: { id },
-        data: { status: status.toUpperCase() },
+        data: { 
+          status: targetStatus as any,
+          deliveryStatus: targetDeliveryStatus as any
+        },
         include: { order_items: true }
       });
 
