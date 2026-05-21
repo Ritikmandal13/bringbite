@@ -94,7 +94,7 @@ export class CustomerOrdersController {
           status: 'PENDING',
           updatedAt: new Date(),
           order_items: { create: orderItemsData.map((item: any) => ({ ...item, id: `OI-${Date.now()}-${Math.random().toString(36).slice(2)}` })) }
-        },
+        } as any,
         include: { order_items: true }
       });
 
@@ -120,11 +120,11 @@ export class CustomerOrdersController {
       if (!customerId) { res.status(401).json({ message: 'Unauthorized' }); return; }
 
       const orders = await prisma.orders.findMany({
-        where: { customerId },
+        where: { customerId } as any,
         orderBy: { createdAt: 'desc' },
         include: {
           order_items: true,
-          restaurant: {
+          restaurants: {
             select: { businessName: true, address: true, phone: true }
           }
         }
@@ -145,7 +145,7 @@ export class CustomerOrdersController {
         where: { id: id as string },
         include: {
           order_items: true,
-          restaurant: {
+          restaurants: {
             select: { businessName: true, address: true, phone: true }
           },
           delivery_partner: {
@@ -182,7 +182,7 @@ export class CustomerOrdersController {
         return;
       }
 
-      if (order.customerId !== customerId) {
+      if ((order as any).customerId !== customerId) {
         res.status(403).json({ message: 'Forbidden' });
         return;
       }

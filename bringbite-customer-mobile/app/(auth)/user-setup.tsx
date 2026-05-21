@@ -12,6 +12,8 @@ import triggerHaptic from '~/src/utils/haptics';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { userSetupSchema, UserSetupFormData } from '~/src/validation/schemas';
+import { authService } from '~/src/services/authService';
+import { Alert } from 'react-native';
 
 export default function UserSetupScreen() {
     const router = useRouter();
@@ -142,21 +144,29 @@ export default function UserSetupScreen() {
         Animated.timing(emailFocusAnim, { toValue: 0, duration: 250, useNativeDriver: false }).start();
     };
 
-    const onSubmit = (data: UserSetupFormData) => {
+    const onSubmit = async (data: UserSetupFormData) => {
         triggerHaptic('medium');
         setIsLoading(true);
-        // Simulate API
-        setTimeout(() => {
+        
+        try {
+            const response: any = await authService.setupProfile(data.name.trim(), data.email.trim());
+            
+            if (response.success) {
+                // Update local state with the actual data from server
+                dispatch(login(response.data.customer));
+                triggerHaptic('success');
+                router.replace('/(tabs)' as any);
+            } else {
+                Alert.alert('Setup Failed', response.message || 'Could not save profile details.');
+                triggerHaptic('error');
+            }
+        } catch (error: any) {
+            console.error('[UserSetup] Error:', error);
+            Alert.alert('Error', error.message || 'Something went wrong while setting up your profile.');
+            triggerHaptic('error');
+        } finally {
             setIsLoading(false);
-            // TODO: POST /user/setup API call with name + phone
-            dispatch(login({ 
-                phone: '+91' + (phone || '9876543210'), 
-                name: data.name.trim(), 
-                email: data.email.trim() 
-            }));
-            triggerHaptic('success');
-            router.replace('/(tabs)' as any);
-        }, 1000);
+        }
     };
 
     const onSubmitError = () => {

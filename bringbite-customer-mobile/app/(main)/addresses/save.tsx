@@ -5,7 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { X, MapPin, Home, Briefcase, Minus, Check, ArrowLeft } from 'lucide-react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useDispatch } from 'react-redux';
-import { setLocation as setStoreLocation } from '~/src/store/slices/locationSlice';
+import { setLocation as setStoreLocation, createAddressThunk } from '~/src/store/slices/locationSlice';
 import triggerHaptic from '~/src/utils/haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useForm, Controller } from 'react-hook-form';
@@ -58,6 +58,14 @@ export default function SaveAddressScreen() {
       title: displayTitle,
       subtitle: combinedSubtitle
     }));
+
+    dispatch(createAddressThunk({
+      type: selectedType,
+      address: combinedSubtitle,
+      lat: parseFloat(params.lat as string) || 0,
+      lng: parseFloat(params.lng as string) || 0,
+      isDefault: false
+    }) as any);
     
     // Smooth transition
     setTimeout(() => {

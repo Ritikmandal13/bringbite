@@ -2,9 +2,9 @@ import { Request, Response, NextFunction } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import prisma from '../../../config/database';
+import { config } from '../../../config/env';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'bringbite_secret';
-const JWT_EXPIRE = process.env.JWT_EXPIRE || '7d';
+const otpStore = new Map<string, { otp: string; expiresAt: number }>();
 
 export class CustomerAuthController {
   async register(req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -37,8 +37,8 @@ export class CustomerAuthController {
 
       const token = jwt.sign(
         { id: customer.id, email: customer.email, role: 'CUSTOMER' },
-        JWT_SECRET,
-        { expiresIn: JWT_EXPIRE } as any
+        config.jwtSecret,
+        { expiresIn: config.jwtExpire } as any
       );
 
       res.status(201).json({
@@ -82,8 +82,8 @@ export class CustomerAuthController {
 
       const token = jwt.sign(
         { id: customer.id, email: customer.email, role: 'CUSTOMER' },
-        JWT_SECRET,
-        { expiresIn: JWT_EXPIRE } as any
+        config.jwtSecret,
+        { expiresIn: config.jwtExpire } as any
       );
 
       res.json({
@@ -112,7 +112,7 @@ export class CustomerAuthController {
         return;
       }
 
-      const decoded: any = jwt.verify(token, JWT_SECRET);
+      const decoded: any = jwt.verify(token, config.jwtSecret);
       const customer = await prisma.customers.findUnique({
         where: { id: decoded.id },
         select: { id: true, name: true, email: true, phone: true, createdAt: true }

@@ -3,7 +3,7 @@ import {
     View, Text, TextInput, TouchableOpacity, ScrollView, 
     ActivityIndicator, ImageBackground, KeyboardAvoidingView,
     Platform, TouchableWithoutFeedback, Keyboard, Animated,
-    Dimensions, StyleSheet
+    Dimensions, StyleSheet, Alert
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check, ArrowRight, ArrowLeft } from 'lucide-react-native';
@@ -15,6 +15,8 @@ import { useIsFocused } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { authService } from '~/src/services/authService';
 import { PhoneInputForm } from '~/src/features/auth/components/PhoneInputForm';
 import { OTPVerificationForm } from '~/src/features/auth/components/OTPVerificationForm';
 
@@ -91,47 +93,67 @@ export default function AuthScreen() {
         setPhone(val);
     };
 
-    const handleSendOTP = () => {
+    const handleSendOTP = async () => {
         if (phone.length !== 10) return;
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
         setIsLoading(true);
 
-        setTimeout(() => {
+        try {
+            const response: any = await authService.sendOtp('+91' + phone);
+            if (response.success) {
+                setStep('otp');
+                setTimer(30);
+                setOtp(['', '', '', '', '', '']);
+            } else {
+                Alert.alert("Error", response.message || "Failed to send OTP");
+            }
+        } catch (error: any) {
+            Alert.alert("Error", error.message || "Failed to send OTP");
+        } finally {
             setIsLoading(false);
-            setStep('otp');
-            setTimer(30);
-            setOtp(['', '', '', '', '', '']);
-        }, 300); // Fast simulation
+        }
     };
 
-    const handleVerifyOTP = (providedOtpString?: string | any) => {
+    const handleVerifyOTP = async (providedOtpString?: string | any) => {
         const otpString = typeof providedOtpString === 'string' ? providedOtpString : otp.join('');
         if (otpString.length !== 6) return;
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         setIsLoading(true);
 
-        setTimeout(() => {
-            setIsLoading(false);
-            setShowLoginSheet(false);
+        try {
+            const response: any = await authService.verifyOtp('+91' + phone, otpString);
             
-            const isNewUser = true; // mock
-
-            if (isNewUser) {
-                router.push({ pathname: '/user-setup', params: { phone } });
-            } else {
-                useDispatchHook(login({ phone: '+91' + phone, name: 'User', email: '' }));
-                if (router.canGoBack()) {
-                    router.back();
-                } else {
-                    router.replace('/(tabs)' as any);
+            if (response.success) {
+                setShowLoginSheet(false);
+                
+                const { token, isNewUser, customer } = response.data;
+                if (token) {
+                    await AsyncStorage.setItem('userToken', token);
                 }
+
+                if (isNewUser) {
+                    router.push({ pathname: '/user-setup', params: { phone: '+91' + phone } });
+                } else {
+                    useDispatchHook(login(customer));
+                    if (router.canGoBack()) {
+                        router.back();
+                    } else {
+                        router.replace('/(tabs)' as any);
+                    }
+                }
+            } else {
+                Alert.alert("Error", response.message || "Invalid OTP");
             }
-        }, 300); // Fast simulation
+        } catch (error: any) {
+            Alert.alert("Error", error.message || "Failed to verify OTP");
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     const handleResendOTP = () => {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-        setTimer(30);
+        handleSendOTP();
     };
 
     const handleOtpChange = (value: string, index: number) => {

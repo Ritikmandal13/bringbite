@@ -10,10 +10,11 @@ import { Hero } from "~/src/features/home/components/Hero";
 import { RestaurantCard } from "~/src/features/restaurants/components/Cards";
 import { TiffinPlansBanner } from "~/src/features/home/components/TiffinPlansBanner";
 import { CustomizationModal } from "~/src/features/restaurants/components/CustomizationModal";
-import { restaurants, menuItems } from "~/src/data/mockData";
+import { menuItems } from "~/src/data/mockData";
 import triggerHaptic from "~/src/utils/haptics";
 import { useDispatch, useSelector } from "react-redux";
 import { setIsScrollingDown, addToCart } from "~/src/store/slices/cartSlice";
+import { fetchRestaurants } from "~/src/store/slices/restaurantSlice";
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
 const CARD_GAP = 12;
@@ -169,6 +170,12 @@ const HomeScreenContent = React.memo(({ onMenuItemAdd }: any) => {
   const [activeFilters, setActiveFilters] = useState<any>(null);
   const [isScrolledPastHero, setIsScrolledPastHero] = useState(false);
   
+  const { restaurants, loading: restaurantsLoading } = useSelector((state: any) => state.restaurant);
+
+  useEffect(() => {
+    dispatch(fetchRestaurants() as any);
+  }, [dispatch]);
+  
   const lastScrollY = useRef(0);
   const isScrollingDownState = useRef(false);
   const isScrolledPastHeroRef = useRef(false);
@@ -185,13 +192,14 @@ const HomeScreenContent = React.memo(({ onMenuItemAdd }: any) => {
     return match ? parseInt(match[1]) : 0;
   };
 
-  const applyFilters = useCallback((list: typeof restaurants) => {
+  const applyFilters = useCallback((list: any[]) => {
     let result = [...list];
     if (activeFilters?.quickFilter) {
       const qf = activeFilters.quickFilter;
       if (qf === 'Under ₹200') result = result.filter(r => extractPrice(r.price) <= 200);
       else if (qf === 'Rating 4.0+') result = result.filter(r => r.rating >= 4.0);
       else if (qf === 'Fast Delivery') result = result.filter(r => extractMinDelivery(r.deliveryTime) <= 25);
+      else if (qf === 'Pure Veg') result = result.filter(r => r.isPureVeg === true);
     }
     if (activeFilters?.priceRange) {
       const pr = activeFilters.priceRange;
@@ -225,7 +233,7 @@ const HomeScreenContent = React.memo(({ onMenuItemAdd }: any) => {
     return result;
   }, [activeFilters]);
 
-  const filteredRestaurants = useMemo(() => applyFilters(restaurants), [applyFilters]);
+  const filteredRestaurants = useMemo(() => applyFilters(restaurants || []), [applyFilters, restaurants]);
 
   useEffect(() => {
     if (!isFocused) {

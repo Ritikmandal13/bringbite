@@ -1,0 +1,55 @@
+{
+  "info": {
+    "_postman_id": "bringbite-customer-exhaustive-v2",
+    "name": "BringBite Customer API - Complete Collection",
+    "description": "Complete REST API collection for BringBite Customer Mobile Application including Tiffin services, Orders, and Address Management.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Authentication & Profile",
+      "item": [
+        {"name": "Register Customer", "request": {"method": "POST", "header": [{"key":"Content-Type","value":"application/json"}], "body": {"mode": "raw", "raw": "{\"name\":\"John Doe\",\"email\":\"john@example.com\",\"password\":\"Pass@123\",\"phone\":\"9876543210\"}"}, "url": {"raw": "{{base_url}}/customer/auth/register", "host": ["{{base_url}}"], "path": ["customer","auth","register"]}}},
+        {"name": "Customer Login", "request": {"method": "POST", "header": [{"key":"Content-Type","value":"application/json"}], "body": {"mode": "raw", "raw": "{\"email\":\"john@example.com\",\"password\":\"Pass@123\"}"}, "url": {"raw": "{{base_url}}/customer/auth/login", "host": ["{{base_url}}"], "path": ["customer","auth","login"]}}},
+        {"name": "Get Profile", "request": {"method": "GET", "header": [{"key":"Authorization","value":"Bearer {{customer_token}}"}], "url": {"raw": "{{base_url}}/customer/auth/profile", "host": ["{{base_url}}"], "path": ["customer","auth","profile"]}}}
+      ]
+    },
+    {
+      "name": "2. Address Management",
+      "item": [
+        {"name": "Get All Addresses", "request": {"method": "GET", "header": [{"key":"Authorization","value":"Bearer {{customer_token}}"}], "url": {"raw": "{{base_url}}/customer/addresses", "host": ["{{base_url}}"], "path": ["customer","addresses"]}}},
+        {"name": "Add Address", "request": {"method": "POST", "header": [{"key":"Authorization","value":"Bearer {{customer_token}}"},{"key":"Content-Type","value":"application/json"}], "body": {"mode": "raw", "raw": "{\"label\":\"Home\",\"street\":\"123 Main St\",\"city\":\"Mumbai\",\"lat\":19.076,\"lng\":72.877}"}, "url": {"raw": "{{base_url}}/customer/addresses", "host": ["{{base_url}}"], "path": ["customer","addresses"]}}},
+        {"name": "Delete Address", "request": {"method": "DELETE", "header": [{"key":"Authorization","value":"Bearer {{customer_token}}"}], "url": {"raw": "{{base_url}}/customer/addresses/{{address_id}}", "host": ["{{base_url}}"], "path": ["customer","addresses","{{address_id}}"]}}}
+      ]
+    },
+    {
+      "name": "3. Restaurants & Categories",
+      "item": [
+        {"name": "Get All Categories", "request": {"method": "GET", "header": [{"key":"Authorization","value":"Bearer {{customer_token}}"}], "url": {"raw": "{{base_url}}/customer/categories", "host": ["{{base_url}}"], "path": ["customer","categories"]}}},
+        {"name": "Get Category By Slug", "request": {"method": "GET", "header": [{"key":"Authorization","value":"Bearer {{customer_token}}"}], "url": {"raw": "{{base_url}}/customer/categories/{{slug}}", "host": ["{{base_url}}"], "path": ["customer","categories","{{slug}}"]}}},
+        {"name": "Get All Restaurants", "request": {"method": "GET", "header": [{"key":"Authorization","value":"Bearer {{customer_token}}"}], "url": {"raw": "{{base_url}}/customer/restaurants", "host": ["{{base_url}}"], "path": ["customer","restaurants"]}}},
+        {"name": "Get Restaurant By ID", "request": {"method": "GET", "header": [{"key":"Authorization","value":"Bearer {{customer_token}}"}], "url": {"raw": "{{base_url}}/customer/restaurants/{{restaurant_id}}", "host": ["{{base_url}}"], "path": ["customer","restaurants","{{restaurant_id}}"]}}},
+         {"name": "Get Restaurant Menu", "request": {"method": "GET", "header": [{"key":"Authorization","value":"Bearer {{customer_token}}"}], "url": {"raw": "{{base_url}}/customer/restaurants/{{restaurant_id}}/menu", "host": ["{{base_url}}"], "path": ["customer","restaurants","{{restaurant_id}}","menu"]}}}
+      ]
+    },
+    {
+      "name": "4. Orders",
+      "item": [
+        {"name": "Create Order", "request": {"method": "POST", "header": [{"key":"Authorization","value":"Bearer {{customer_token}}"},{"key":"Content-Type","value":"application/json"}], "body": {"mode": "raw", "raw": "{}"}, "url": {"raw": "{{base_url}}/customer/orders", "host": ["{{base_url}}"], "path": ["customer","orders"]}}},
+        {"name": "Get Order By ID", "request": {"method": "GET", "header": [{"key":"Authorization","value":"Bearer {{customer_token}}"}], "url": {"raw": "{{base_url}}/customer/orders/{{order_id}}", "host": ["{{base_url}}"], "path": ["customer","orders","{{order_id}}"]}}}
+      ]
+    },
+    {
+       "name": "5. Tiffin Services",
+       "item": [
+          {"name": "List Tiffin Providers", "request": {"method": "GET", "header": [{"key":"Authorization","value":"Bearer {{customer_token}}"}], "url": {"raw": "{{base_url}}/customer/tiffin", "host": ["{{base_url}}"], "path": ["customer","tiffin"]}}},
+          {"name": "Get My Tiffin Subscriptions", "request": {"method": "GET", "header": [{"key":"Authorization","value":"Bearer {{customer_token}}"}], "url": {"raw": "{{base_url}}/customer/tiffin/my-subscriptions", "host": ["{{base_url}}"], "path": ["customer","tiffin","my-subscriptions"]}}},
+          {"name": "Get Tiffin Provider by ID", "request": {"method": "GET", "header": [{"key":"Authorization","value":"Bearer {{customer_token}}"}], "url": {"raw": "{{base_url}}/customer/tiffin/{{provider_id}}", "host": ["{{base_url}}"], "path": ["customer","tiffin","{{provider_id}}"]}}},
+          {"name": "Subscribe to Tiffin", "request": {"method": "POST", "header": [{"key":"Authorization","value":"Bearer {{customer_token}}"}], "url": {"raw": "{{base_url}}/customer/tiffin/subscribe", "host": ["{{base_url}}"], "path": ["customer","tiffin","subscribe"]}}},
+          {"name": "Pause Subscription", "request": {"method": "PATCH", "header": [{"key":"Authorization","value":"Bearer {{customer_token}}"}], "url": {"raw": "{{base_url}}/customer/tiffin/subscriptions/{{subscription_id}}/pause", "host": ["{{base_url}}"], "path": ["customer","tiffin","subscriptions","{{subscription_id}}","pause"]}}},
+          {"name": "Resume Subscription", "request": {"method": "PATCH", "header": [{"key":"Authorization","value":"Bearer {{customer_token}}"}], "url": {"raw": "{{base_url}}/customer/tiffin/subscriptions/{{subscription_id}}/resume", "host": ["{{base_url}}"], "path": ["customer","tiffin","subscriptions","{{subscription_id}}","resume"]}}},
+          {"name": "Cancel Subscription", "request": {"method": "DELETE", "header": [{"key":"Authorization","value":"Bearer {{customer_token}}"}], "url": {"raw": "{{base_url}}/customer/tiffin/subscriptions/{{subscription_id}}", "host": ["{{base_url}}"], "path": ["customer","tiffin","subscriptions","{{subscription_id}}"]}}}
+       ]
+    }
+  ]
+}

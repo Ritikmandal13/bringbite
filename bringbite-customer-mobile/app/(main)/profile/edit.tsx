@@ -9,7 +9,7 @@ import { ChevronLeft, Lock, Pencil, Check, X } from "lucide-react-native";
 import { useRouter } from "expo-router";
 import { useSelector, useDispatch } from "react-redux";
 import { RootState } from "~/src/store/store";
-import { login } from "~/src/store/slices/userSlice";
+import { login, updateProfileThunk } from "~/src/store/slices/userSlice";
 import { StatusBar } from "expo-status-bar";
 import triggerHaptic from "~/src/utils/haptics";
 import { useAppUI } from "~/src/context/AppUIProvider";
@@ -20,7 +20,7 @@ import { profileEditSchema, ProfileEditFormData } from '~/src/validation/schemas
 export default function EditProfileScreen() {
   const router = useRouter();
   const dispatch = useDispatch();
-  const { user } = useSelector((state: RootState) => state.user);
+  const { user, loading } = useSelector((state: RootState) => state.user);
   const { showAlert, showToast } = useAppUI();
   
   // react-hook-form
@@ -128,25 +128,29 @@ export default function EditProfileScreen() {
     setEditingField(null);
   };
 
-  const onSubmit = (data: ProfileEditFormData) => {
+  const onSubmit = async (data: ProfileEditFormData) => {
     if (!hasChanged) return;
 
-    triggerHaptic('success');
-    
-    // Simulate updating global Auth context
-    // TODO: PATCH /user/profile API call
-    dispatch(login({ 
-      phone: phoneNumber, 
-      name: data.name.trim(), 
-      email: data.email.trim() 
-    }));
+    try {
+      triggerHaptic('success');
+      
+      const resultAction = await dispatch(updateProfileThunk({ 
+        name: data.name.trim(), 
+        email: data.email.trim() 
+      }) as any);
 
-    showToast({ type: 'success', message: 'Profile updated!' });
-    
-    router.back();
+      if (updateProfileThunk.fulfilled.match(resultAction)) {
+        showToast({ type: 'success', message: 'Profile updated!' });
+        router.back();
+      } else {
+        showToast({ type: 'error', message: resultAction.payload as string || 'Failed to update profile' });
+      }
+    } catch (error) {
+      showToast({ type: 'error', message: 'Something went wrong' });
+    }
   };
 
-  const canSave = hasChanged && isValid && !errors.name && !errors.email;
+  const canSave = hasChanged && isValid && !errors.name && !errors.email && !loading;
 
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
@@ -344,7 +348,7 @@ export default function EditProfileScreen() {
                 style={[styles.saveButton, !canSave && styles.saveButtonDisabled]}
               >
                 <Text style={[styles.saveButtonText, !canSave && styles.saveButtonTextDisabled]}>
-                  Save Changes
+                  {loading ? 'Saving...' : 'Save Changes'}
                 </Text>
               </TouchableOpacity>
             </View>

@@ -1,63 +1,23 @@
-import { Tabs, useRouter } from 'expo-router';
-import { useEffect } from 'react';
-import { useAppSelector } from '../../store/hooks';
-import { Colors } from '../../constants/colors';
-import { LayoutDashboard, ShoppingBag, UtensilsCrossed, TrendingUp, BarChart2, User } from 'lucide-react-native';
+import { Tabs } from 'expo-router';
+import { CustomTabBar } from '../../src/components/navigation/CustomTabBar';
 
 export default function TabsLayout() {
-  const router = useRouter();
-  const { token } = useAppSelector((s) => s.auth);
-
-  useEffect(() => {
-    if (!token) router.replace('/(auth)/login');
-  }, [token]);
-
   return (
     <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: Colors.primary,
-        tabBarInactiveTintColor: Colors.slate400,
-        tabBarStyle: {
-          backgroundColor: Colors.white,
-          borderTopColor: Colors.border,
-          borderTopWidth: 1,
-          height: 64,
-          paddingBottom: 8,
-          paddingTop: 8,
-          shadowColor: Colors.dark,
-          shadowOffset: { width: 0, height: -4 },
-          shadowOpacity: 0.06,
-          shadowRadius: 12,
-          elevation: 12,
-        },
-        tabBarLabelStyle: { fontSize: 9, fontWeight: '700', letterSpacing: 0.5, textTransform: 'uppercase' },
-      }}
+      tabBar={props => <CustomTabBar {...props} />}
+      screenOptions={{ headerShown: false }}
     >
-      <Tabs.Screen
-        name="index"
-        options={{ title: 'Dashboard', tabBarIcon: ({ color, size }) => <LayoutDashboard size={size} color={color} /> }}
-      />
-      <Tabs.Screen
-        name="orders"
-        options={{ title: 'Orders', tabBarIcon: ({ color, size }) => <ShoppingBag size={size} color={color} /> }}
-      />
-      <Tabs.Screen
-        name="menu"
-        options={{ title: 'Menu', tabBarIcon: ({ color, size }) => <UtensilsCrossed size={size} color={color} /> }}
-      />
-      <Tabs.Screen
-        name="earnings"
-        options={{ title: 'Earnings', tabBarIcon: ({ color, size }) => <TrendingUp size={size} color={color} /> }}
-      />
-      <Tabs.Screen
-        name="analytics"
-        options={{ title: 'Analytics', tabBarIcon: ({ color, size }) => <BarChart2 size={size} color={color} /> }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{ title: 'Account', tabBarIcon: ({ color, size }) => <User size={size} color={color} /> }}
-      />
+      <Tabs.Screen name="index" options={{ title: 'Orders' }} />
+      <Tabs.Screen name="menu" options={{ title: 'Inventory' }} />
+      <Tabs.Screen name="feedback" options={{ title: 'Feedback' }} />
+      <Tabs.Screen name="explore" options={{ title: 'Explore' }} />
+      <Tabs.Screen name="analytics" options={{ href: null }} />
+      
+      {/* Hidden legacy tabs */}
+      <Tabs.Screen name="earnings" options={{ href: null }} />
+      <Tabs.Screen name="orders" options={{ href: null }} />
+      <Tabs.Screen name="profile" options={{ href: null }} />
     </Tabs>
   );
 }
+

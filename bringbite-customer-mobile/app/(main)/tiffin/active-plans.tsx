@@ -1,8 +1,11 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, Dimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft, Coffee, Clock, Calendar, PauseCircle, ChevronRight } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
+import { useSelector, useDispatch } from 'react-redux';
+import { RootState } from '~/src/store/store';
+import { fetchActiveSubscriptionsThunk } from '~/src/store/slices/tiffinSlice';
 import triggerHaptic from '~/src/utils/haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 
@@ -33,6 +36,12 @@ const MOCK_ACTIVE_PLANS = [
 
 export default function ActivePlansScreen() {
     const router = useRouter();
+    const dispatch = useDispatch();
+    const { subscriptions, loading } = useSelector((state: RootState) => state.tiffin);
+
+    useEffect(() => {
+        dispatch(fetchActiveSubscriptionsThunk() as any);
+    }, [dispatch]);
 
     const ActiveCard = ({ plan }) => {
         const progress = plan.daysLeft / plan.daysTotal;
@@ -106,7 +115,15 @@ export default function ActivePlansScreen() {
             </View>
 
             <ScrollView contentContainerStyle={{ padding: 24 }}>
-                {MOCK_ACTIVE_PLANS.map(plan => <ActiveCard key={plan.id} plan={plan} />)}
+                {subscriptions && subscriptions.length > 0 ? (
+                    subscriptions.map(plan => <ActiveCard key={plan.id} plan={plan} />)
+                ) : (
+                    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', marginTop: 100 }}>
+                        <Text style={{ fontSize: 16, color: THEME.gray, fontWeight: '600' }}>
+                            {loading ? 'Loading your plans...' : 'No active tiffin plans found'}
+                        </Text>
+                    </View>
+                )}
             </ScrollView>
         </SafeAreaView>
     );
