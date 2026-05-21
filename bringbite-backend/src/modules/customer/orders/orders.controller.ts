@@ -147,6 +147,9 @@ export class CustomerOrdersController {
           order_items: true,
           restaurants: {
             select: { businessName: true, address: true, phone: true }
+          },
+          delivery_partner: {
+            select: { fullName: true, phone: true, avatar: true }
           }
         }
       });

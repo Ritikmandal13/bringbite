@@ -6,7 +6,7 @@ import {
     LogOut, Package, Heart,
     Plus, Edit2, ChevronRight,
     ShoppingBag, Bell, HelpCircle,
-    Settings, Star, Trash2, X, Calendar, UtensilsCrossed, RotateCcw
+    Settings, Star, Trash2, X, Calendar, UtensilsCrossed, RotateCcw, Check, User as UserIcon, Mail, Phone, Save
 } from 'lucide-react';
 import Navbar from "../../components/layout/component/Navbar";
 import Button from "../../components/ui/component/Button";
@@ -38,8 +38,15 @@ const ProfileView = () => {
     const [subsLoading, setSubsLoading] = useState(false);
     const [ordersLoading, setOrdersLoading] = useState(false);
 
+    // Profile editing state
+    const [isEditing, setIsEditing] = useState(false);
+    const [profileForm, setProfileForm] = useState({ name: '', email: '', phone: '' });
+    const [profileSaving, setProfileSaving] = useState(false);
+    const [profileMsg, setProfileMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
     useEffect(() => {
         if (!user) navigate('/auth');
+        else setProfileForm({ name: user.name, email: user.email, phone: user.phone || '' });
     }, [user, navigate]);
 
     useEffect(() => {
@@ -172,6 +179,33 @@ const ProfileView = () => {
 
     const handleTrackOrder = (orderId: string) => {
         navigate(`/order-tracking/${orderId}`);
+    };
+
+    const handleSaveProfile = async () => {
+        if (!profileForm.name.trim() || !profileForm.email.trim()) {
+            setProfileMsg({ type: 'error', text: 'Name and email are required' });
+            return;
+        }
+        setProfileSaving(true);
+        setProfileMsg(null);
+        try {
+            const res = await api.put('/customer/auth/profile', profileForm);
+            const updated = res.data.data;
+            setUser({ ...user!, name: updated.name, email: updated.email, phone: updated.phone || '' });
+            setProfileMsg({ type: 'success', text: 'Profile updated successfully!' });
+            setIsEditing(false);
+            setTimeout(() => setProfileMsg(null), 3000);
+        } catch (e: any) {
+            setProfileMsg({ type: 'error', text: e.response?.data?.message || 'Failed to update profile' });
+        } finally {
+            setProfileSaving(false);
+        }
+    };
+
+    const handleCancelEdit = () => {
+        if (user) setProfileForm({ name: user.name, email: user.email, phone: user.phone || '' });
+        setIsEditing(false);
+        setProfileMsg(null);
     };
 
     if (!user) return null;
@@ -606,11 +640,93 @@ const ProfileView = () => {
                                         </div>
                                     )}
 
-                                    {/* SETTINGS MOCK */}
+                                    {/* ACCOUNT SETTINGS - EDITABLE PROFILE */}
                                     {activeTab === 'Settings' && (
-                                        <div className="bg-white rounded-2xl lg:rounded-3xl p-4 lg:p-8 border border-slate-100 shadow-sm space-y-6 lg:space-y-8">
-                                            <div>
-                                                <h3 className="text-xs lg:text-sm font-black text-[#03081F] uppercase tracking-widest mb-4 lg:mb-6">Account Settings</h3>
+                                        <div className="space-y-4 lg:space-y-6">
+                                            {/* Profile Edit Card */}
+                                            <div className="bg-white rounded-2xl lg:rounded-3xl p-5 lg:p-8 border border-slate-100 shadow-sm">
+                                                <div className="flex items-center justify-between mb-6">
+                                                    <h3 className="text-xs lg:text-sm font-black text-[#03081F] uppercase tracking-widest">Personal Information</h3>
+                                                    {!isEditing ? (
+                                                        <button onClick={() => setIsEditing(true)} className="flex items-center gap-1.5 text-[#FF8A00] font-bold text-xs hover:bg-orange-50 px-3 py-1.5 rounded-lg transition-all">
+                                                            <Edit2 size={14} /> Edit
+                                                        </button>
+                                                    ) : (
+                                                        <button onClick={handleCancelEdit} className="flex items-center gap-1.5 text-slate-400 font-bold text-xs hover:bg-slate-50 px-3 py-1.5 rounded-lg transition-all">
+                                                            <X size={14} /> Cancel
+                                                        </button>
+                                                    )}
+                                                </div>
+
+                                                {profileMsg && (
+                                                    <div className={`mb-4 px-4 py-3 rounded-xl text-sm font-bold flex items-center gap-2 ${profileMsg.type === 'success' ? 'bg-green-50 text-green-600 border border-green-100' : 'bg-red-50 text-red-500 border border-red-100'}`}>
+                                                        {profileMsg.type === 'success' ? <Check size={16} /> : <X size={16} />}
+                                                        {profileMsg.text}
+                                                    </div>
+                                                )}
+
+                                                <div className="space-y-4">
+                                                    {/* Name */}
+                                                    <div>
+                                                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 block">Full Name</label>
+                                                        <div className="relative">
+                                                            <UserIcon size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300" />
+                                                            <input
+                                                                value={profileForm.name}
+                                                                onChange={e => setProfileForm(p => ({ ...p, name: e.target.value }))}
+                                                                disabled={!isEditing}
+                                                                className={`w-full pl-11 pr-4 py-3.5 rounded-xl text-sm font-bold transition-all ${isEditing ? 'bg-slate-50 border-2 border-slate-200 focus:border-[#FF8A00] focus:outline-none text-[#03081F]' : 'bg-slate-50/50 border border-slate-100 text-[#03081F] cursor-default'}`}
+                                                            />
+                                                        </div>
+                                                    </div>
+                                                    {/* Email */}
+                                                    <div>
+                                                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 block">Email Address</label>
+                                                        <div className="relative">
+                                                            <Mail size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300" />
+                                                            <input
+                                                                type="email"
+                                                                value={profileForm.email}
+                                                                onChange={e => setProfileForm(p => ({ ...p, email: e.target.value }))}
+                                                                disabled={!isEditing}
+                                                                className={`w-full pl-11 pr-4 py-3.5 rounded-xl text-sm font-bold transition-all ${isEditing ? 'bg-slate-50 border-2 border-slate-200 focus:border-[#FF8A00] focus:outline-none text-[#03081F]' : 'bg-slate-50/50 border border-slate-100 text-[#03081F] cursor-default'}`}
+                                                            />
+                                                        </div>
+                                                    </div>
+                                                    {/* Phone */}
+                                                    <div>
+                                                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 block">Phone Number</label>
+                                                        <div className="relative">
+                                                            <Phone size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300" />
+                                                            <input
+                                                                type="tel"
+                                                                value={profileForm.phone}
+                                                                onChange={e => setProfileForm(p => ({ ...p, phone: e.target.value }))}
+                                                                disabled={!isEditing}
+                                                                placeholder={isEditing ? 'Enter phone number' : 'Not set'}
+                                                                className={`w-full pl-11 pr-4 py-3.5 rounded-xl text-sm font-bold transition-all ${isEditing ? 'bg-slate-50 border-2 border-slate-200 focus:border-[#FF8A00] focus:outline-none text-[#03081F] placeholder:text-slate-300' : 'bg-slate-50/50 border border-slate-100 text-[#03081F] cursor-default'}`}
+                                                            />
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                {isEditing && (
+                                                    <div className="mt-6 flex gap-3">
+                                                        <button
+                                                            onClick={handleSaveProfile}
+                                                            disabled={profileSaving}
+                                                            className="flex-1 py-3.5 bg-[#03081F] text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 hover:bg-[#0a1235] disabled:opacity-50 transition-all shadow-lg shadow-slate-200"
+                                                        >
+                                                            <Save size={16} />
+                                                            {profileSaving ? 'Saving...' : 'Save Changes'}
+                                                        </button>
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            {/* Other Settings Links */}
+                                            <div className="bg-white rounded-2xl lg:rounded-3xl p-4 lg:p-8 border border-slate-100 shadow-sm">
+                                                <h3 className="text-xs lg:text-sm font-black text-[#03081F] uppercase tracking-widest mb-4 lg:mb-6">More Settings</h3>
                                                 <div className="space-y-2 lg:space-y-4">
                                                     {[
                                                         { label: 'Notifications', desc: 'Manage your alerts and updates', icon: Bell },
