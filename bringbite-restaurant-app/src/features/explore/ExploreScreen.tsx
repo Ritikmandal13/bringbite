@@ -15,6 +15,7 @@ const exploreSections = [
       { id: 'info', label: 'Outlet info', icon: Info },
       { id: 'timings', label: 'Outlet timings', icon: Clock },
       { id: 'staff', label: 'Manage staff', icon: Users },
+      { id: 'tiffin', label: 'Tiffin Plans', icon: FileText },
     ],
   },
   {
@@ -102,6 +103,8 @@ export default function ExploreScreen() {
                         router.push('/outlet-timings');
                       } else if (item.id === 'staff') {
                         router.push('/manage-staff');
+                      } else if (item.id === 'tiffin') {
+                        router.push('/tiffin');
                       } else if (item.id === 'delivery') {
                         router.push('/delivery-settings');
                       } else if (item.id === 'help') {

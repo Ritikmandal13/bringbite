@@ -25,6 +25,8 @@ model orders {
   deliveryStatus        DeliveryStatus        @default(UNASSIGNED)
   deliveryPartnerId     String?
   cancelReason          String?               @db.Text
+  preparationTime       Int?
+  prepEndsAt            DateTime?
   createdAt             DateTime              @default(now())
   updatedAt             DateTime              @updatedAt
   acceptedAt            DateTime?

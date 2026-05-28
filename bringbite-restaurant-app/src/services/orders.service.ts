@@ -13,8 +13,8 @@ export const ordersService = {
     return res.data.data;
   },
 
-  updateStatus: async (id: string, status: string) => {
-    const res = await api.patch(`/restaurant/orders/${id}/status`, { status });
+  updateStatus: async (id: string, status: string, preparationTime?: number) => {
+    const res = await api.patch(`/restaurant/orders/${id}/status`, { status, preparationTime });
     return res.data.data;
   },
 };

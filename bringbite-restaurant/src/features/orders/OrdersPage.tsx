@@ -32,7 +32,71 @@ interface Order {
         vehicleNumber: string;
         avatarUrl?: string;
     };
+    preparationTime?: number;
+    prepEndsAt?: string;
 }
+
+const startAlarm = () => {
+    if ((window as any).alarmInterval) return;
+    const playBeep = () => {
+        try {
+            const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.type = 'sine';
+            osc.frequency.value = 880; 
+            gain.gain.setValueAtTime(0.1, ctx.currentTime);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.15); 
+        } catch (e) {
+            console.error('Web Audio API error:', e);
+        }
+    };
+    playBeep();
+    (window as any).alarmInterval = setInterval(playBeep, 1000);
+};
+
+const stopAlarm = () => {
+    if ((window as any).alarmInterval) {
+        clearInterval((window as any).alarmInterval);
+        (window as any).alarmInterval = null;
+    }
+};
+
+const CountdownTimer = ({ prepEndsAt }: { prepEndsAt?: string }) => {
+    const [timeLeft, setTimeLeft] = useState('');
+
+    useEffect(() => {
+        if (!prepEndsAt) return;
+        const target = new Date(prepEndsAt).getTime();
+
+        const updateTimer = () => {
+            const now = Date.now();
+            const diff = target - now;
+            if (diff <= 0) {
+                setTimeLeft('OVERDUE');
+                return;
+            }
+            const minutes = Math.floor(diff / 60000);
+            const seconds = Math.floor((diff % 60000) / 1000);
+            setTimeLeft(`${minutes}m ${seconds}s left`);
+        };
+
+        updateTimer();
+        const interval = setInterval(updateTimer, 1000);
+        return () => clearInterval(interval);
+    }, [prepEndsAt]);
+
+    if (!prepEndsAt) return null;
+
+    return (
+        <span className={`px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-widest ${timeLeft === 'OVERDUE' ? 'bg-rose-100 text-rose-600 animate-pulse' : 'bg-amber-100 text-amber-700'}`}>
+            {timeLeft}
+        </span>
+    );
+};
 
 const OrderManagement = () => {
     const [selectedStatus, setSelectedStatus] = useState('all');
@@ -40,15 +104,31 @@ const OrderManagement = () => {
     const [orderList, setOrderList] = useState<Order[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [prepModalOrder, setPrepModalOrder] = useState<Order | null>(null);
+    const [customPrepTime, setCustomPrepTime] = useState('');
 
     // Fetch orders from backend
     useEffect(() => {
         fetchOrders();
+        const interval = setInterval(fetchOrders, 10000); // Poll every 10s for live updates
+        return () => clearInterval(interval);
     }, []);
+
+    // Alarm triggers when there is a pending order
+    useEffect(() => {
+        const hasPending = orderList.some(o => o.status === 'pending');
+        if (hasPending) {
+            startAlarm();
+        } else {
+            stopAlarm();
+        }
+        return () => {
+            stopAlarm();
+        };
+    }, [orderList]);
 
     const fetchOrders = async () => {
         try {
-            setLoading(true);
             const response = await api.get('/restaurant/orders');
             
             if (!response.data.data) {
@@ -74,12 +154,14 @@ const OrderManagement = () => {
                     qty: item.qty,
                     price: item.price
                 })),
-                deliveryPartner: order.delivery_partner ? {
-                    fullName: order.delivery_partner.fullName,
-                    phone: order.delivery_partner.phone,
-                    vehicleNumber: order.delivery_partner.vehicleNumber,
-                    avatarUrl: order.delivery_partner.avatarUrl
-                } : undefined
+                deliveryPartner: order.delivery_partners ? {
+                    fullName: order.delivery_partners.fullName,
+                    phone: order.delivery_partners.phone,
+                    vehicleNumber: order.delivery_partners.vehicleNumber,
+                    avatarUrl: order.delivery_partners.avatar
+                } : undefined,
+                preparationTime: order.preparationTime,
+                prepEndsAt: order.prepEndsAt
             }));
             setOrderList(backendOrders);
             setError(null);
@@ -104,17 +186,33 @@ const OrderManagement = () => {
 
     const handleStatusChange = async (orderId: string, newStatus: string) => {
         try {
-            if (newStatus === 'accepted') {
-                await api.patch(`/restaurant/orders/${orderId}/accept`);
-            } else {
-                await api.patch(`/restaurant/orders/${orderId}/status`, { status: newStatus.toUpperCase() });
-            }
+            await api.patch(`/restaurant/orders/${orderId}/status`, { status: newStatus.toUpperCase() });
             
             setOrderList(prev => prev.map(order =>
                 order.id === orderId ? { ...order, status: newStatus } : order
             ));
         } catch (err: any) {
             alert(err.response?.data?.message || 'Update rejected by server');
+        }
+    };
+
+    const confirmAcceptOrder = async (prepTime: number) => {
+        if (!prepModalOrder) return;
+        try {
+            await api.patch(`/restaurant/orders/${prepModalOrder.id}/status`, { 
+                status: 'PREPARING', 
+                preparationTime: prepTime 
+            });
+            const prepEndsAt = new Date(Date.now() + prepTime * 60 * 1000).toISOString();
+            setOrderList(prev => prev.map(order =>
+                order.id === prepModalOrder.id 
+                    ? { ...order, status: 'preparing', preparationTime: prepTime, prepEndsAt } 
+                    : order
+            ));
+            setPrepModalOrder(null);
+            setCustomPrepTime('');
+        } catch (err: any) {
+            alert(err.response?.data?.message || 'Failed to accept order');
         }
     };
 
@@ -146,7 +244,7 @@ const OrderManagement = () => {
                     <h1 className="text-4xl md:text-5xl lg:text-6xl font-black text-slate-900 tracking-tighter uppercase leading-[0.9]">
                         Order <br />
                         <span className="text-primary tracking-[-0.05em] flex items-center gap-4 italic uppercase">
-                            Dispatch
+                             Dispatch
                             <span className="not-italic w-20 h-1 bg-slate-900 mt-4"></span>
                         </span>
                     </h1>
@@ -242,6 +340,7 @@ const OrderManagement = () => {
                                                    {statusConfig[order.status].label}
                                                </span>
                                                <span className="text-slate-300 font-bold text-xs uppercase tracking-widest">#{order.orderNumber}</span>
+                                               {order.status === 'preparing' && <CountdownTimer prepEndsAt={order.prepEndsAt} />}
                                           </div>
                                           <h3 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tighter uppercase leading-none">{order.customer.name}</h3>
                                      </div>
@@ -304,7 +403,7 @@ const OrderManagement = () => {
                                                       <img src={order.deliveryPartner.avatarUrl} alt="Partner" className="w-full h-full object-cover" />
                                                   ) : (
                                                       <div className="w-full h-full flex items-center justify-center bg-emerald-100 text-emerald-600 font-black text-xs">
-                                                          {order.deliveryPartner.fullName.charAt(0)}
+                                                           {order.deliveryPartner.fullName.charAt(0)}
                                                       </div>
                                                   )}
                                              </div>
@@ -329,7 +428,7 @@ const OrderManagement = () => {
                                      {order.status === 'pending' && (
                                          <>
                                              <Button variant="secondary" className="flex-1 h-14 rounded-2xl border-slate-100 text-rose-500 font-black text-[9px] uppercase tracking-[0.3em]" onClick={() => handleStatusChange(order.id, 'cancelled')}>Reject Submission</Button>
-                                             <Button variant="primary" className="flex-[2] h-14 rounded-2xl font-black text-[9px] uppercase tracking-[0.3em] shadow-xl shadow-primary/20" onClick={() => handleStatusChange(order.id, 'preparing')}>Initiate Prep</Button>
+                                             <Button variant="primary" className="flex-[2] h-14 rounded-2xl font-black text-[9px] uppercase tracking-[0.3em] shadow-xl shadow-primary/20" onClick={() => setPrepModalOrder(order)}>Initiate Prep</Button>
                                          </>
                                      )}
                                      {order.status === 'preparing' && (
@@ -353,6 +452,63 @@ const OrderManagement = () => {
                     </AnimatePresence>
                 </div>
             )}
+
+            {/* Preparation Time Selector Modal */}
+            <AnimatePresence>
+                {prepModalOrder && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+                        <motion.div 
+                            initial={{ scale: 0.9, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            exit={{ scale: 0.9, opacity: 0 }}
+                            className="bg-white rounded-[2.5rem] p-8 max-w-md w-full border border-slate-100 shadow-2xl space-y-6"
+                        >
+                            <div className="text-center">
+                                <Timer className="mx-auto text-primary mb-4" size={40} />
+                                <h3 className="text-2xl font-black text-slate-900 uppercase tracking-tighter">Set Preparation Duration</h3>
+                                <p className="text-slate-400 text-[10px] font-bold uppercase tracking-widest mt-1">Select preparation minutes for order #{prepModalOrder.orderNumber}</p>
+                            </div>
+                            
+                            <div className="grid grid-cols-2 gap-3">
+                                {[15, 20, 30, 45].map(mins => (
+                                    <button 
+                                        key={mins}
+                                        onClick={() => confirmAcceptOrder(mins)}
+                                        className="py-4 rounded-2xl bg-slate-50 hover:bg-primary hover:text-white transition-all font-black text-xs uppercase tracking-widest text-slate-700 border border-slate-100 hover:border-primary"
+                                    >
+                                        {mins} Minutes
+                                    </button>
+                                ))}
+                            </div>
+
+                            <div className="flex items-center gap-3">
+                                <input 
+                                    type="number"
+                                    placeholder="Custom mins (e.g. 25)"
+                                    value={customPrepTime}
+                                    onChange={e => setCustomPrepTime(e.target.value)}
+                                    className="flex-1 px-4 py-3.5 bg-slate-50 border border-slate-100 rounded-2xl focus:outline-none focus:border-primary font-bold text-xs text-center uppercase tracking-widest"
+                                />
+                                <Button 
+                                    variant="primary"
+                                    className="h-12 px-6 rounded-2xl text-[9px] font-black uppercase tracking-widest"
+                                    disabled={!customPrepTime || isNaN(Number(customPrepTime)) || Number(customPrepTime) <= 0}
+                                    onClick={() => confirmAcceptOrder(Number(customPrepTime))}
+                                >
+                                    Confirm
+                                </Button>
+                            </div>
+
+                            <button 
+                                onClick={() => { setPrepModalOrder(null); setCustomPrepTime(''); }}
+                                className="w-full text-center text-slate-400 hover:text-slate-600 text-[9px] font-black uppercase tracking-widest pt-2"
+                            >
+                                Cancel
+                            </button>
+                        </motion.div>
+                    </div>
+                )}
+            </AnimatePresence>
         </div>
     );
 };
