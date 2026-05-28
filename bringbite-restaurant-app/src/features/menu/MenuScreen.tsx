@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, StyleSheet, SafeAreaView, Platform, StatusBar,
-  TouchableOpacity, ScrollView, Modal, Pressable
+  TouchableOpacity, ScrollView, Modal, Pressable, ActivityIndicator
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Utensils, X } from 'lucide-react-native';
@@ -15,6 +15,7 @@ import { EditMenuBanner } from './components/EditMenuBanner';
 import { MenuSearchBar } from './components/MenuSearchBar';
 import { MenuFilterModal } from './components/MenuFilterModal';
 import { MenuEmptyState } from './components/MenuEmptyState';
+import { MenuItemCard } from './components/MenuItemCard';
 import MenuHubScreen from './MenuHubScreen';
 
 export default function MenuScreen() {
@@ -25,7 +26,7 @@ export default function MenuScreen() {
   const [activeTab, setActiveTab] = useState('All items');
   const [isFilterVisible, setIsFilterVisible] = useState(false);
   const [isMenuModalVisible, setIsMenuModalVisible] = useState(false);
-  const { items, loading } = useMenu();
+  const { items, loading, toggleItem } = useMenu();
 
   useEffect(() => {
     if (params.mode === 'hub') {
@@ -65,9 +66,20 @@ export default function MenuScreen() {
 
             {/* --- CONTENT AREA --- */}
             <View style={styles.contentArea}>
-              {activeTab === 'All items' ? (
+              {loading ? (
+                <ActivityIndicator color={THEME.colors.primary} style={{ marginTop: 40 }} />
+              ) : activeTab === 'All items' ? (
                 items.length > 0 ? (
-                  <Text>Items list here</Text>
+                  <View style={styles.itemsList}>
+                    {items.map((item: any) => (
+                      <MenuItemCard 
+                        key={item.id}
+                        item={item}
+                        onToggle={toggleItem}
+                        isHubMode={false}
+                      />
+                    ))}
+                  </View>
                 ) : (
                   <MenuEmptyState 
                     title="No items available" 
@@ -147,6 +159,7 @@ const styles = StyleSheet.create({
   },
   container: { flex: 1 },
   contentArea: { flex: 1 },
+  itemsList: { paddingHorizontal: 16, paddingBottom: 20 },
   floatingMenuBtn: {
     position: 'absolute',
     right: 16,

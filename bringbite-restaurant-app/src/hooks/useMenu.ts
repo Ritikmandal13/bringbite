@@ -14,8 +14,16 @@ export function useMenu() {
     () => menuService.getAll()
   );
 
+  const { data: categories, loading: categoriesLoading, refetch: refetchCategories } = useFetch(
+    () => menuService.getCategories()
+  );
+
   const { loading: adding, execute: addItem } = useApi(
-    (formData: FormData) => menuService.create(formData)
+    (data: any) => menuService.create(data)
+  );
+
+  const { loading: updating, execute: updateItem } = useApi(
+    ({ id, data }: { id: string; data: any }) => menuService.update(id, data)
   );
 
   const { loading: deleting, execute: deleteItem } = useApi(
@@ -26,12 +34,26 @@ export function useMenu() {
     (id: string) => menuService.toggleAvailability(id)
   );
 
+  const { loading: addingCategory, execute: addCategory } = useApi(
+    (params: { name: string; description?: string }) => menuService.createCategory(params.name, params.description)
+  );
+
+  const { loading: uploading, execute: uploadImage } = useApi(
+    (formData: FormData) => menuService.uploadImage(formData)
+  );
+
   // After any mutation → list refresh
-  const handleAdd = useCallback(async (formData: FormData) => {
-    const result = await addItem(formData);
+  const handleAdd = useCallback(async (data: any) => {
+    const result = await addItem(data);
     if (result) refetch();
     return result;
   }, [addItem, refetch]);
+
+  const handleUpdate = useCallback(async (id: string, data: any) => {
+    const result = await updateItem({ id, data });
+    if (result) refetch();
+    return result;
+  }, [updateItem, refetch]);
 
   const handleDelete = useCallback(async (id: string) => {
     const result = await deleteItem(id);
@@ -45,16 +67,31 @@ export function useMenu() {
     return result;
   }, [toggleItem, refetch]);
 
+  const handleAddCategory = useCallback(async (name: string, description?: string) => {
+    const result = await addCategory({ name, description });
+    if (result) refetchCategories();
+    return result;
+  }, [addCategory, refetchCategories]);
+
   return {
     items: items ?? [],
-    loading,
+    categories: categories ?? [],
+    loading: loading || categoriesLoading,
+    categoriesLoading,
     error,
     refetch,
+    refetchCategories,
     addItem: handleAdd,
+    updateItem: handleUpdate,
     deleteItem: handleDelete,
     toggleItem: handleToggle,
+    addCategory: handleAddCategory,
+    uploadImage,
     adding,
+    updating,
     deleting,
     toggling,
+    addingCategory,
+    uploading,
   };
 }
