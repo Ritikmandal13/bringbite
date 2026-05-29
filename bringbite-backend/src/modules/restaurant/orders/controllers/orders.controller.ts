@@ -65,7 +65,7 @@ export class OrdersController {
         where,
         include: { 
           order_items: true,
-          delivery_partners: {
+          delivery_partner: {
             select: {
               id: true,
               fullName: true,
@@ -90,7 +90,11 @@ export class OrdersController {
         orderTime: order.createdAt,
         total: order.totalAmount,
         customerAddress: order.deliveryAddress,
-        items: (order as any).order_items?.map((item: any) => ({ ...item, qty: item.quantity })) || []
+        items: (order as any).order_items?.map((item: any) => ({ ...item, qty: item.quantity })) || [],
+        delivery_partner: order.delivery_partner ? {
+          ...order.delivery_partner,
+          avatarUrl: order.delivery_partner.avatar
+        } : null
       }));
 
       res.json({ success: true, data: transformedOrders });
