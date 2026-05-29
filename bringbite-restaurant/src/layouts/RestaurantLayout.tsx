@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { logout } from '../store/slices/authSlice';
+import api from '../services/api';
 
 // Components
 import DashboardPage from '../features/dashboard/DashboardPage';
@@ -27,6 +28,30 @@ const RestaurantLayout = () => {
     const { info: restaurantInfo } = useAppSelector(state => state.restaurant);
     const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
     const [hasNewNotifications, setHasNewNotifications] = useState(true);
+    const [acceptingOrders, setAcceptingOrders] = useState(true);
+
+    useEffect(() => {
+        const fetchStatus = async () => {
+            try {
+                const res = await api.get('/restaurant/settings');
+                setAcceptingOrders(res.data.data.acceptingOrders);
+            } catch (err) {
+                console.error(err);
+            }
+        };
+        if (isAuthenticated) {
+            fetchStatus();
+        }
+    }, [isAuthenticated]);
+
+    const handleToggleStatus = async () => {
+        try {
+            const res = await api.patch('/restaurant/settings/toggle-status');
+            setAcceptingOrders(res.data.data.isActive);
+        } catch (err) {
+            alert('Failed to toggle status');
+        }
+    };
 
     useEffect(() => {
         if (!isAuthenticated) {
@@ -62,9 +87,14 @@ const RestaurantLayout = () => {
                     </div>
                     <div>
                         <h3 className="font-bold text-xl text-white tracking-tighter leading-none mb-1">BRINGBITE</h3>
-                        <div className="flex items-center gap-2">
-                            <span className="flex h-2 w-2 rounded-full bg-emerald-500"></span>
-                            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Partner HQ</span>
+                        <div className="flex items-center gap-2 mt-1">
+                            <span className={`flex h-2 w-2 rounded-full ${acceptingOrders ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'}`}></span>
+                            <button 
+                                onClick={handleToggleStatus}
+                                className={`text-[10px] font-black uppercase tracking-widest transition-colors ${acceptingOrders ? 'text-emerald-400 hover:text-emerald-300' : 'text-rose-400 hover:text-rose-300'}`}
+                            >
+                                {acceptingOrders ? 'Accepting Orders' : 'Offline'}
+                            </button>
                         </div>
                     </div>
                 </div>

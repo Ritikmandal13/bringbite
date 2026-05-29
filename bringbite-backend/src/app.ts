@@ -11,6 +11,9 @@ import adminRoutes from './modules/admin';
 
 const app: Application = express();
 
+// Trust proxy for ngrok / reverse proxies
+app.set('trust proxy', true);
+
 // Serve uploaded files statically
 app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
 
@@ -45,6 +48,7 @@ const limiter = rateLimit({
   message: 'Too many requests from this IP, please try again in 5 minutes.',
   standardHeaders: true,
   legacyHeaders: false,
+  validate: { trustProxy: false },
 });
 app.use('/api', limiter);
 

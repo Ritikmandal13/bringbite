@@ -86,6 +86,7 @@ export class OrdersController {
 
       const transformedOrders = orders.map(order => ({
         ...order,
+        delivery_partners: order.delivery_partner,
         status: statusMap[order.status] || 'pending',
         orderTime: order.createdAt,
         total: order.totalAmount,
@@ -121,7 +122,7 @@ export class OrdersController {
     try {
       const restaurantId = req.user?.id;
       const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-      const { status } = req.body;
+      const { status, preparationTime } = req.body;
       if (!restaurantId || !id) { res.status(401).json({ message: 'Restaurant not authenticated' }); return; }
 
       const order = await prisma.orders.findFirst({ where: { id, restaurantId } });
@@ -129,31 +130,43 @@ export class OrdersController {
 
       let targetStatus = status.toUpperCase();
       let targetDeliveryStatus = order.deliveryStatus;
+      let updateData: any = {
+        status: targetStatus as any,
+        deliveryStatus: targetDeliveryStatus as any
+      };
+
+      if (targetStatus === 'CONFIRMED' || targetStatus === 'PREPARING') {
+        updateData.acceptedAt = new Date();
+        if (preparationTime !== undefined && preparationTime !== null) {
+          const prepMinutes = parseInt(preparationTime, 10);
+          if (!isNaN(prepMinutes) && prepMinutes > 0) {
+            updateData.preparationTime = prepMinutes;
+            updateData.prepEndsAt = new Date(Date.now() + prepMinutes * 60 * 1000);
+          }
+        }
+      }
 
       if (targetStatus === 'COMPLETED') {
         // If the restaurant confirms handover (clicks Confirm Handover):
         // 1. If no rider is assigned yet (deliveryStatus is UNASSIGNED),
         //    we should make the order available to riders by keeping status as READY and deliveryStatus as UNASSIGNED.
         if (order.deliveryStatus === 'UNASSIGNED') {
-          targetStatus = 'READY';
-          targetDeliveryStatus = 'UNASSIGNED';
+          updateData.status = 'READY';
+          updateData.deliveryStatus = 'UNASSIGNED';
         } 
         // 2. If a rider is already assigned (deliveryStatus is ASSIGNED),
         //    it means we are handing it over to that rider!
         //    So we update status to OUT_FOR_DELIVERY and deliveryStatus to PICKED_UP.
         else if (order.deliveryStatus === 'ASSIGNED') {
-          targetStatus = 'OUT_FOR_DELIVERY';
-          targetDeliveryStatus = 'PICKED_UP';
+          updateData.status = 'OUT_FOR_DELIVERY';
+          updateData.deliveryStatus = 'PICKED_UP';
         }
         // 3. If already picked up/delivered, keep as is
       }
 
       const updated = await prisma.orders.update({
         where: { id },
-        data: { 
-          status: targetStatus as any,
-          deliveryStatus: targetDeliveryStatus as any
-        },
+        data: updateData,
         include: { order_items: true }
       });
 

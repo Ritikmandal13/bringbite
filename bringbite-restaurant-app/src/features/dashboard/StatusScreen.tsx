@@ -1,15 +1,47 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View, Text, TouchableOpacity,
-  StyleSheet, SafeAreaView, Switch, Platform, StatusBar, ScrollView
+  StyleSheet, SafeAreaView, Switch, Platform, StatusBar, ScrollView, Alert, ActivityIndicator
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ArrowLeft, Settings, ChevronRight } from 'lucide-react-native';
 import { THEME } from '@/constants/theme';
+import api from '@/services/api';
 
 export default function StatusScreen() {
   const router = useRouter();
   const [isAccepting, setIsAccepting] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [toggling, setToggling] = useState(false);
+  const [restaurantName, setRestaurantName] = useState('Arjun');
+  const [restaurantId, setRestaurantId] = useState('addd1');
+
+  useEffect(() => {
+    const fetchStatus = async () => {
+      try {
+        const res = await api.get('/restaurant/settings');
+        setIsAccepting(res.data.data.acceptingOrders);
+        setRestaurantName(res.data.data.restaurantName || 'Arjun');
+      } catch (err) {
+        Alert.alert('Error', 'Failed to fetch restaurant status');
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchStatus();
+  }, []);
+
+  const handleToggle = async (val: boolean) => {
+    setToggling(true);
+    try {
+      const res = await api.patch('/restaurant/settings/toggle-status');
+      setIsAccepting(res.data.data.isActive);
+    } catch (err) {
+      Alert.alert('Error', 'Failed to update restaurant status');
+    } finally {
+      setToggling(false);
+    }
+  };
 
   return (
     <View style={styles.outer}>
@@ -27,54 +59,64 @@ export default function StatusScreen() {
             <Text style={styles.headerSubtitle}>You are mapped to 1 restaurant</Text>
           </View>
 
-          <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
-            {/* --- MAIN CARD --- */}
-            <View style={styles.card}>
-              <View style={styles.cardHeader}>
-                <View>
-                  <Text style={styles.resName}>Arjun</Text>
-                  <Text style={styles.resId}>ID: addd1 | nagpur, wardha</Text>
-                </View>
-                <TouchableOpacity style={styles.settingsBtn}>
-                  <Settings size={22} color="#94A3B8" strokeWidth={2} />
-                </TouchableOpacity>
-              </View>
-
-              <View style={styles.statusSection}>
-                <View style={styles.statusRow}>
-                  <Text style={styles.statusLabel}>Delivery status</Text>
-                  <Switch
-                    value={isAccepting}
-                    onValueChange={setIsAccepting}
-                    trackColor={{ false: '#E2E8F0', true: THEME.colors.primary }}
-                    thumbColor="#fff"
-                    style={{ transform: [{ scaleX: 1.2 }, { scaleY: 1.2 }] }}
-                  />
-                </View>
-                
-                <View style={styles.indicatorRow}>
-                  <View style={[styles.dot, { backgroundColor: isAccepting ? '#10B981' : '#64748B' }]} />
-                  <Text style={[styles.indicatorText, { color: isAccepting ? '#10B981' : '#64748B' }]}>
-                    {isAccepting ? 'Receiving orders' : 'Not receiving orders'}
-                  </Text>
-                </View>
-              </View>
-
-              {/* Slot Section */}
-              <View style={styles.slotSection}>
-                <Text style={styles.slotLabel}>Current delivery slot</Text>
-                <View style={styles.slotRow}>
-                  <View style={styles.slotTimeContainer}>
-                    <Text style={styles.slotTime}>Apr 26, 9:00 am - 10:00 pm</Text>
+          {loading ? (
+            <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+              <ActivityIndicator color={THEME.colors.primary} size="large" />
+            </View>
+          ) : (
+            <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
+              {/* --- MAIN CARD --- */}
+              <View style={styles.card}>
+                <View style={styles.cardHeader}>
+                  <View>
+                    <Text style={styles.resName}>{restaurantName}</Text>
+                    <Text style={styles.resId}>nagpur, wardha</Text>
                   </View>
-                  <TouchableOpacity style={styles.detailsBtn}>
-                    <Text style={styles.detailsText}>Details</Text>
-                    <ChevronRight size={18} color={THEME.colors.primary} strokeWidth={4} />
+                  <TouchableOpacity style={styles.settingsBtn}>
+                    <Settings size={22} color="#94A3B8" strokeWidth={2} />
                   </TouchableOpacity>
                 </View>
+
+                <View style={styles.statusSection}>
+                  <View style={styles.statusRow}>
+                    <Text style={styles.statusLabel}>Delivery status</Text>
+                    {toggling ? (
+                      <ActivityIndicator color={THEME.colors.primary} style={{ marginRight: 10 }} />
+                    ) : (
+                      <Switch
+                        value={isAccepting}
+                        onValueChange={handleToggle}
+                        trackColor={{ false: '#E2E8F0', true: THEME.colors.primary }}
+                        thumbColor="#fff"
+                        style={{ transform: [{ scaleX: 1.2 }, { scaleY: 1.2 }] }}
+                      />
+                    )}
+                  </View>
+                  
+                  <View style={styles.indicatorRow}>
+                    <View style={[styles.dot, { backgroundColor: isAccepting ? '#10B981' : '#64748B' }]} />
+                    <Text style={[styles.indicatorText, { color: isAccepting ? '#10B981' : '#64748B' }]}>
+                      {isAccepting ? 'Receiving orders' : 'Not receiving orders'}
+                    </Text>
+                  </View>
+                </View>
+
+                {/* Slot Section */}
+                <View style={styles.slotSection}>
+                  <Text style={styles.slotLabel}>Current delivery slot</Text>
+                  <View style={styles.slotRow}>
+                    <View style={styles.slotTimeContainer}>
+                      <Text style={styles.slotTime}>Daily 9:00 am - 10:00 pm</Text>
+                    </View>
+                    <TouchableOpacity style={styles.detailsBtn}>
+                      <Text style={styles.detailsText}>Details</Text>
+                      <ChevronRight size={18} color={THEME.colors.primary} strokeWidth={4} />
+                    </TouchableOpacity>
+                  </View>
+                </View>
               </View>
-            </View>
-          </ScrollView>
+            </ScrollView>
+          )}
         </View>
       </SafeAreaView>
     </View>

@@ -19,13 +19,13 @@ export function useOrders(status?: string) {
   } = useFetch(() => ordersService.getAll(status), [status]);
 
   const { loading: updating, execute: updateStatus } = useApi(
-    ({ id, newStatus }: { id: string; newStatus: string }) =>
-      ordersService.updateStatus(id, newStatus)
+    ({ id, newStatus, preparationTime }: { id: string; newStatus: string; preparationTime?: number }) =>
+      ordersService.updateStatus(id, newStatus, preparationTime)
   );
 
   const handleUpdateStatus = useCallback(
-    async (id: string, newStatus: string) => {
-      const result = await updateStatus({ id, newStatus });
+    async (id: string, newStatus: string, preparationTime?: number) => {
+      const result = await updateStatus({ id, newStatus, preparationTime });
       if (result) refetch(); // list refresh karo
       return result;
     },
