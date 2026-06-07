@@ -79,9 +79,9 @@ export class OrdersController {
       });
 
       const statusMap: Record<string, string> = {
-        'PENDING': 'pending', 'CONFIRMED': 'pending', 'PREPARING': 'preparing',
+        'PENDING': 'pending', 'CONFIRMED': 'accepted', 'ACCEPTED': 'accepted', 'PREPARING': 'preparing',
         'READY': 'ready', 'OUT_FOR_DELIVERY': 'ready', 'DELIVERED': 'completed',
-        'CANCELLED': 'completed', 'REFUNDED': 'completed', 'COMPLETED': 'completed'
+        'CANCELLED': 'completed', 'REFUNDED': 'completed', 'COMPLETED': 'completed', 'FAILED': 'completed'
       };
 
       const transformedOrders = orders.map(order => ({
@@ -125,20 +125,36 @@ export class OrdersController {
       const { status, preparationTime } = req.body;
       if (!restaurantId || !id) { res.status(401).json({ message: 'Restaurant not authenticated' }); return; }
 
-      const order = await prisma.orders.findFirst({ where: { id, restaurantId } });
+      const order = await prisma.orders.findFirst({
+        where: {
+          restaurantId,
+          OR: [
+            { id },
+            { orderNumber: id }
+          ]
+        }
+      });
       if (!order) { res.status(404).json({ message: 'Order not found' }); return; }
 
-      let targetStatus = status.toUpperCase();
-      let targetDeliveryStatus = order.deliveryStatus;
-      let updateData: any = {
-        status: targetStatus as any,
-        deliveryStatus: targetDeliveryStatus as any
-      };
+        // Normalize status input
+        let targetStatus = typeof status === 'string' ? status.toUpperCase() : '';
+        // Map legacy CONFIRMED to ACCEPTED to match OrderStatus enum
+        if (targetStatus === 'CONFIRMED') {
+          targetStatus = 'ACCEPTED';
+        }
+        const allowedStatuses = ['PENDING', 'ACCEPTED', 'PREPARING', 'READY', 'OUT_FOR_DELIVERY', 'COMPLETED', 'CANCELLED', 'FAILED'];
+        if (!allowedStatuses.includes(targetStatus)) {
+          console.error('Invalid status provided:', targetStatus);
+          res.status(400).json({ message: 'Invalid order status' }); return;
+        }
 
-      if (targetStatus === 'CONFIRMED' || targetStatus === 'PREPARING') {
+      let updateData: any = { status: targetStatus as any };
+
+      // If moving to ACCEPTED, PREPARING, set acceptedAt and optional preparation time
+      if (['ACCEPTED', 'PREPARING'].includes(targetStatus)) {
         updateData.acceptedAt = new Date();
         if (preparationTime !== undefined && preparationTime !== null) {
-          const prepMinutes = parseInt(preparationTime, 10);
+          const prepMinutes = Number(preparationTime);
           if (!isNaN(prepMinutes) && prepMinutes > 0) {
             updateData.preparationTime = prepMinutes;
             updateData.prepEndsAt = new Date(Date.now() + prepMinutes * 60 * 1000);
@@ -164,15 +180,23 @@ export class OrdersController {
         // 3. If already picked up/delivered, keep as is
       }
 
-      const updated = await prisma.orders.update({
-        where: { id },
-        data: updateData,
-        include: { order_items: true }
-      });
+        // Perform update
+        console.log('Updating order', { id: order.id, data: updateData });
+        const updated = await prisma.orders.update({
+          where: { id: order.id },
+          data: updateData,
+          include: { order_items: true },
+        });
 
-      res.json({ success: true, message: 'Order status updated', data: updated });
-    } catch (error) { next(error); }
-  }
+        res.json({ success: true, message: 'Order status updated', data: updated });
+      } catch (error) {
+        console.error('Error updating order status:', error);
+        const errMsg = error instanceof Error ? error.message : String(error);
+        res.status(500).json({ message: 'Internal server error', error: errMsg });
+        // Optionally, pass to next for global error handling
+        // next(error);
+      }
+    }
 
   async getStats(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {

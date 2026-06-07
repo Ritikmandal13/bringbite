@@ -160,7 +160,7 @@ export class RestaurantsController {
         },
         include: {
           categories: true,
-          restaurants: {
+          restaurant: {
             select: {
               id: true,
               businessName: true,

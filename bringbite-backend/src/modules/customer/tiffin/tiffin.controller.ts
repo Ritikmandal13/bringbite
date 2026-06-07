@@ -125,7 +125,7 @@ export const getMySubscriptions = async (req: Request, res: Response) => {
     const subs = await prisma.tiffin_subscriptions.findMany({
       where: { customerId },
       include: {
-        restaurants: { select: { businessName: true, address: true, city: true } }
+        restaurant: { select: { businessName: true, address: true, city: true } }
       },
       orderBy: { createdAt: 'desc' },
     });
