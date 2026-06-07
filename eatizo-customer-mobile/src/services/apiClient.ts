@@ -2,13 +2,15 @@ import axios from 'axios';
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+const API_SERVER = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:5000';
+
 const getBaseUrl = () => {
     // Android emulator runs on 10.0.2.2, iOS simulator on localhost
-    // For physical devices, you will need to replace this with your machine's local IP address
-    if (Platform.OS === 'android') {
-        return 'http://192.168.1.6:5000/api/customer';
+    // For physical devices, set EXPO_PUBLIC_API_URL in your .env
+    if (Platform.OS === 'android' && !process.env.EXPO_PUBLIC_API_URL) {
+        return 'http://10.0.2.2:5000/api/customer';
     }
-    return 'http://localhost:5000/api/customer';
+    return `${API_SERVER}/api/customer`;
 };
 
 export const API_BASE_URL = getBaseUrl();

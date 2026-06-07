@@ -3,7 +3,7 @@
 // When the backend is ready, update the BASE_URL and these paths as needed.
 // ────────────────────────────────────────────────────────────────────────────────
 
-const BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://192.168.1.7:5000/api';
+const BASE_URL = (process.env.EXPO_PUBLIC_API_URL || 'http://localhost:5000') + '/api';
 
 export const API_ENDPOINTS = {
   // ─── Auth ──────────────────────────────────────────────────────────────────
