@@ -158,7 +158,7 @@ const SidebarItem = ({ item, isActive, isCollapsed }) => {
 
 const AdminPlatform = () => {
     const location = useLocation();
-    const [isAuthenticated, setIsAuthenticated] = useState(false);
+    const [isAuthenticated, setIsAuthenticated] = useState(true); // TEMP: bypassed login
     const [isLoading, setIsLoading] = useState(true);
     const [isSidebarOpen, setSidebarOpen] = useState(false);
 
