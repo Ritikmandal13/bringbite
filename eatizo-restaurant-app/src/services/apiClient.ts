@@ -4,8 +4,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 /**
  * Production-ready API Client with Axios Interceptors
  */
+const API_SERVER = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:5000';
+
 const apiClient = axios.create({
-  baseURL: process.env.EXPO_PUBLIC_API_URL || 'http://localhost:5000/api',
+  baseURL: `${API_SERVER}/api`,
   timeout: 15000,
   headers: {
     'Content-Type': 'application/json',
