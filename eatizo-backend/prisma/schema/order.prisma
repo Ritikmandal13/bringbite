@@ -1,0 +1,64 @@
+// ========== ORDERS ==========
+model orders {
+  id                    String                @id @default(uuid())
+  orderNumber           String                @unique
+  restaurantId          String
+  customerId            String?
+  customerName          String
+  customerPhone         String
+  deliveryAddress       String                @db.Text
+  deliveryInstructions  String?               @db.Text
+  deliveryLat           Float?
+  deliveryLng           Float?
+  subtotal              Float
+  deliveryCharge        Float                 @default(0)
+  tax                   Float                 @default(0)
+  discount              Float                 @default(0)
+  totalAmount           Float
+  restaurantEarning     Float                 @default(0)
+  platformCommission    Float                 @default(0)
+  commissionRate        Float                 @default(15)
+  deliveryEarningAmount Float                 @default(0)
+  paymentMethod         PaymentMethod
+  paymentStatus         PaymentStatus         @default(PENDING)
+  status                OrderStatus           @default(PENDING)
+  deliveryStatus        DeliveryStatus        @default(UNASSIGNED)
+  deliveryPartnerId     String?
+  cancelReason          String?               @db.Text
+  preparationTime       Int?
+  prepEndsAt            DateTime?
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime              @updatedAt
+  acceptedAt            DateTime?
+  pickedUpAt            DateTime?
+  deliveredAt           DateTime?
+  
+  // Relations - renamed to singular to match controllers
+  delivery_earnings     deliveryEarning?
+  order_items           order_items[]         // Was items
+  delivery_partner      delivery_partners?    @relation(fields: [deliveryPartnerId], references: [id])
+  restaurant            restaurants           @relation(fields: [restaurantId], references: [id])
+  restaurant_payouts    restaurantPayout?
+
+  @@index([createdAt])
+  @@index([customerId])
+  @@index([deliveryPartnerId])
+  @@index([deliveryStatus])
+  @@index([orderNumber])
+  @@index([restaurantId])
+  @@index([status])
+}
+
+model order_items {
+  id         String   @id @default(uuid())
+  orderId    String
+  menuItemId String
+  name       String
+  price      Float
+  quantity   Int      @default(1)
+  subtotal   Float    @default(0)
+  createdAt  DateTime @default(now())
+  orders     orders   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+}
