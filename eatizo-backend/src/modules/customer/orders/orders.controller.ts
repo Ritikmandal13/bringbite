@@ -124,7 +124,7 @@ export class CustomerOrdersController {
         orderBy: { createdAt: 'desc' },
         include: {
           order_items: true,
-          restaurants: {
+          restaurant: {
             select: { businessName: true, address: true, phone: true }
           }
         }
@@ -141,11 +141,16 @@ export class CustomerOrdersController {
     try {
       const { id } = req.params;
 
-      const order = await prisma.orders.findUnique({
-        where: { id: id as string },
+      const order = await prisma.orders.findFirst({
+        where: { 
+          OR: [
+            { id: id as string },
+            { orderNumber: id as string }
+          ]
+        },
         include: {
           order_items: true,
-          restaurants: {
+          restaurant: {
             select: { businessName: true, address: true, phone: true }
           },
           delivery_partner: {
@@ -173,8 +178,13 @@ export class CustomerOrdersController {
 
       const { id } = req.params;
 
-      const order = await prisma.orders.findUnique({
-        where: { id: id as string }
+      const order = await prisma.orders.findFirst({
+        where: { 
+          OR: [
+            { id: id as string },
+            { orderNumber: id as string }
+          ]
+        }
       });
 
       if (!order) {
@@ -193,7 +203,7 @@ export class CustomerOrdersController {
       }
 
       await prisma.orders.update({
-        where: { id: id as string },
+        where: { id: order.id },
         data: { status: 'CANCELLED', updatedAt: new Date() }
       });
 

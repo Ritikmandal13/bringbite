@@ -155,7 +155,7 @@ export class AdminMenuController {
       const items = await prisma.menu_items.findMany({
         where: status ? { status: status as any } : {},
         include: {
-          restaurants: { select: { businessName: true } },
+          restaurant: { select: { businessName: true } },
           categories: { select: { name: true } },
         },
         orderBy: { createdAt: 'desc' },
@@ -173,7 +173,7 @@ export class AdminMenuController {
       const addons = await prisma.menu_customizations.findMany({
         include: {
           menu_items: {
-            include: { restaurants: { select: { businessName: true } } }
+            include: { restaurant: { select: { businessName: true } } }
           }
         },
         orderBy: { createdAt: 'desc' },
@@ -217,7 +217,7 @@ export class AdminMenuController {
       const items = await prisma.menu_items.findMany({
         where: { status: 'PENDING' },
         include: {
-          restaurants: { select: { id: true, businessName: true } },
+          restaurant: { select: { id: true, businessName: true } },
           categories: { select: { name: true } },
         },
         orderBy: { createdAt: 'desc' },
