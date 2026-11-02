@@ -13,7 +13,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: bringbite-backend
+        working-directory: eatizo-backend
 
     steps:
       - name: Checkout
@@ -46,7 +46,7 @@ jobs:
 
     strategy:
       matrix:
-        app: [bringbite-admin, bringbite-customer, bringbite-delivery, bringbite-restaurant]
+        app: [eatizo-admin, eatizo-customer, eatizo-delivery, eatizo-restaurant]
 
     defaults:
       run:

@@ -104,6 +104,67 @@ export class CustomerAuthController {
     }
   }
 
+  async sendOtp(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { phone } = req.body;
+      if (!phone) {
+        res.status(400).json({ message: 'Phone number is required' });
+        return;
+      }
+
+      const mockOtp = '123456'; 
+      otpStore.set(phone, { otp: mockOtp, expiresAt: Date.now() + 10 * 60 * 1000 });
+
+      console.log(`[OTP] Generated dummy OTP for customer ${phone}: ${mockOtp}`);
+
+      res.status(200).json({ success: true, message: 'OTP sent successfully (Use 123456 in dev)' });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async verifyOtp(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { phone, otp } = req.body;
+      if (!phone || !otp) {
+        res.status(400).json({ message: 'Phone and OTP are required' });
+        return;
+      }
+
+      const record = otpStore.get(phone);
+      if (!record || record.otp !== otp || record.expiresAt < Date.now()) {
+        res.status(400).json({ message: 'Invalid or expired OTP' });
+        return;
+      }
+
+      otpStore.delete(phone);
+
+      const customer = await prisma.customers.findUnique({ where: { phone } });
+
+      if (customer) {
+        const token = jwt.sign(
+          { id: customer.id, email: customer.email, role: 'CUSTOMER' },
+          config.jwtSecret,
+          { expiresIn: config.jwtExpire } as any
+        );
+
+        res.status(200).json({
+          success: true,
+          message: 'Login successful via OTP',
+          data: { isNewUser: false, customer, token },
+        });
+      } else {
+        res.status(200).json({
+          success: true,
+          message: 'OTP verified. Proceed to register.',
+          data: { isNewUser: true, phone },
+        });
+      }
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async getProfile(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const token = req.headers.authorization?.split(' ')[1];
@@ -137,7 +198,7 @@ export class CustomerAuthController {
         return;
       }
 
-      const decoded: any = jwt.verify(token, JWT_SECRET);
+      const decoded: any = jwt.verify(token, config.jwtSecret);
       const { name, email, phone } = req.body;
 
       // Check if email is already taken by another customer

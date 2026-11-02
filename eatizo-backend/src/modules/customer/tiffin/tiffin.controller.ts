@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { PrismaClient, tiffin_subscriptions_plan as TiffinSubscriptionPlan, tiffin_subscriptions_mealSlot as TiffinSubscriptionMealSlot, tiffin_subscriptions_status as TiffinSubscriptionStatus } from '@prisma/client';
+import { PrismaClient, TiffinSubscriptionPlan, TiffinSubscriptionMealSlot, TiffinSubscriptionStatus } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
